@@ -131,6 +131,17 @@ async function stMe(env, user) {
 async function stApi(req, env, url) {
   const path = url.pathname.replace(/^\/api\/st/, "") || "/";
   const method = req.method;
+  // سجل التسجيلات الجديدة (للمعلم)
+  if (path === "/teacher/registrations" && method === "GET") {
+    const me = await currentUser(req, env);
+    if (!me || me.role !== "teacher") return json({ error: "غير مسموح" }, 403);
+    const rows = await env.DB.prepare(
+      "SELECT id, name, grade, role, created_at FROM users ORDER BY created_at DESC LIMIT 200"
+    ).all();
+    const list = (rows.results || []).map((u) => ({ id: u.id, name: u.name, role: u.role, grade: u.grade, gradeName: GRADE_NAME[u.grade] || "", at: u.created_at }));
+    return json({ count: list.length, list });
+  }
+
   // دليل الأعضاء: كل الأعضاء ظاهرين لبعضهم (اسم + صورة)
   if (path === "/members" && method === "GET") {
     const me = await currentUser(req, env);

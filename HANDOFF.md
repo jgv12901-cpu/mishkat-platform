@@ -281,3 +281,5 @@ node build.mjs && node --check dist/worker.mjs && ./node_modules/.bin/wrangler d
   3. **الفصحى في كل النصوص** (باقي app.js وملفات الأقسام).
   4. إشراف المعلم على الرسائل في «طلابي».
 - صوت: ١١٨ ملف؛ ملفات التفسير (tafsir-001-alfatiha-02، tafsir-095-altin) اتركبت لكن أزرار الصوت في التفسير لسه مش مربوطة (voiceFileFor للحديث فقط) — لازم توسيعها لـtafsir/tawhid.
+- ٢:٢٠ م: **سجل التسجيلات للمعلم** (#/registrations + /api/st/teacher/registrations، ٤٠٣ لغير المعلم). علامة «آخر زيارة» في localStorage (mk_reg_seen) — مش على السيرفر لسه.
+- صوت: ١٢٠ ملف (زاد tafsir-097-alqadr، tafsir-099-alzalzala). **التالي فورًا**: توسيع voiceFileFor لـtafsir/tawhid وربط الأزرار.

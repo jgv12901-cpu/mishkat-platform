@@ -147,6 +147,7 @@ function navItems() {
   if (ME) items.push([ME.role === "teacher" ? "#/inbox" : "#/contact", ME.role === "teacher" ? "الرسائل" : "تواصل مع المعلم", "send"]);
   if (ME) items.push(["#/me", ME.role === "teacher" ? "لوحة المعلم" : "نتائجي", ME.role === "teacher" ? "chart" : "user"]);
   if (ME && ME.role === "teacher") items.push(["#/students", "طلابي", "user"]);
+  if (ME && ME.role === "teacher") items.push(["#/registrations", "التسجيلات", "user"]);
   if (ME && ME.role !== "teacher") items.push(["#/progress", "تقدّمي", "chart"]);
   if (ME && ME.role !== "teacher") items.push(["#/leaderboard", "المتصدرين", "trophy"]);
   if (ME && ME.role !== "teacher") items.push(["#/hifz", "تحفيظ القرآن", "quran"]);

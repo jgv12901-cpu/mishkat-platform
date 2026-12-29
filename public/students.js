@@ -856,6 +856,38 @@
     q.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => load(q.value.trim()), 350); });
   }
 
+
+  // ---------- سجل التسجيلات (للمعلم) ----------
+  async function registrationsPage() {
+    const app = document.getElementById("app");
+    if (!ME || ME.role !== "teacher") {
+      app.innerHTML = `<div class="card"><h2>هذه الصفحة للمعلم</h2><a class="btn" href="#/login">تسجيل الدخول</a></div>`;
+      return;
+    }
+    app.innerHTML = `<h1>التسجيلات الجديدة</h1><p class="small">كل من سجّل في المنصة، الأحدث أولًا.</p><p class="small" id="rgMsg">جارٍ التحميل…</p><div id="rgBody"></div>`;
+    let d;
+    try {
+      const r = await fetch("/api/st/teacher/registrations", { credentials: "include" });
+      d = await r.json();
+      if (!r.ok) throw new Error(d.error || "تعذر التحميل");
+    } catch (e) {
+      document.getElementById("rgMsg").innerHTML = `<span class="err">${h(e.message)}</span>`;
+      return;
+    }
+    const list = d.list || [];
+    const lastSeen = (() => { try { return localStorage.getItem("mk_reg_seen") || ""; } catch (e) { return ""; } })();
+    const fresh = lastSeen ? list.filter((u) => u.at > lastSeen) : [];
+    const msg = document.getElementById("rgMsg");
+    msg.textContent = fresh.length ? "أعضاء جدد منذ آخر زيارة: " + fresh.length : "لا يوجد أعضاء جدد منذ آخر زيارة.";
+    document.getElementById("rgBody").innerHTML = list.length ? `<div class="st-set">${list.map((u) => `
+      <div class="dm-row">
+        <div class="dm-av">${h((u.name || "؟").trim().slice(0, 1))}</div>
+        <div class="dm-row-t"><b>${h(u.name)}${fresh.some((f) => f.id === u.id) ? ' <span class="dm-badge">جديد</span>' : ""}</b>
+          <span>${u.role === "teacher" ? "معلم" : "طالب"}${u.gradeName ? " · " + h(u.gradeName) : ""} · ${h(dmTime(u.at))}</span></div>
+      </div>`).join("")}</div>` : `<p class="small">لا توجد تسجيلات بعد.</p>`;
+    try { localStorage.setItem("mk_reg_seen", new Date().toISOString()); } catch (e) {}
+  }
+
   window.MK_ROUTES = window.MK_ROUTES || {};
   window.MK_ROUTES.logout = logoutPage;
   window.MK_ROUTES.password = passwordPage;
@@ -870,6 +902,7 @@
   window.MK_ROUTES.messages = messagesPage;
   window.MK_ROUTES.profile = profilePage;
   window.MK_ROUTES.members = membersPage;
+  window.MK_ROUTES.registrations = registrationsPage;
   window.MK_ROUTES.students = teacherStudentsPage;
   window.MK_ROUTES.student = (parts) => studentDetailPage(parts[1]);
   // ---------- مواقيت الصلاة والأذان ----------
