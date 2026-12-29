@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.wrangler/
+.cf_token
+bundle_v2.json
+*.log
+.DS_Store
+*.bak
+/content/
+public/audio/
+/base/pristine_original.js
+/worker_bundle.js

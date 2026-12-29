@@ -1,0 +1,16 @@
+name = "mishkat"
+main = "dist/worker.mjs"
+compatibility_date = "2025-11-01"
+no_bundle = true
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mishkat-db"
+database_id = "d4c5c455-eec0-4bc8-b88b-70a82d9e155e"
+
+[ai]
+binding = "AI"

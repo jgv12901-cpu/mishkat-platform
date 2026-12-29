@@ -1,0 +1,1822 @@
+const app = document.getElementById("app");
+const nav = document.getElementById("nav");
+let ME = null;
+let CATALOG = null;
+
+async function api(path, opts = {}) {
+  const res = await fetch("/api" + path, {
+    credentials: "same-origin",
+    headers: { "content-type": "application/json" },
+    ...opts,
+  });
+  let data = {};
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok) throw new Error(data.error || "تعذّر تنفيذ الطلب");
+  return data;
+}
+
+
+const ICONS = {
+  home: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.5 21v-6h5v6"/></svg>',
+  book: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/></svg>',
+  quiz: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h4"/></svg>',
+  bot: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M8.5 12.5h.01M15.5 12.5h.01M9.5 16h5"/></svg>',
+  user: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c1.3-3.6 4-5.5 7.5-5.5s6.2 1.9 7.5 5.5"/></svg>',
+  login: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h4.5A2.5 2.5 0 0 1 21 5.5v13A2.5 2.5 0 0 1 18.5 21H14"/><path d="M10 8l4 4-4 4"/><path d="M14 12H3"/></svg>',
+  chart: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V4"/><path d="M4 20h16"/><rect x="7" y="12" width="3" height="5"/><rect x="12" y="8" width="3" height="9"/><rect x="17" y="5" width="3" height="12"/></svg>',
+  send: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 3 10.5l7 3 3 7z"/><path d="M21 3 10.5 13.5"/></svg>',
+  star: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.6 5.6 6.1.8-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.4l6.1-.8z"/></svg>',
+  check: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>',
+  verbal: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H19v13H6.5A2.5 2.5 0 0 0 4 19.5z"/><path d="M8 8.5h7M8 12h5"/></svg>',
+  calc: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/></svg>',
+  present: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8.5 20h7"/><path d="M11 8.2v4l3.4-2z"/></svg>',
+  cap: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.5 9 12 14l9.5-5z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></svg>',
+  palette: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.5 0 2-.9 2-1.9 0-1.6-1.6-1.7-1.6-3.2 0-1 .8-1.9 2-1.9H17a4 4 0 0 0 4-4c0-3.9-4-7-9-7Z"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7.6" r="1"/><circle cx="16" cy="10" r="1"/></svg>',
+  pad: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 8.5h9a4.5 4.5 0 0 1 4.4 3.6l.6 3.3a2.6 2.6 0 0 1-4.6 2.2L15 16H9l-1.9 1.6a2.6 2.6 0 0 1-4.6-2.2l.6-3.3A4.5 4.5 0 0 1 7.5 8.5Z"/><path d="M8 11.2v2.4M6.8 12.4h2.4"/><circle cx="15.4" cy="11.9" r=".9"/><circle cx="17.6" cy="13.7" r=".9"/></svg>',
+  flask: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3h5"/><path d="M10 3v5.2L5.6 17a3 3 0 0 0 2.7 4.3h7.4a3 3 0 0 0 2.7-4.3L14 8.2V3"/><path d="M7.2 14.5h9.6"/><circle cx="11" cy="17.6" r=".8"/><circle cx="13.8" cy="18.6" r=".7"/></svg>',
+  sound: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12L7.5 14.5H4z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></svg>',
+  kids: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3.3 0 5.5 2.4 5.5 5.2 0 2-1 3.2-2 4.3-.7.8-1 1.5-1 2.5h-5c0-1-.3-1.7-1-2.5-1-1.1-2-2.3-2-4.3C6.5 5.4 8.7 3 12 3Z"/><path d="M10 18h4"/><path d="M10.5 21h3"/></svg>',
+  mute: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12L7.5 14.5H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></svg>'
+};
+const ico = (k) => ICONS[k] || "";
+
+const Sound = (() => {
+  let ctx = null;
+  let muted = localStorage.getItem("mk_muted") === "1";
+  function ac() {
+    if (!ctx) {
+      try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ctx = null; }
+    }
+    if (ctx && ctx.state === "suspended") ctx.resume();
+    return ctx;
+  }
+  function beep(freq, dur = 0.12, type = "sine", gain = 0.05, when = 0) {
+    if (muted) return;
+    const c = ac();
+    if (!c) return;
+    const t0 = c.currentTime + when;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(c.destination);
+    o.start(t0);
+    o.stop(t0 + dur + 0.03);
+  }
+  return {
+    get muted() { return muted; },
+    toggle() {
+      muted = !muted;
+      localStorage.setItem("mk_muted", muted ? "1" : "0");
+      if (!muted) beep(880, 0.1, "sine", 0.05);
+      return muted;
+    },
+    tap() { beep(520, 0.06, "triangle", 0.03); },
+    select() { beep(720, 0.07, "sine", 0.035); },
+    send() { beep(660, 0.07, "sine", 0.035); beep(920, 0.09, "sine", 0.035, 0.07); },
+    finish(pct) {
+      if (pct >= 80) { [523, 659, 784, 1046].forEach((f, i) => beep(f, 0.16, "sine", 0.045, i * 0.11)); }
+      else { beep(392, 0.16, "sine", 0.04); beep(311, 0.22, "sine", 0.035, 0.14); }
+    }
+  };
+})();
+
+function renderSoundButton() {
+  const b = document.getElementById("soundToggle");
+  if (!b) return;
+  b.innerHTML = Sound.muted ? ICONS.mute : ICONS.sound;
+  b.setAttribute("aria-pressed", String(!Sound.muted));
+  b.title = Sound.muted ? "تشغيل صوت الأزرار" : "إسكات الصوت";
+  b.setAttribute("aria-label", b.title);
+}
+
+
+function arCount(n, forms) {
+  const c = Number(n) || 0;
+  if (c === 1) return "1 " + forms.one;
+  if (c === 2) return "2 " + forms.two;
+  if (c >= 3 && c <= 10) return c + " " + forms.few;
+  return c + " " + forms.many;
+}
+
+const BUILD_TAG = (() => {
+  try {
+    const tag = [...document.scripts].find((x) => /\/app\.js/.test(x.src || ""));
+    const m = tag ? /v=(\d+)/.exec(tag.src) : null;
+    return m ? m[1] : "";
+  } catch (e) { return ""; }
+})();
+
+async function checkBuild() {
+  try {
+    const res = await fetch("/index.html?nc=" + Date.now(), { cache: "no-store" });
+    const txt = await res.text();
+    const m = /app\.js\?v=(\d+)/.exec(txt);
+    if (m && BUILD_TAG && m[1] !== BUILD_TAG) location.reload();
+  } catch (e) {}
+}
+
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function navItems() {
+  const items = [
+    ["#/", "الرئيسية", "home"],
+    ["#/grades", "المواد والصفوف", "book"],
+    ["#/quizzes", "التدريبات", "quiz"],
+    ["#/qudurat", "القدرات", "star"],
+    ["#/games", "الألعاب", "pad"],
+    ["#/wordle", "كلمة اليوم", "quiz"],
+    ["#/assistant", "المساعد الدراسي", "bot"],
+    ["#/library", "المكتبة", "book"],
+    ["#/slides", "العروض", "present"],
+  ];
+  if (ME) items.push([ME.role === "teacher" ? "#/inbox" : "#/contact", ME.role === "teacher" ? "الرسائل" : "تواصل مع المعلم", "send"]);
+  if (ME) items.push(["#/me", ME.role === "teacher" ? "لوحة المعلم" : "نتائجي", ME.role === "teacher" ? "chart" : "user"]);
+  if (ME && ME.role === "teacher") items.push(["#/content", "إضافة محتوى", "book"]);
+  if (ME && ME.role === "teacher") items.push(["#/review", "مراجعة أسئلة المساعد", "bot"]);
+  if (!ME) items.push(["#/login", "تسجيل الدخول", "login"]);
+  items.push(["#/creations", "إبداعاتي", "palette"]);
+  items.push(["#/research", "البحث العلمي", "cap"]);
+  return items;
+}
+
+function setDrawer(open) {
+  const d = document.getElementById("drawer");
+  const b = document.getElementById("menuBtn");
+  if (!d || !b) return;
+  d.hidden = !open;
+  document.documentElement.classList.toggle("menu-open", !!open);
+  b.setAttribute("aria-expanded", open ? "true" : "false");
+}
+
+function renderDrawer(active) {
+  const d = document.getElementById("drawer");
+  if (!d) return;
+  const links = navItems()
+    .map(([href, label, icon]) => `<a href="${href}" class="${href === active ? "active" : ""}">${ico(icon)}<span>${label}</span></a>`)
+    .join("");
+  d.innerHTML = `<div class="drawer-scrim" data-drawer-close></div>
+    <div class="drawer-sheet" role="dialog" aria-modal="true" aria-label="قائمة المنصة">
+      <div class="drawer-head"><strong>القائمة</strong><button class="drawer-x" type="button" data-drawer-close aria-label="إغلاق القائمة">✕</button></div>
+      <nav class="drawer-links">${links}</nav>
+      <div class="drawer-foot">منصة مشكاة · أ/ حمادة جمعة</div>
+    </div>`;
+  setDrawer(false);
+}
+
+function renderNav(active) {
+  renderDrawer(active);
+  nav.innerHTML = navItems()
+    .map(([href, label, icon]) => `<a href="${href}" class="${href === active ? "active" : ""}">${ico(icon)}<span>${label}</span></a>`)
+    .join("");
+  const act = nav.querySelector("a.active");
+  if (act && nav.scrollWidth > nav.clientWidth + 4 && act.scrollIntoView) {
+    try { act.scrollIntoView({ inline: "center", block: "nearest", behavior: "instant" }); } catch (e) { act.scrollIntoView(false); }
+  }
+  renderSoundButton();
+  document.getElementById("foot-user").textContent = ME ? `${ME.name} · ${ME.role === "teacher" ? "معلم" : "طالب"}` : "";
+  const fv = document.getElementById("foot-ver");
+  if (fv) fv.textContent = BUILD_TAG ? "نسخة " + BUILD_TAG : "";
+}
+
+function setActive() {
+  const h = location.hash || "#/";
+  const base = "#/" + h.replace(/^#\//, "").split("/")[0];
+  const kidPath = h.startsWith("#/kids") || (h.startsWith("#/lesson/") && /^#\/lesson\/g[1-6]-/.test(h)) || (h.startsWith("#/quiz/") && /^#\/quiz\/c[1-6]-/.test(h));
+  renderNav(kidPath ? "#/grades" : h.startsWith("#/lesson") ? "#/grades" : h.startsWith("#/quiz") ? "#/quizzes" : base === "#/" ? "#/" : base);
+}
+
+async function route() {
+  const h = (location.hash || "#/").replace(/^#/, "");
+  const parts = h.split("/").filter(Boolean);
+  const kidRoute = parts[0] === "kids"
+    || (parts[0] === "lesson" && /^g[1-6]-/.test(parts[1] || ""))
+    || (parts[0] === "quiz" && /^c[1-6]-/.test(parts[1] || ""));
+  const KID_SHARED = ["games", "game", "wordle", "memory", "guess", "scramble", "library", "books", "book"];
+  const kidShared = KID_SHARED.indexOf(parts[0]) >= 0;
+  if (kidRoute) { try { sessionStorage.setItem("mk_kids", "1"); } catch (e) {} }
+  else if (!kidShared) { try { sessionStorage.removeItem("mk_kids"); } catch (e) {} }
+  let kidMode = kidRoute;
+  if (!kidMode && kidShared) { try { kidMode = sessionStorage.getItem("mk_kids") === "1"; } catch (e) {} }
+  document.documentElement.classList.toggle("kids", kidMode);
+  document.body.classList.remove("has-cta");
+  setActive();
+  app.innerHTML = `<p class="small">جارٍ التحميل…</p>`;
+  try {
+    if (parts.length === 0) return home();
+    if (parts[0] === "grades") return grades();
+    if (parts[0] === "kids") return parts[1] ? kidsGrade(parts[1]) : kidsPage();
+    if (parts[0] === "lesson") return lesson(parts[1]);
+    if (parts[0] === "quizzes") return quizzesPage();
+    if (parts[0] === "qudurat") return quduratPage();
+    if (parts[0] === "games") return Games.list();
+    if (parts[0] === "wordle") return Wordle.page();
+    if (parts[0] === "memory") return Memory.page();
+    if (parts[0] === "guess") return GuessIcon.page();
+    if (parts[0] === "scramble") return Scramble.page();
+    if (parts[0] === "content") return ContentEditor.page();
+    if (parts[0] === "creations") return Creations.page();
+    if (parts[0] === "ebooks") return EBooks.page();
+    if (parts[0] === "research") return Research.page();
+    if (parts[0] === "game") return Games.play(parts[1]);
+    if (parts[0] === "section") return sectionPage(parts[1]);
+    if (parts[0] === "tahsili") return tahsiliPage();
+    if (parts[0] === "contact") return contactPage();
+    if (parts[0] === "inbox") return inboxPage();
+    if (parts[0] === "thread") return threadPage(parts[1]);
+    if (parts[0] === "review") return reviewPage();
+    if (parts[0] === "quiz") return quiz(parts[1]);
+    if (parts[0] === "assistant") return assistant();
+    if (parts[0] === "notes") return notesPage();
+    if (parts[0] === "slides") return slidesPage();
+    if (parts[0] === "slide") return slidePage(parts[1]);
+    if (parts[0] === "booklet") return bookletPage(parts[1]);
+    if (parts[0] === "library") return libraryPage();
+    if (parts[0] === "books") return booksPage();
+    if (parts[0] === "book") return bookPage(parts[1]);
+    if (parts[0] === "summaries") return summariesPage();
+    if (parts[0] === "summary") return summaryPage(parts[1]);
+    if (parts[0] === "note") return notePage(parts[1]);
+    if (parts[0] === "me") return mePage();
+    if (parts[0] === "teacher") return mePage();
+    if (parts[0] === "login") return loginPage();
+    if (parts[0] === "register") return registerPage();
+    if (parts[0] === "attempt") return attemptPage(parts[1]);
+    home();
+  } catch (e) {
+    app.innerHTML = `<div class="err">${esc(e.message)}</div>`;
+  } finally {
+    try { app.setAttribute("data-ready", "1"); } catch (e) {}
+  }
+}
+
+async function getCatalog() {
+  if (!CATALOG) CATALOG = await api("/catalog");
+  return CATALOG;
+}
+
+// الواجهة الرئيسية مصغّرة بطلب أ/ حمادة (٢٨/١٢): الهيرو فقط، والباقي من القائمة.
+// لو طلب رجوع الأقسام في الواجهة، غيّر HOME_TAIL إلى true.
+const HOME_TAIL = true;
+
+async function home() {
+  const cat = await getCatalog();
+  const totalLessons = cat.grades.reduce((n, g) => n + g.subjects.reduce((m, s) => m + s.lessons, 0), 0);
+  const totalQuizzes = cat.grades.reduce((n, g) => n + g.subjects.reduce((m, s) => m + s.quizzes, 0), 0);
+  const tail = `
+    <div class="stats home-stats">
+      <div class="stat home-stat">${ico("book")}<b>${totalLessons}</b><span>درسًا مشروحًا</span></div>
+      <div class="stat home-stat">${ico("quiz")}<b>${totalQuizzes}</b><span>تدريبًا مصحَّحًا</span></div>
+      <div class="stat home-stat">${ico("user")}<b>${cat.grades.length}</b><span>صفًا دراسيًا</span></div>
+      <div class="stat home-stat">${ico("star")}<b>${cat.subjects.length}</b><span>مواد دراسية</span></div>
+    </div>`;
+  app.innerHTML = `
+    <section class="hero">
+      <div>
+        <span class="pill gold">منصة مشكاة التعليمية</span>
+        <h1 class="hero-marquee" aria-label="تعلّم، تدرّب، وشاهد نتيجتك فورًا"><span class="hero-marquee-track" aria-hidden="true"><span>تعلّم، تدرّب، وشاهد نتيجتك فورًا</span><span>تعلّم، تدرّب، وشاهد نتيجتك فورًا</span></span></h1>
+        <p>منصة مشكاة تشمل كل المواد ولكل الصفوف، ومحتواها يتوسع باستمرار: دروس مشروحة، وتدريبات تُصحَّح لحظيًا، ونتيجتك محفوظة لك وللمعلم، ومساعد دراسي يجيب أسئلتك من محتوى المنصة.</p>
+        <div class="cta">
+          <a class="btn lime" href="#/grades">${ico("book")}<span>ابدأ بالمذاكرة</span></a>
+          <a class="btn ghost" href="#/quizzes">${ico("quiz")}<span>جرّب تدريبًا</span></a>
+          <a class="btn ghost" href="#/assistant">${ico("bot")}<span>اسأل المساعد</span></a>
+        </div>
+      </div>
+      <img class="hero-logo" src="/logo.jpg" alt="شعار منصة مشكاة" />
+    </section>
+    ${HOME_TAIL ? tail : ""}
+  `;
+}
+
+function lessonCards(cat) {
+  const all = [];
+  cat.grades.forEach((g) => g.subjects.forEach((s) => s.lessonList.forEach((l) => all.push({ ...l, grade: g.name, subject: s.name }))));
+  return all.slice(0, 6).map((l) => `
+    <article class="card">
+      <div class="card-head">${ico("book")}<span class="pill">${esc(l.subject)}</span></div>
+      <h3>${esc(l.title)}</h3>
+      <div class="meta">${esc(l.grade)}</div>
+      <a class="more" href="#/lesson/${l.id}">افتح الدرس ←</a>
+    </article>`).join("") || `<p class="small">لا توجد دروس بعد.</p>`;
+}
+
+
+/* ===== قسم الابتدائي: واجهة مخصصة للأطفال ===== */
+const KID_COLORS = ["#FF7A59", "#34C3A6", "#4C9AFF", "#FFC24B", "#A78BFA", "#FF6FA5"];
+const KID_SUBJECT_EMOJI = { arabic: "📖", math: "🔢", science: "🔬", islamic: "🕌", social: "🗺️", english: "🔤", digital: "💻" };
+const KID_SUBJECT_ART = { arabic: "arabic", math: "math", science: "science", islamic: "islamic", social: "social", english: "english", digital: "digital" };
+const isKidsGrade = (g) => /^g[1-6]$/.test(g || "");
+
+async function kidsPage() {
+  const cat = await getCatalog();
+  const grades = cat.grades.filter((g) => isKidsGrade(g.id));
+  app.innerHTML = `
+    <section class="kids-hero">
+      <div class="kids-hero-text">
+        <span class="kids-badge">قسم الابتدائي</span>
+        <h1>أهلاً يا أبطال! 🎈</h1>
+        <p>اختار صفّك، وذاكر دروسك وأنت مبسوط: شرح بسيط، تدريبات بتتصحح فورًا، وألعاب تكسب منها نجوم.</p>
+        <div class="kids-actions">
+          <a class="btn kids-btn" href="#/games">${ico("pad")}<span>العب دلوقتي</span></a>
+          <a class="btn kids-btn ghost" href="#/library">${ico("book")}<span>قصص وحكايات</span></a>
+        </div>
+      </div>
+      <div class="kids-mascot" aria-hidden="true"><img src="/img/kids/hero.svg" alt="" width="260" height="200" loading="eager" /></div>
+    </section>
+    <div class="kids-grid">
+      ${grades.map((g, i) => {
+        const lessons = g.subjects.reduce((n, x) => n + x.lessons, 0);
+        const quizzes = g.subjects.reduce((n, x) => n + x.quizzes, 0);
+        return `<a class="kids-card" href="#/kids/${g.id}" style="--kid:${KID_COLORS[i % KID_COLORS.length]}">
+          <span class="kids-num">${i + 1}</span>
+          <img class="kids-art" src="/img/kids/${g.id}.svg" alt="" width="120" height="120" loading="lazy" />
+          <strong>${esc(g.name)}</strong>
+          <span class="kids-meta">${arCount(lessons, { one: "درس", two: "درسان", few: "دروس", many: "درسًا" })} · ${arCount(quizzes, { one: "تدريب", two: "تدريبان", few: "تدريبات", many: "تدريبًا" })}</span>
+          <span class="kids-go">يلا نبدأ ←</span>
+        </a>`;
+      }).join("")}
+    </div>
+    <p class="kids-note">لسه بتكبر؟ مفيش مشكلة — كل ما تكبر صف بتلاقي دروس جديدة مستنياك.</p>
+  `;
+}
+
+async function kidsGrade(gid) {
+  const cat = await getCatalog();
+  const g = cat.grades.find((x) => x.id === gid);
+  if (!g) { location.hash = "#/kids"; return; }
+  const idx = cat.grades.filter((x) => isKidsGrade(x.id)).findIndex((x) => x.id === gid);
+  const color = KID_COLORS[(idx < 0 ? 0 : idx) % KID_COLORS.length];
+  const subjects = g.subjects.filter((s) => s.id !== "qudurat" && s.id !== "tahsili");
+  app.innerHTML = `
+    <a class="small kids-back" href="#/kids">← كل الصفوف</a>
+    <section class="kids-hero compact" style="--kid:${color}">
+      <div class="kids-hero-text">
+        <span class="kids-badge">${esc(g.name)}</span>
+        <h1>${/^g[1-6]$/.test(g.id) ? "هيا نتعلم ونتسلى 💫" : "اختار المادة وابدأ من الدرس الأول"}</h1>
+        <p>اختار المادة اللي بتحبها وابدأ الدرس الأول، وفي آخر كل درس فيه تدريب صغير بيصحح نفسه.</p>
+      </div>
+      ${/^g[1-6]$/.test(g.id) ? `<div class="kids-mascot" aria-hidden="true"><img src="/img/kids/${g.id}.svg" alt="" width="120" height="120" /></div>` : ""}
+    </section>
+    <div class="kids-grid subjects">
+      ${subjects.map((s, i) => {
+        const c = KID_COLORS[i % KID_COLORS.length];
+        const art = KID_SUBJECT_ART[s.id];
+        const emoji = KID_SUBJECT_EMOJI[s.id] || "✨";
+        return `<article class="kids-card subject" style="--kid:${c}">
+          ${art ? `<img class="kids-art subj" src="/img/kids/${art}.svg" alt="" width="120" height="120" loading="lazy" />` : `<span class="kids-emoji" aria-hidden="true">${emoji}</span>`}
+          <strong>${esc(s.name)}</strong>
+          <span class="kids-meta">${arCount(s.lessons, { one: "درس", two: "درسان", few: "دروس", many: "درسًا" })} · ${arCount(s.quizzes, { one: "تدريب", two: "تدريبان", few: "تدريبات", many: "تدريبًا" })}</span>
+          ${s.lessonList.length
+            ? `<a class="kids-go" href="#/lesson/${s.lessonList[0].id}">افتح الدرس ←</a>`
+            : `<span class="kids-soon">قريبًا 🌱</span>`}
+        </article>`;
+      }).join("")}
+    </div>
+  `;
+}
+
+async function grades() {
+  const cat = await getCatalog();
+  app.innerHTML = `
+    <h1>الصفوف والمواد</h1>
+    <p class="small">المنصة مرتبة حسب الصف ثم المادة، ومعدّة لتشمل كل المواد والصفوف. المحتوى يتوسع باستمرار وتُضاف إليه دروس وتدريبات جديدة.</p>
+    ${cat.grades.map((g) => `
+      <div class="section-title"><h2>${esc(g.name)}</h2></div>
+      <div class="grid">
+        ${g.subjects.map((s) => `
+          <article class="card">
+            <div class="card-head">${ico("book")}<h3 style="margin:0">${esc(s.name)}</h3></div>
+            <div class="meta">${arCount(s.lessons, {one:"درس", two:"درسان", few:"دروس", many:"درسًا"})} · ${arCount(s.quizzes, {one:"تدريب", two:"تدريبان", few:"تدريبات", many:"تدريبًا"})}</div>
+            ${s.lessonList.length
+              ? `<a class="more" href="#/lesson/${s.lessonList[0].id}">ابدأ: ${esc(s.lessonList[0].title)} ←</a>`
+              : `<span class="pill dim" style="margin-top:10px;display:inline-block">قريبًا</span>`}
+          </article>`).join("")}
+      </div>`).join("")}
+  `;
+}
+
+
+// ===== صور الدروس: رسم لكل مادة + خريطة الدرس + بطاقات مراجعة =====
+const SUBJ_ART = {
+  arabic: `<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="10" y="18" width="100" height="84" rx="14" fill="#FFF7E4" stroke="#C9A227" stroke-width="3"/><path d="M60 18v84" stroke="#C9A227" stroke-width="2" stroke-dasharray="4 5"/><path d="M24 40h24M24 54h24M24 68h16" stroke="#8A6D1F" stroke-width="4" stroke-linecap="round"/><path d="M72 40h24M72 54h24M80 68h16" stroke="#8A6D1F" stroke-width="4" stroke-linecap="round"/></svg>`,
+  math: `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="46" fill="#FFF7E4" stroke="#C9A227" stroke-width="3"/><path d="M42 44l16 16M58 44L42 60" stroke="#8A6D1F" stroke-width="5" stroke-linecap="round"/><path d="M66 46h20M66 58h20M76 40v24" stroke="#8A6D1F" stroke-width="5" stroke-linecap="round"/><path d="M40 78h40" stroke="#C9A227" stroke-width="4" stroke-linecap="round"/><circle cx="46" cy="88" r="4" fill="#C9A227"/><circle cx="60" cy="88" r="4" fill="#C9A227"/><circle cx="74" cy="88" r="4" fill="#C9A227"/></svg>`,
+  science: `<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M48 20h24" stroke="#8A6D1F" stroke-width="5" stroke-linecap="round"/><path d="M50 20v22L30 86a10 10 0 0 0 9 14h42a10 10 0 0 0 9-14L70 42V20" fill="#FFF7E4" stroke="#C9A227" stroke-width="3"/><path d="M38 74h44" stroke="#C9A227" stroke-width="3"/><circle cx="52" cy="86" r="5" fill="#C9A227"/><circle cx="68" cy="90" r="4" fill="#E4C878"/></svg>`,
+  islamic: `<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 16l34 12v28c0 22-15 36-34 44-19-8-34-22-34-44V28z" fill="#FFF7E4" stroke="#C9A227" stroke-width="3"/><path d="M60 44v22M49 55h22" stroke="#8A6D1F" stroke-width="5" stroke-linecap="round"/><circle cx="60" cy="76" r="4" fill="#C9A227"/></svg>`,
+  social: `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="42" fill="#FFF7E4" stroke="#C9A227" stroke-width="3"/><path d="M18 60h84M60 18c14 14 14 70 0 84M60 18c-14 14-14 70 0 84" fill="none" stroke="#8A6D1F" stroke-width="3"/><path d="M30 38c18 10 42 10 60 0M30 82c18-10 42-10 60 0" fill="none" stroke="#C9A227" stroke-width="3"/></svg>`,
+  english: `<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="14" y="24" width="92" height="66" rx="12" fill="#FFF7E4" stroke="#C9A227" stroke-width="3"/><path d="M28 48h22M28 64h34" stroke="#8A6D1F" stroke-width="4" stroke-linecap="round"/><path d="M74 40h18v34H74z" fill="#fff" stroke="#C9A227" stroke-width="3"/><path d="M80 50h6M80 58h6M80 66h6" stroke="#8A6D1F" stroke-width="3" stroke-linecap="round"/><path d="M60 90v10M48 100h24" stroke="#C9A227" stroke-width="4" stroke-linecap="round"/></svg>`,
+  digital: `<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="16" y="26" width="88" height="58" rx="10" fill="#FFF7E4" stroke="#C9A227" stroke-width="3"/><path d="M46 96h28M60 84v12" stroke="#C9A227" stroke-width="4" stroke-linecap="round"/><path d="M42 50l-8 8 8 8M78 50l8 8-8 8M66 44l-12 26" fill="none" stroke="#8A6D1F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  qudurat: `<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 16l12 24 26 4-19 19 5 26-24-13-24 13 5-26L22 44l26-4z" fill="#FFF7E4" stroke="#C9A227" stroke-width="3"/><circle cx="60" cy="58" r="8" fill="#C9A227"/></svg>`,
+  tahsili: `<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M12 44l48-22 48 22-48 22z" fill="#FFF7E4" stroke="#C9A227" stroke-width="3"/><path d="M32 56v22c0 8 12 14 28 14s28-6 28-14V56" fill="none" stroke="#8A6D1F" stroke-width="4"/><path d="M104 48v22" stroke="#C9A227" stroke-width="4" stroke-linecap="round"/></svg>`,
+  default: `<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="18" y="24" width="84" height="72" rx="14" fill="#FFF7E4" stroke="#C9A227" stroke-width="3"/><path d="M34 50h52M34 66h38M34 82h26" stroke="#8A6D1F" stroke-width="4" stroke-linecap="round"/></svg>`,
+};
+
+function lessonArt(subject) {
+  return SUBJ_ART[subject] || SUBJ_ART.default;
+}
+
+function firstSentence(text) {
+  const t = String(text || "").replace(/\s+/g, " ").trim();
+  if (!t) return "";
+  const m = t.match(/^[\s\S]*?[.!؟:؛](\s|$)/);
+  const cut = m ? m[0] : t;
+  const out = (cut || t).trim();
+  return out.length > 150 ? out.slice(0, 147) + "…" : out;
+}
+
+function lessonTimeline(l) {
+  if (!l.sections || l.sections.length < 2) return "";
+  return `<div class="lesson-path">
+    <div class="small">خط سير الدرس — اضغط أي خطوة تروح لها</div>
+    <div class="lesson-path-chips">
+      ${l.sections.map((sec, i) => `<button type="button" class="path-chip" data-jump="${i}"><b>${i + 1}</b><span>${esc(sec.heading)}</span></button>`).join("")}
+    </div>
+  </div>`;
+}
+
+function lessonCards(l) {
+  const cards = (l.sections || []).filter((sec) => sec.heading && firstSentence(sec.body)).slice(0, 8);
+  if (!cards.length) return "";
+  return `<div class="section-title"><h2>بطاقات مراجعة</h2><span class="small">اضغط البطاقة تقلبها</span></div>
+  <div class="flip-row">
+    ${cards.map((sec) => `<button type="button" class="flip-card" aria-label="بطاقة ${esc(sec.heading)}">
+      <span class="flip-inner">
+        <span class="flip-face flip-front">${esc(sec.heading)}<small>اضغط للمعنى</small></span>
+        <span class="flip-face flip-back">${esc(firstSentence(sec.body))}</span>
+      </span>
+    </button>`).join("")}
+  </div>`;
+}
+
+async function fallbackQuiz(l) {
+  try {
+    const all = await api("/quizzes");
+    const list = all.quizzes.filter((x) => !HIDDEN_BANK(x.id));
+    const m = /^qd-([a-z]+)$/.exec(l.id || "");
+    if (m) {
+      const s1 = list.find((x) => x.id === `qd-${m[1]}-s1`);
+      if (s1) return { id: s1.id, count: s1.count };
+    }
+    const same = list.filter((x) => x.subject === l.subject);
+    const pick = same.find((x) => x.grade === l.grade) || same[0];
+    return pick ? { id: pick.id, count: pick.count } : null;
+  } catch (e) { return null; }
+}
+
+let AUDIO_MANIFEST = null;
+async function lessonAudioReady(id) {
+  if (AUDIO_MANIFEST === null) {
+    try {
+      const res = await fetch("/audio/lessons/index.json", { cache: "no-store" });
+      AUDIO_MANIFEST = res.ok ? await res.json() : [];
+    } catch (e) { AUDIO_MANIFEST = []; }
+  }
+  return Array.isArray(AUDIO_MANIFEST) && AUDIO_MANIFEST.indexOf(id) >= 0;
+}
+
+async function lesson(id) {
+  const data = await api("/lessons/" + id);
+  const l = data.lesson;
+  document.documentElement.classList.toggle("kids", isKidsGrade(l.grade));
+  const lessonQuiz = data.quiz || (await fallbackQuiz(l));
+  const hasAudio = await lessonAudioReady(l.id);
+  let genList = [];
+  try {
+    genList = ((await api("/quizzes")).quizzes || []).filter((x) => x.lessonId === l.id);
+  } catch (e) {
+    genList = [];
+  }
+  if (lessonQuiz) document.body.classList.add("has-cta");
+  app.innerHTML = `
+    <a class="small" href="${isKidsGrade(l.grade) ? "#/kids/" + l.grade : "#/grades"}">← رجوع</a>
+    <div class="lesson-hero">
+      <div class="lesson-hero-art">${lessonArt(l.subject)}</div>
+      <div class="lesson-hero-text">
+        <span class="pill">${esc(l.kicker)}</span>
+        <h1 style="margin:6px 0 0">${esc(l.title)}</h1>
+      </div>
+    </div>
+    ${hasAudio ? `<div class="lesson-audio">
+      <button class="btn ghost audio-btn" id="playLessonAudio" type="button">${ico("sound")}<span>اسمع شرح الدرس</span></button>
+      <audio id="lessonAudio" preload="none" src="/audio/lessons/${l.id}.mp3"></audio>
+      <span class="small">شرح مسموع بصوت طبيعي — يشتغل لما تضغط، ومش بيشتغل لوحده.</span>
+    </div>` : ""}
+    ${lessonTimeline(l)}
+    ${lessonQuiz ? `<div class="lesson-cta"><a class="btn lime" href="#/quiz/${lessonQuiz.id}">${ico("quiz")}<span>ابدأ أسئلة الدرس (${lessonQuiz.count} أسئلة)</span></a><span class="small">الأسئلة تُصحَّح فورًا مع التعليل، وتظهر نتيجتك في آخر المجموعة.</span></div>` : ""}
+    <p style="margin-top:14px;font-size:18px">${esc(l.intro)}</p>
+    <div class="lesson-body">
+      ${l.sections.map((s, si) => `
+        <h3 id="sec-${si}">${esc(s.heading)}</h3>
+        <p>${esc(s.body)}</p>
+        ${(s.examples || []).map((e) => `<div class="example"><b>${esc(e.text)}</b> — ${esc(e.note)}</div>`).join("")}
+      `).join("")}
+    </div>
+    ${l.tip ? `<div class="tip"><b>خلاصة سريعة:</b> ${esc(l.tip)}</div>` : ""}
+    ${genList.length ? `<div class="box" style="margin-top:16px">
+      <div class="card-head">${ico("bot")}<span class="pill">من مساعد مشكاة</span></div>
+      <h3 style="margin:6px 0 8px">تدريبات إضافية على الدرس</h3>
+      <p class="small" style="margin:0 0 10px">أسئلة إضافية ولّدها المساعد من نفس الدرس، وكل سؤال منها مرّ على مراجعة المعلم قبل النشر.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        ${genList.map((g) => `<a class="btn ghost" href="#/quiz/${g.id}">${ico("quiz")}<span>${esc(g.title.replace(/^تدريب مولّد — /, ""))} (${g.count})</span></a>`).join("")}
+      </div>
+    </div>` : ""}
+    ${ME && ME.role === "teacher" ? `<div class="box" style="margin-top:16px" id="genBox">
+      <div class="card-head">${ico("bot")}<span class="pill">للمعلم</span></div>
+      <h3 style="margin:6px 0 8px">مساعد المنصة: ولّد أسئلة جديدة من هذا الدرس</h3>
+      <p class="small" style="margin:0 0 10px">المساعد بيكتب أسئلة جديدة من محتوى الدرس ويروحها لطابور المراجعة. مفيش سؤال بيظهر للطلاب قبل ما تعتمده بنفسك.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <select id="genCount" class="input" style="max-width:150px">
+          <option value="3">3 أسئلة</option>
+          <option value="5" selected>5 أسئلة</option>
+          <option value="10">10 أسئلة</option>
+        </select>
+        <button class="btn lime" id="genBtn" type="button">${ico("bot")}<span>ولّد مسودة</span></button>
+        <a class="btn ghost" href="#/review">مراجعة المسودات</a>
+      </div>
+      <div id="genMsg" style="margin-top:10px"></div>
+    </div>` : ""}
+    ${lessonCards(l)}
+    <div class="cta" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
+      ${data.quiz ? `<a class="btn lime" href="#/quiz/${data.quiz.id}">اختبر نفسك في الدرس (${data.quiz.count} أسئلة)</a>` : ""}
+      <a class="btn ghost" href="#/assistant?lesson=${l.id}">اسأل المساعد عن الدرس</a>
+    </div>
+    ${lessonQuiz ? `<div class="sticky-cta"><a class="btn lime" href="#/quiz/${lessonQuiz.id}">${ico("quiz")}<span>أسئلة الدرس الآن (${lessonQuiz.count})</span></a></div>` : ""}
+  `;
+  const genBtn = document.getElementById("genBtn");
+  if (genBtn) {
+    genBtn.addEventListener("click", async () => {
+      const box = document.getElementById("genMsg");
+      const cnt = Number(document.getElementById("genCount").value) || 5;
+      genBtn.disabled = true;
+      box.innerHTML = `<p class="small">المساعد بيكتب الأسئلة… ممكن ياخد نص دقيقة.</p>`;
+      try {
+        const res = await api("/drafts", { method: "POST", body: JSON.stringify({ lessonId: l.id, count: cnt }) });
+        box.innerHTML = `<div class="tip"><b>جاهزة للمراجعة:</b> ${res.draft.count} أسئلة. <a href="#/review">راجعها واعتمدها من هنا</a> — ما ظهرتش للطلاب لحد ما توافق.</div>`;
+      } catch (e) {
+        box.innerHTML = `<div class="err">${esc(e.message)}</div>`;
+      }
+      genBtn.disabled = false;
+    });
+  }
+  const audioBtn = document.getElementById("playLessonAudio");
+  const audioEl = document.getElementById("lessonAudio");
+  if (audioBtn && audioEl) {
+    audioBtn.addEventListener("click", () => {
+      const label = audioBtn.querySelector("span");
+      if (audioEl.paused) {
+        audioEl.play();
+        if (label) label.textContent = "إيقاف الشرح المسموع";
+        audioBtn.classList.add("on");
+      } else {
+        audioEl.pause();
+        audioEl.currentTime = 0;
+        if (label) label.textContent = "اسمع شرح الدرس";
+        audioBtn.classList.remove("on");
+      }
+    });
+    audioEl.addEventListener("ended", () => {
+      const label = audioBtn.querySelector("span");
+      if (label) label.textContent = "اسمع شرح الدرس";
+      audioBtn.classList.remove("on");
+    });
+  }
+  app.querySelectorAll(".path-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      const target = document.getElementById("sec-" + chip.dataset.jump);
+      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  });
+  app.querySelectorAll(".flip-card").forEach((card) => {
+    card.addEventListener("click", () => {
+      card.classList.toggle("flipped");
+      if (typeof Sound !== "undefined" && Sound.tap) Sound.tap();
+    });
+  });
+}
+
+async function reviewPage() {
+  if (!ME || ME.role !== "teacher") {
+    app.innerHTML = `<h1>مراجعة أسئلة المساعد</h1><div class="tip">الصفحة دي للمعلم بس. سجّل دخولك بحساب المعلم.</div>`;
+    return;
+  }
+  const data = await api("/drafts?status=pending");
+  const drafts = data.drafts || [];
+  let published = [];
+  try { published = (await api("/gen-quizzes")).quizzes || []; } catch (e) { published = []; }
+  const day = (iso) => String(iso || "").slice(0, 10);
+  app.innerHTML = `
+    <h1>مراجعة أسئلة المساعد</h1>
+    <p class="small">مساعد مشكاة بيولّد أسئلة تدريب جديدة من دروس المنصة، وكل مسودة بتقف هنا الأول. راجع كل سؤال وتعليله، وبعد كده اعتمدها فتنشر، أو ارفضها فتتمسح. مافيش سؤال بيوصل للطلاب قبل موافقتك.</p>
+    <div class="tip" style="margin-bottom:14px"><b>قبل ما تعتمد:</b> اتأكد إن السؤال له إجابة واحدة صح، وإن التعليل مطابق، وإن الأسئلة مش مكررة على أسئلة الدرس الأصلية.</div>
+    <div id="draftsBox">
+      ${drafts.length ? drafts.map((d) => `
+        <div class="box" data-draft="${esc(d.id)}" style="margin-bottom:16px">
+          <div class="card-head">${ico("bot")}<span class="pill">${esc(d.count)} أسئلة</span><span class="small">${esc(day(d.at))}</span></div>
+          <h3 style="margin:6px 0 10px">${esc(d.title)}</h3>
+          <p class="small" style="margin:0 0 10px">${esc(d.grade || "")} · ${esc(d.subject || "")} · <a href="#/lesson/${esc(d.lessonId)}">افتح الدرس</a></p>
+          ${d.questions.map((q, qi) => `
+            <div class="question">
+              <div class="qtext">${qi + 1}. ${esc(q.q)}</div>
+              ${q.options.map((o, oi) => `<div class="opt${oi === q.correct ? " right" : ""}">${esc(o)}${oi === q.correct ? " ✓" : ""}</div>`).join("")}
+              <div class="why"><b>التعليل:</b> ${esc(q.why)}</div>
+            </div>`).join("")}
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+            <button class="btn lime" data-act="approve" data-id="${esc(d.id)}" type="button">${ico("check")}<span>اعتمد وانشر</span></button>
+            <button class="btn ghost" data-act="reject" data-id="${esc(d.id)}" type="button">ارفض المسودة</button>
+          </div>
+          <div class="small" data-msg="${esc(d.id)}" style="margin-top:8px"></div>
+        </div>`).join("") : `<div class="tip">مفيش مسودات مستنية المراجعة حاليًا. افتح أي درس واضغط «ولّد مسودة» عشان المساعد يكتب أسئلة جديدة منه.</div>`}
+    </div>
+    <h2 style="margin-top:26px">التدريبات المولّدة المنشورة (${published.length})</h2>
+    <p class="small">دي اللي اعتمدتها وظهرت للطلاب في صفحات دروسها. لو شفت فيها مشكلة تقدر تشيلها في أي وقت.</p>
+    <div id="pubBox">
+      ${published.length ? published.map((g) => `
+        <div class="box" data-pub="${esc(g.id)}" style="margin-bottom:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+          <div><b>${esc(g.title)}</b><div class="small">${esc(g.count)} أسئلة · ${esc(day(g.at))} · <a href="#/lesson/${esc(g.lessonId)}">الدرس</a> · <a href="#/quiz/${esc(g.id)}">افتح التدريب</a></div></div>
+          <button class="btn ghost" data-del="${esc(g.id)}" type="button">اشيله من المنصة</button>
+        </div>`).join("") : `<div class="tip">لسه ما فيش تدريب مولّد منشور.</div>`}
+    </div>`;
+  app.querySelectorAll("button[data-del]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      try {
+        await api(`/gen-quizzes/${btn.dataset.del}`, { method: "DELETE" });
+        const card = app.querySelector(`[data-pub="${btn.dataset.del}"]`);
+        if (card) card.style.display = "none";
+      } catch (e) {
+        btn.disabled = false;
+        btn.textContent = "تعذر الحذف";
+      }
+    });
+  });
+  app.querySelectorAll("button[data-act]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const id = btn.dataset.id;
+      const card = app.querySelector(`[data-draft="${id}"]`);
+      const msg = app.querySelector(`[data-msg="${id}"]`);
+      btn.disabled = true;
+      try {
+        if (btn.dataset.act === "approve") {
+          const res = await api(`/drafts/${id}/approve`, { method: "POST" });
+          if (msg) msg.innerHTML = `<b>تم النشر.</b> <a href="#/quiz/${esc(res.quizId)}">شوف التدريب المنشور</a>`;
+          if (card) card.querySelectorAll("button[data-act]").forEach((b) => { b.disabled = true; });
+          Sound.finish(100);
+        } else {
+          await api(`/drafts/${id}/reject`, { method: "POST" });
+          if (card) card.style.display = "none";
+        }
+      } catch (e) {
+        if (msg) msg.innerHTML = `<span class="err">${esc(e.message)}</span>`;
+        btn.disabled = false;
+      }
+    });
+  });
+}
+
+async function quizzesPage() {
+  const data = await api("/quizzes");
+  data.quizzes = data.quizzes.filter((q) => !HIDDEN_BANK(q.id) && q.subject !== "qudurat");
+  app.innerHTML = `
+    <h1>التدريبات والاختبارات</h1>
+    <p class="small">كل تدريب يُصحَّح لحظيًا مع بيان الإجابة الصحيحة وتعليلها، وتُحفظ النتيجة في حسابك ويظهرها المعلم. وتدريبات القدرات والتحصيلي لها أقسامها المستقلة.</p>
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-head">${ico("star")}<span class="pill">أقسام مستقلة</span></div>
+      <h3>تدريبات القدرات والتحصيلي</h3>
+      <div class="meta">سلاسل القدرات اللفظي والكمي والتحصيلي في صفحاتها الخاصة، بعيدًا عن تدريبات الصفوف.</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+        <a class="btn lime" href="#/qudurat">قسم القدرات</a>
+        <a class="btn ghost" href="#/tahsili">التحصيلي</a>
+      </div>
+    </div>
+    <div class="grid">
+      ${data.quizzes.map((q) => `
+        <article class="card">
+          <div class="card-head">${ico("quiz")}<span class="pill">${esc(q.kicker)}</span></div>
+          <h3>${esc(q.title)}</h3>
+          <div class="meta">${q.count} أسئلة · ${esc(q.intro)}</div>
+          <a class="more" href="#/quiz/${q.id}">ابدأ التدريب ←</a>
+        </article>`).join("")}
+    </div>`;
+}
+
+
+async function quduratPage() {
+  const [lessonsData, quizzesData, notesData] = await Promise.all([api("/lessons"), api("/quizzes"), api("/notes").catch(() => ({ notes: [] }))]);
+  const qdLessons = lessonsData.lessons.filter((l) => l.subject === "qudurat");
+  const qdBanks = quizzesData.quizzes.filter((q) => q.subject === "qudurat");
+  const verbal = qdBanks.filter((q) => (q.kicker || "").includes("لفظي"));
+  const quant = qdBanks.filter((q) => (q.kicker || "").includes("كمي"));
+  const totalQ = qdBanks.reduce((n, q) => n + q.count, 0);
+  const seriesOf = (list) => {
+    const map = {};
+    for (const q of list) {
+      const si = setInfo(q.id);
+      if (!si) continue;
+      const e = map[si.sec] || (map[si.sec] = { sec: si.sec, sets: 0, qs: 0, first: null, firstNo: 99 });
+      e.sets++; e.qs += q.count;
+      if (si.no < e.firstNo) { e.firstNo = si.no; e.first = q.id; }
+    }
+    return Object.values(map).sort((a, b) => (SEC_ORDER[a.sec] || 9) - (SEC_ORDER[b.sec] || 9));
+  };
+  const allSeries = seriesOf(qdBanks);
+  const qdNotes = (notesData && notesData.notes) || [];
+  const firstSet = allSeries.length ? allSeries[0].first : (qdBanks[0] || {}).id;
+  const verbalPlain = verbal.filter((q) => !setInfo(q.id));
+  const quantPlain = quant.filter((q) => !setInfo(q.id));
+  app.innerHTML = `
+    <section class="qd-band">
+      <div class="qd-icon">${ico("star")}</div>
+      <div>
+        <h1 style="margin:0">قسم القدرات</h1>
+        <p style="margin:6px 0 0">لفظي وكمي: ${qdBanks.length} بنك تدريب و${totalQ} سؤالًا بشرح لكل سؤال، و${qdLessons.length} دروس شرح — مرتبة على تقسيمة اختبار القدرات.</p>
+        ${firstSet ? `<div class="qd-start"><a class="btn lime" href="#/quiz/${firstSet}">${ico("quiz")}<span>ابدأ التدريب الآن — ١٠ أسئلة</span></a></div>` : ""}
+      </div>
+    </section>
+    <div class="section-title"><h2>سلاسل التدريب</h2><span class="small">${allSeries.length} سلاسل · ١٠ أسئلة في المجموعة</span></div>
+    <div class="grid">
+      ${allSeries.map((x) => `
+        <article class="card">
+          <div class="card-head">${ico("quiz")}<span class="pill">قدرات · ${esc(SEC_NAME[x.sec] || "")}</span></div>
+          <h3>${esc(SEC_NAME[x.sec] || x.sec)}</h3>
+          <div class="meta">${x.qs} سؤالًا · ${x.sets} مجموعات · ١٠ أسئلة في المجموعة</div>
+          <a class="more" href="#/quiz/${x.first}">ابدأ المجموعة الأولى ←</a>
+        </article>`).join("")}
+    </div>
+    <div class="section-title"><h2>بنوك اللفظي</h2><span class="small">${verbalPlain.length} بنكًا</span></div>
+    <div class="grid">
+      ${verbalPlain.map((q) => `
+        <article class="card">
+          <div class="card-head">${ico("quiz")}<span class="pill">${esc(q.kicker)}</span></div>
+          <h3>${esc(q.title)}</h3>
+          <div class="meta">${q.count} أسئلة</div>
+          <a class="more" href="#/quiz/${q.id}">ابدأ التدريب ←</a>
+        </article>`).join("")}
+    </div>
+    <div class="section-title"><h2>بنوك الكمي</h2><span class="small">${quantPlain.length} بنكًا</span></div>
+    <div class="grid">
+      ${quantPlain.map((q) => `
+        <article class="card">
+          <div class="card-head">${ico("quiz")}<span class="pill">${esc(q.kicker)}</span></div>
+          <h3>${esc(q.title)}</h3>
+          <div class="meta">${q.count} أسئلة</div>
+          <a class="more" href="#/quiz/${q.id}">ابدأ التدريب ←</a>
+        </article>`).join("")}
+    </div>
+    <div class="section-title"><h2>دروس الشرح</h2><span class="small">${qdLessons.length} دروس</span></div>
+    <div class="grid">
+      ${qdLessons.map((l) => `
+        <article class="card">
+          <div class="card-head">${ico("book")}<span class="pill">${esc(l.kicker)}</span></div>
+          <h3>${esc(l.title)}</h3>
+          <a class="more" href="#/lesson/${l.id}">افتح الدرس ←</a>
+        </article>`).join("")}
+    </div>
+    ${qdNotes.length ? `<div class="section-title"><h2>المذكرات</h2><span class="small">${qdNotes.length} مذكرة PDF</span></div>
+    <div class="grid">
+      ${qdNotes.map((n) => `
+        <article class="card">
+          <div class="card-head">${ico("book")}<span class="pill">PDF · ${fmtSize(n.size)}</span></div>
+          <h3>${esc(n.title)}</h3>
+          <a class="more" href="#/booklet/${n.id}">افتح المذكرة ←</a>
+        </article>`).join("")}
+    </div>` : ""}`;
+}
+
+function fmtSize(bytes) {
+  const b = Number(bytes) || 0;
+  if (b >= 1000000) return (Math.round((b / 1048576) * 10) / 10).toLocaleString("ar-EG") + " ميجابايت";
+  if (b >= 1024) return Math.round(b / 1024) + " كيلوبايت";
+  return b + " بايت";
+}
+
+async function slidesPage() {
+  const data = await api("/files");
+  const files = data.files || [];
+  const isTeacher = ME && ME.role === "teacher";
+  app.innerHTML = `
+    <h1>العروض التقديمية</h1>
+    <p class="small">عروض بور بوينت وملفات PDF تُفتح هنا مباشرة على الموبايل والكمبيوتر.</p>
+    ${isTeacher ? `<form id="upform" class="box" style="margin-bottom:18px">
+      <label for="upfile">ملف العرض (بور بوينت أو PDF — حتى ٢٠ ميجابايت)</label>
+      <input id="upfile" type="file" accept=".pptx,.ppt,.pdf,.odp,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden />
+      <label for="upfile" class="btn ghost filepick">${ico("book")}<span>اختر ملف العرض</span></label>
+      <div id="upname" class="small" style="margin-top:8px">لم يتم اختيار ملف بعد</div>
+      <label for="uptitle">عنوان العرض (اختياري)</label>
+      <input id="uptitle" type="text" placeholder="مثال: درس النسبة والتناسب" />
+      <div id="upmsg" style="margin-top:10px"></div>
+      <button class="btn lime" type="submit" style="margin-top:10px">${ico("present")}<span>ارفع العرض</span></button>
+    </form>` : ""}
+    ${files.length ? `<div class="grid">${files.map((f) => `<article class="card">
+        <div class="card-head">${ico("present")}<span class="pill">${f.kind === "pdf" ? "PDF" : "بور بوينت"}</span></div>
+        <h3>${esc(f.title)}</h3>
+        <div class="meta">${fmtSize(f.size)}</div>
+        <a class="more" href="#/slide/${f.id}">افتح العرض ←</a>
+      </article>`).join("")}</div>` : `<div class="tip">لسه مفيش عروض مرفوعة${isTeacher ? " — ارفع أول عرض من الفورم فوق." : "."}</div>`}
+  `;
+  const form = document.getElementById("upform");
+  if (!form) return;
+  const pick = document.getElementById("upfile");
+  const upname = document.getElementById("upname");
+  pick.addEventListener("change", () => {
+    const f = pick.files && pick.files[0];
+    upname.textContent = f ? f.name + " — " + fmtSize(f.size) : "لم يتم اختيار ملف بعد";
+  });
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const input = document.getElementById("upfile");
+    const msg = document.getElementById("upmsg");
+    const file = input.files && input.files[0];
+    if (!file) { msg.innerHTML = `<div class="err">اختر ملف العرض أولًا.</div>`; return; }
+    if (file.size > 20 * 1024 * 1024) { msg.innerHTML = `<div class="err">حجم الملف أكبر من ٢٠ ميجابايت. اضغط العرض أو حوّله PDF.</div>`; return; }
+    const btn = form.querySelector("button");
+    btn.disabled = true;
+    msg.innerHTML = `<div class="ok">جارٍ رفع «${esc(file.name)}» — ${fmtSize(file.size)}… سيبه شغال لحد ما يخلص.</div>`;
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("title", document.getElementById("uptitle").value || "");
+      const res = await fetch("/api/files", { method: "POST", body: fd, credentials: "same-origin" });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(out.error || "تعذّر رفع الملف");
+      location.hash = "#/slide/" + out.file.id;
+    } catch (e) {
+      msg.innerHTML = `<div class="err">${esc(e.message)}</div>`;
+      btn.disabled = false;
+    }
+  });
+}
+
+async function slidePage(id) {
+  const data = await api("/files");
+  const f = (data.files || []).find((x) => x.id === id);
+  if (!f) { app.innerHTML = `<div class="err">العرض غير موجود أو اتحذف.</div>`; return; }
+  const abs = location.origin + f.url;
+  const viewer = f.kind === "pdf"
+    ? `<iframe class="slide-frame" src="${f.url}#view=FitH" title="${esc(f.title)}"></iframe>`
+    : `<iframe class="slide-frame" src="https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(abs)}" title="${esc(f.title)}" allowfullscreen></iframe>`;
+  app.innerHTML = `
+    <a class="small" href="#/slides">← كل العروض</a>
+    <h1 style="margin-top:10px">${esc(f.title)}</h1>
+    <div class="small">${f.kind === "pdf" ? "PDF" : "بور بوينت"} · ${fmtSize(f.size)}</div>
+    <div class="slide-wrap">${viewer}</div>
+    <p class="small">لو العرض مش ظاهر جوه الصفحة، <a href="${f.url}" target="_blank" rel="noopener">افتح الملف مباشرة</a>.</p>
+    ${ME && ME.role === "teacher" ? `<button class="btn ghost" id="delFile" type="button">احذف العرض</button>` : ""}
+  `;
+  const del = document.getElementById("delFile");
+  if (del) del.addEventListener("click", async () => {
+    if (!confirm("تحذف العرض نهائيًا؟")) return;
+    try { await api("/files/" + f.id, { method: "DELETE" }); location.hash = "#/slides"; }
+    catch (e) { alert(e.message); }
+  });
+}
+
+async function bookletPage(id) {
+  const data = await api("/notes").catch(() => ({ notes: [] }));
+  const n = (data.notes || []).find((x) => x.id === id);
+  if (!n) { app.innerHTML = `<div class="err">المذكرة غير موجودة أو اتحذفت.</div>`; return; }
+  app.innerHTML = `
+    <a class="small" href="#/qudurat">← رجوع للقدرات</a>
+    <h1 style="margin-top:10px">${esc(n.title)}</h1>
+    <div class="small">مذكرة PDF · ${fmtSize(n.size)}</div>
+    <div class="slide-wrap"><iframe class="slide-frame" src="${n.url}#view=FitH" title="${esc(n.title)}"></iframe></div>
+    <div class="row" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+      <a class="btn lime" href="${n.url}" target="_blank" rel="noopener">افتح المذكرة في نافذة جديدة</a>
+      <a class="btn ghost" href="${n.dl}" download>تحميل الملف ⤓</a>
+    </div>
+    <p class="small">لو الملف مش ظاهر جوه الصفحة، استخدم «افتح المذكرة في نافذة جديدة» أو حمّله.</p>
+    ${ME && ME.role === "teacher" ? `<button class="btn ghost" id="delNote" type="button">احذف المذكرة</button>` : ""}
+  `;
+  const del = document.getElementById("delNote");
+  if (del) del.addEventListener("click", async () => {
+    if (!confirm("تحذف المذكرة نهائيًا؟")) return;
+    try { await api("/notes/" + n.id, { method: "DELETE" }); location.hash = "#/qudurat"; }
+    catch (e) { alert(e.message); }
+  });
+}
+
+async function sectionPage(kind) {
+  const [lessonsData, quizzesData] = await Promise.all([api("/lessons"), api("/quizzes")]);
+  const want = kind === "quant" ? "كمي" : "لفظي";
+  const isQd = (x) => x.subject === "qudurat" && (x.kicker || "").includes(want);
+  const ls = lessonsData.lessons.filter(isQd);
+  const banks = quizzesData.quizzes.filter(isQd).filter((q) => !HIDDEN_BANK(q.id));
+  const total = banks.reduce((n, q) => n + q.count, 0);
+  const seriesMap = {};
+  for (const q of banks) {
+    const si = setInfo(q.id);
+    if (!si) continue;
+    const e = seriesMap[si.sec] || (seriesMap[si.sec] = { sec: si.sec, sets: 0, qs: 0, first: null, firstNo: 99 });
+    e.sets++; e.qs += q.count;
+    if (si.no < e.firstNo) { e.firstNo = si.no; e.first = q.id; }
+  }
+  const series = Object.values(seriesMap).sort((a, b) => (SEC_ORDER[a.sec] || 9) - (SEC_ORDER[b.sec] || 9));
+  const plainBanks = banks.filter((q) => !setInfo(q.id));
+  app.innerHTML = `
+    <div class="no-print" style="margin-bottom:12px"><a class="btn ghost" href="#/">← الرئيسية</a></div>
+    <section class="qd-band">
+      <div class="qd-icon">${ico(kind === "quant" ? "calc" : "verbal")}</div>
+      <div>
+        <h1 style="margin:0">القدرات ${want === "كمي" ? "الكمي" : "اللفظي"}</h1>
+        <p style="margin:6px 0 0">${ls.length} دروس شرح · ${banks.length} بنك تدريب · ${total} سؤالًا بشرح لكل سؤال</p>
+      </div>
+    </section>
+    <div class="section-title"><h2>الدروس</h2></div>
+    <div class="grid">
+      ${ls.map((l) => `<article class="card">
+        <div class="card-head">${ico("book")}<span class="pill">${esc(l.kicker)}</span></div>
+        <h3>${esc(l.title)}</h3>
+        <a class="more" href="#/lesson/${l.id}">افتح الدرس ←</a>
+      </article>`).join("") || '<p class="small">لا دروس بعد.</p>'}
+    </div>
+    <div class="section-title"><h2>سلاسل التدريب</h2><span class="small">${series.length} سلاسل</span></div>
+    <div class="grid">
+      ${series.map((s) => `<article class="card">
+        <div class="card-head">${ico("quiz")}<span class="pill">قدرات · ${want}</span></div>
+        <h3>${esc(SEC_NAME[s.sec] || s.sec)}</h3>
+        <div class="meta">${s.qs} سؤالًا · ${s.sets} مجموعات · ١٠ أسئلة في المجموعة</div>
+        <a class="more" href="#/quiz/${s.first}">ابدأ المجموعة الأولى ←</a>
+      </article>`).join("") || '<p class="small">لا سلاسل بعد.</p>'}
+    </div>
+    <div class="section-title"><h2>بنوك التدريب</h2><span class="small">${plainBanks.length} بنكًا</span></div>
+    <div class="grid">
+      ${plainBanks.map((q) => `<article class="card">
+        <div class="card-head">${ico("quiz")}<span class="pill">${esc(q.kicker)}</span></div>
+        <h3>${esc(q.title)}</h3>
+        <div class="meta">${q.count} أسئلة</div>
+        <a class="more" href="#/quiz/${q.id}">ابدأ التدريب ←</a>
+      </article>`).join("") || '<p class="small">لا بنوك بعد.</p>'}
+    </div>`;
+}
+
+async function tahsiliPage() {
+  const [lessonsData, quizzesData] = await Promise.all([api("/lessons"), api("/quizzes")]);
+  const ls = lessonsData.lessons.filter((l) => l.subject === "tahsili");
+  const banks = quizzesData.quizzes.filter((q) => q.subject === "tahsili");
+  const total = banks.reduce((n, q) => n + q.count, 0);
+  const subs = [...new Set([...ls.map((l) => (l.kicker || "").split("·")[1] || "").map((x) => x.trim()), ...banks.map((q) => (q.kicker || "").split("·")[1] || "").map((x) => x.trim())])].filter(Boolean);
+  app.innerHTML = `
+    <div class="no-print" style="margin-bottom:12px"><a class="btn ghost" href="#/">← الرئيسية</a></div>
+    <section class="qd-band">
+      <div class="qd-icon">${ico("cap")}</div>
+      <div>
+        <h1 style="margin:0">الاختبار التحصيلي</h1>
+        <p style="margin:6px 0 0">${subs.join(" · ")} — ${banks.length} بنك تدريب و${total} سؤالًا بشرح لكل سؤال و${ls.length} دروس شرح</p>
+        ${banks.length ? `<div class="qd-start"><a class="btn lime" href="#/quiz/${banks[0].id}">${ico("quiz")}<span>ابدأ التدريب الآن</span></a></div>` : ""}
+      </div>
+    </section>
+    <div class="section-title"><h2>بنوك التدريب</h2><span class="small">${banks.length} بنكًا</span></div>
+    <div class="grid">
+      ${banks.map((q) => `<article class="card">
+        <div class="card-head">${ico("quiz")}<span class="pill">${esc(q.kicker)}</span></div>
+        <h3>${esc(q.title)}</h3>
+        <div class="meta">${q.count} أسئلة</div>
+        <a class="more" href="#/quiz/${q.id}">ابدأ التدريب ←</a>
+      </article>`).join("")}
+    </div>
+    <div class="section-title"><h2>دروس الشرح</h2><span class="small">${ls.length} دروس</span></div>
+    <div class="grid">
+      ${ls.map((l) => `<article class="card">
+        <div class="card-head">${ico("book")}<span class="pill">${esc(l.kicker)}</span></div>
+        <h3>${esc(l.title)}</h3>
+        <a class="more" href="#/lesson/${l.id}">افتح الدرس ←</a>
+      </article>`).join("")}
+    </div>`;
+}
+
+const HIDDEN_BANK = (id) => /^qd-(khata|tanadur|ikmal|mufrada|kami|istiyab)-q\d*$/.test(id || "") || id === "c10-qd-khata-q10";
+const SEC_NAME = { khata: "الخطأ السياقي", tanadur: "التناظر اللفظي", ikmal: "إكمال الجمل", istiyab: "الاستيعاب المقروء", mufrada: "المفردة الشاذة", kami: "الكمي", percent: "النسبة المئوية", geom: "الهندسة", stat: "الإحصاء", algebra: "الجبر" };
+const SEC_ORDER = { tanadur: 1, ikmal: 2, istiyab: 3, khata: 4, mufrada: 5, kami: 6, percent: 7, geom: 8, stat: 9, algebra: 10 };
+function setInfo(id) { const m = /^qd-([a-z]+)-s(\d+)$/.exec(id || ""); return m ? { sec: m[1], no: Number(m[2]) } : null; }
+
+async function quiz(id) {
+  const guest = !ME;
+  const genQuiz = /^gq-/.test(id || "");
+  const data = await api((genQuiz ? "/gen-quizzes/" : "/quizzes/") + id);
+  const q = data.quiz;
+  const set = setInfo(id);
+  let nav = null;
+  if (set) {
+    const all = (await api("/quizzes")).quizzes.filter((x) => { const i = setInfo(x.id); return i && i.sec === set.sec; });
+    const total = all.length;
+    nav = { no: set.no, total, nextId: set.no < total ? `qd-${set.sec}-s${set.no + 1}` : null };
+  }
+  app.innerHTML = `
+    <a class="small" href="#/quizzes">← رجوع للتدريبات</a>
+    <h1 style="margin-top:10px">${esc(q.title)}</h1>
+    ${nav ? `<p class="small"><b>المجموعة ${nav.no} من ${nav.total}</b> · ${q.questions.length} أسئلة · تظهر نتيجتك بعد كل مجموعة ثم تبدأ التالية</p>` : ""}
+    <p class="small">${esc(q.intro)}</p>
+    ${guest ? `<div class="tip">التدريب مفتوح لك مباشرة بدون تسجيل. بعد الإرسال تظهر نتيجتك وتصحيح كل سؤال مع التعليل، ولو سجّلت الدخول تُحفظ النتيجة في حسابك.</div>` : ""}
+    <form id="quizform">
+      ${q.questions.map((item) => `
+        <div class="question">
+          <div class="qtext">${item.i + 1}. ${esc(item.q)}</div>
+          ${item.options.map((o, oi) => `
+            <label class="opt" data-q="${item.i}">
+              <input type="radio" name="q${item.i}" value="${oi}" /> ${esc(o)}
+            </label>`).join("")}
+        </div>`).join("")}
+      <div id="qerr"></div>
+      <button class="btn lime" type="submit">${ico("check")}<span>أرسل الإجابات واعرف نتيجتي</span></button>
+    </form>
+    <div id="result"></div>
+  `;
+  app.querySelectorAll(".opt").forEach((el) => {
+    el.addEventListener("click", () => {
+      const name = el.querySelector("input").name;
+      app.querySelectorAll(`.opt[data-q="${el.dataset.q}"]`).forEach((x) => x.classList.remove("sel"));
+      el.classList.add("sel");
+      el.querySelector("input").checked = true;
+      Sound.select();
+    });
+  });
+  document.getElementById("quizform").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const answers = [];
+    let missing = false;
+    for (let i = 0; i < q.questions.length; i++) {
+      const checked = app.querySelector(`input[name="q${i}"]:checked`);
+      if (!checked) missing = true;
+      answers.push(checked ? Number(checked.value) : -1);
+    }
+    if (missing) {
+      document.getElementById("qerr").innerHTML = `<div class="err">أجب عن كل الأسئلة قبل الإرسال.</div>`;
+      return;
+    }
+    const btn = ev.target.querySelector("button");
+    btn.disabled = true;
+    try {
+      const res = await api(`${/^gq-/.test(q.id) ? "/gen-quizzes" : "/quizzes"}/${q.id}/submit`, { method: "POST", body: JSON.stringify({ answers }) });
+      showResult(res, nav);
+    } catch (e) {
+      document.getElementById("qerr").innerHTML = `<div class="err">${esc(e.message)}</div>`;
+      btn.disabled = false;
+    }
+  });
+}
+
+function showResult(res, nav) {
+  const { attempt, detail } = res;
+  const guest = !ME;
+  const pct = Math.round((attempt.score / attempt.total) * 100);
+  document.getElementById("quizform").style.display = "none";
+  const box = document.getElementById("result");
+  box.innerHTML = `
+    <div class="score">
+      <div>
+        <div class="small" style="color:#cfe6e9">${guest ? "نتيجتك في هذه المجموعة" : "نتيجتك المحفوظة"}</div>
+        <div class="num">${attempt.score} من ${attempt.total}</div>
+        <div>${pct}% — ${pct >= 80 ? "ممتاز، استمر" : pct >= 50 ? "جيد، راجع الأخطاء" : "راجع الدرس ثم أعد المحاولة"}</div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        ${nav && nav.nextId ? `<a class="btn lime" href="#/quiz/${nav.nextId}">المجموعة التالية (${nav.no + 1} من ${nav.total}) ←</a>` : ""}
+        ${nav && !nav.nextId ? `<span class="btn ghost">أتممت كل مجموعات هذه السلسلة (${nav.total} مجموعة)</span>` : ""}
+        ${guest ? `<a class="btn lime" href="#/login">سجّل الدخول لحفظ نتيجتك</a>` : `<a class="btn ghost" href="#/me">نتائجي</a>`}
+        <a class="btn ghost" href="#/quizzes">تدريب آخر</a>
+      </div>
+    </div>
+    ${detail.map((d) => `
+      <div class="question">
+        <div class="qtext">${d.i + 1}. ${esc(d.q)}</div>
+        ${d.options.map((o, oi) => {
+          let cls = "opt";
+          if (oi === d.correctIndex) cls += " right";
+          else if (oi === d.chosen) cls += " wrong";
+          const tag = oi === d.correctIndex ? " ✓" : oi === d.chosen ? " ✗" : "";
+          return `<div class="${cls}">${esc(o)}${tag}</div>`;
+        }).join("")}
+        <div class="why"><b>التعليل:</b> ${esc(d.why)}</div>
+      </div>`).join("")}
+  `;
+  Sound.finish(pct);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+
+
+function groupLessons(list) {
+  const groups = {};
+  for (const l of list) {
+    const key = l.grade + "-" + l.subject;
+    groups[key] = groups[key] || { key, grade: l.grade, subject: l.subject, lessons: [] };
+    groups[key].lessons.push(l);
+  }
+  return groups;
+}
+function namesFor(cat, gradeId, subjectId) {
+  return {
+    grade: (cat.grades.find((g) => g.id === gradeId) || {}).name || gradeId,
+    subject: (cat.subjects.find((x) => x.id === subjectId) || {}).name || subjectId,
+  };
+}
+
+async function libraryPage() {
+  const cat = await getCatalog();
+  const data = await api("/lessons");
+  const groups = Object.values(groupLessons(data.lessons));
+  app.innerHTML = `
+    <h1>المكتبة</h1>
+    <p class="small">كل مواد المنصة في مكان واحد: مذكرات للمراجعة، كتب كاملة لكل مادة، وملخصات سريعة.</p>
+    <div class="tile-row">
+      <a class="sec-tile" href="#/notes"><span class="sec-icon">${ico("book")}</span><strong>المذكرات</strong><small>مذكرة لكل صف ومادة، تُقرأ وتُطبع أو تُحفظ PDF</small></a>
+      <a class="sec-tile" href="#/books"><span class="sec-icon">${ico("cap")}</span><strong>الكتب</strong><small>كتاب المنصة لكل مادة: فهرس وفصول كاملة</small></a>
+      <a class="sec-tile" href="#/ebooks"><span class="sec-icon">${ico("cap")}</span><strong>كتب خارجية</strong><small>نصوص كلاسيكية في الملك العام وروابط رسمية لكتب المناهج</small></a>
+      <a class="sec-tile" href="#/summaries"><span class="sec-icon">${ico("check")}</span><strong>الملخصات</strong><small>خلاصة كل درس في نقاط سريعة للمراجعة</small></a>
+    </div>
+    <div class="section-title"><h2>مواد متاحة</h2><span class="small">${groups.length} مادة</span></div>
+    <div class="grid">
+      ${groups.map((g) => { const n = namesFor(cat, g.grade, g.subject); return `<article class="card">
+        <div class="card-head">${ico("book")}<span class="pill">${esc(n.grade)}</span></div>
+        <h3>${esc(n.subject)}</h3>
+        <div class="meta">${g.lessons.length} درسًا</div>
+        <p style="margin:8px 0 0;display:flex;gap:12px;flex-wrap:wrap">
+          <a href="#/note/${g.key}">مذكرة</a>
+          <a href="#/book/${g.key}">كتاب</a>
+        </p>
+      </article>`; }).join("")}
+    </div>`;
+}
+
+async function booksPage() {
+  const cat = await getCatalog();
+  const data = await api("/lessons");
+  const groups = Object.values(groupLessons(data.lessons));
+  app.innerHTML = `
+    <div style="margin-bottom:12px"><a class="btn ghost" href="#/library">← المكتبة</a></div>
+    <h1>كتب المنصة</h1>
+    <p class="small">كتاب لكل صف ومادة، بفهرس وفصول كاملة من محتوى المنصة، جاهز للقراءة والطباعة أو الحفظ PDF.</p>
+    <div class="grid">
+      ${groups.map((g) => { const n = namesFor(cat, g.grade, g.subject); return `<article class="card">
+        <div class="card-head">${ico("cap")}<span class="pill">${esc(n.grade)}</span></div>
+        <h3>كتاب ${esc(n.subject)}</h3>
+        <div class="meta">${g.lessons.length} فصلًا</div>
+        <a class="more" href="#/book/${g.key}">افتح الكتاب ←</a>
+      </article>`; }).join("")}
+    </div>`;
+}
+
+async function bookPage(key) {
+  const cat = await getCatalog();
+  const data = await api("/lessons");
+  const [gradeId, subjectId] = String(key || "").split("-");
+  const list = data.lessons.filter((l) => l.grade === gradeId && l.subject === subjectId);
+  if (!list.length) { app.innerHTML = '<div class="err">الكتاب غير موجود</div>'; return; }
+  const full = await Promise.all(list.map((l) => api("/lessons/" + l.id).then((r) => r.lesson)));
+  const n = namesFor(cat, gradeId, subjectId);
+  app.innerHTML = `
+    <div class="no-print" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+      <a class="btn ghost" href="#/books">← كل الكتب</a>
+      <button class="btn lime" id="printBook">${ico("cap")}<span>اطبع أو احفظ PDF</span></button>
+    </div>
+    <article class="note-sheet">
+      <header class="book-cover">
+        <img src="/logo.jpg" alt="شعار مشكاة" class="note-logo" />
+        <div class="book-brand">منصة مشكاة</div>
+        <h1 class="book-title">كتاب ${esc(n.subject)}</h1>
+        <div class="book-sub">${esc(n.grade)}</div>
+        <div class="note-teacher">إعداد: أ/ حمادة جمعة</div>
+      </header>
+      <section class="book-toc">
+        <h2>الفهرس</h2>
+        <ol>${full.map((l, i) => `<li>${esc(l.title)} — الفصل ${i + 1}</li>`).join("")}</ol>
+      </section>
+      ${full.map((l, i) => `
+        <section class="note-lesson book-chapter">
+          <h2>الفصل ${i + 1}: ${esc(l.title)}</h2>
+          <p class="note-intro">${esc(l.intro)}</p>
+          ${l.sections.map((s) => `
+            <h3>${esc(s.heading)}</h3>
+            <p>${esc(s.body)}</p>
+            ${(s.examples || []).map((e) => `<div class="example"><b>${esc(e.text)}</b> — ${esc(e.note)}</div>`).join("")}
+          `).join("")}
+          ${l.tip ? `<div class="tip"><b>خلاصة الفصل:</b> ${esc(l.tip)}</div>` : ""}
+        </section>`).join("")}
+      <footer class="note-foot">منصة مشكاة — أ/ حمادة جمعة · كتاب ${esc(n.subject)} · ${esc(n.grade)}</footer>
+    </article>`;
+  const btn = document.getElementById("printBook");
+  if (btn) btn.addEventListener("click", () => window.print());
+}
+
+function summarize(lesson) {
+  const points = [];
+  for (const s of lesson.sections || []) {
+    const first = String(s.body || "").split(/[.؟!]/)[0].trim();
+    points.push(`${s.heading}: ${first}`);
+  }
+  return points;
+}
+
+async function summariesPage() {
+  const cat = await getCatalog();
+  const data = await api("/lessons");
+  const groups = Object.values(groupLessons(data.lessons));
+  app.innerHTML = `
+    <div style="margin-bottom:12px"><a class="btn ghost" href="#/library">← المكتبة</a></div>
+    <h1>الملخصات</h1>
+    <p class="small">خلاصة كل درس في نقاط قصيرة للمراجعة السريعة قبل الاختبار.</p>
+    ${groups.map((g) => { const n = namesFor(cat, g.grade, g.subject); return `
+      <div class="section-title"><h2>${esc(n.subject)} — ${esc(n.grade)}</h2><a class="small" href="#/book/${g.key}">الكتاب ←</a></div>
+      <div class="grid">
+        ${g.lessons.map((l) => `<article class="card">
+          <div class="card-head">${ico("check")}<h3 style="margin:0">${esc(l.title)}</h3></div>
+          <div class="meta">${esc(l.kicker)}</div>
+          <a class="more" href="#/summary/${l.id}">افتح الملخص ←</a>
+        </article>`).join("")}
+      </div>`; }).join("")}
+  `;
+}
+
+async function summaryPage(id) {
+  const data = await api("/lessons/" + id);
+  const l = data.lesson;
+  const points = summarize(l);
+  app.innerHTML = `
+    <div class="no-print" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+      <a class="btn ghost" href="#/summaries">← كل الملخصات</a>
+      <button class="btn lime" id="printSum">${ico("check")}<span>اطبع أو احفظ PDF</span></button>
+    </div>
+    <article class="note-sheet">
+      <header class="note-head">
+        <img src="/logo.jpg" alt="شعار مشكاة" class="note-logo" />
+        <div>
+          <div class="note-brand">ملخص درس</div>
+          <div class="note-sub">${esc(l.title)}</div>
+          <div class="note-teacher">إعداد: أ/ حمادة جمعة</div>
+        </div>
+      </header>
+      <p class="note-intro">${esc(l.intro)}</p>
+      <h3>أهم النقاط</h3>
+      <ul class="sum-list">${points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>
+      ${l.tip ? `<div class="tip"><b>خلاصة:</b> ${esc(l.tip)}</div>` : ""}
+      <div class="no-print" style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn" href="#/lesson/${l.id}">الدرس الكامل ←</a>
+      </div>
+      <footer class="note-foot">منصة مشكاة — أ/ حمادة جمعة</footer>
+    </article>`;
+  const btn = document.getElementById("printSum");
+  if (btn) btn.addEventListener("click", () => window.print());
+}
+
+async function notesPage() {
+  const cat = await getCatalog();
+  const data = await api("/lessons");
+  const groups = {};
+  for (const l of data.lessons) {
+    const key = l.grade + "-" + l.subject;
+    groups[key] = groups[key] || { grade: l.grade, subject: l.subject, lessons: [] };
+    groups[key].lessons.push(l);
+  }
+  const cards = Object.entries(groups).map(([key, g]) => {
+    const gradeName = (cat.grades.find((x) => x.id === g.grade) || {}).name || g.grade;
+    const subjectName = (cat.subjects.find((x) => x.id === g.subject) || {}).name || g.subject;
+    return `<article class="card">
+      <div class="card-head">${ico("book")}<span class="pill">${esc(gradeName)}</span></div>
+      <h3>مذكرة ${esc(subjectName)}</h3>
+      <div class="meta">${g.lessons.length} درسًا · تُقرأ هنا وتُطبع أو تُحفظ PDF</div>
+      <a class="more" href="#/note/${key}">افتح المذكرة ←</a>
+    </article>`;
+  }).join("");
+  app.innerHTML = `
+    <h1>المذكرات</h1>
+    <p class="small">مذكرة لكل صف ومادة: خلاصة الدروس والأمثلة والتنبيهات في صفحة واحدة، جاهزة للقراءة والطباعة أو الحفظ PDF.</p>
+    <div class="grid">${cards || '<p class="small">لا توجد مذكرات بعد.</p>'}</div>`;
+}
+
+async function notePage(key) {
+  const cat = await getCatalog();
+  const data = await api("/lessons");
+  const [gradeId, subjectId] = String(key || "").split("-");
+  const list = data.lessons.filter((l) => l.grade === gradeId && l.subject === subjectId);
+  if (!list.length) {
+    app.innerHTML = '<div class="err">المذكرة غير موجودة</div>';
+    return;
+  }
+  const full = await Promise.all(list.map((l) => api("/lessons/" + l.id).then((r) => r.lesson)));
+  const gradeName = (cat.grades.find((g) => g.id === gradeId) || {}).name || gradeId;
+  const subjectName = (cat.subjects.find((s) => s.id === subjectId) || {}).name || subjectId;
+  app.innerHTML = `
+    <div class="no-print" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+      <a class="btn ghost" href="#/notes">← كل المذكرات</a>
+      <button class="btn lime" id="printNote">${ico("book")}<span>اطبع أو احفظ PDF</span></button>
+    </div>
+    <article class="note-sheet">
+      <header class="note-head">
+        <img src="/logo.jpg" alt="شعار مشكاة" class="note-logo" />
+        <div>
+          <div class="note-brand">منصة مشكاة</div>
+          <div class="note-sub">مذكرة ${esc(subjectName)} — ${esc(gradeName)}</div>
+          <div class="note-teacher">إعداد: أ/ حمادة جمعة</div>
+        </div>
+      </header>
+      ${full.map((l, i) => `
+        <section class="note-lesson">
+          <h2>${i + 1}. ${esc(l.title)}</h2>
+          <p class="note-intro">${esc(l.intro)}</p>
+          ${l.sections.map((s) => `
+            <h3>${esc(s.heading)}</h3>
+            <p>${esc(s.body)}</p>
+            ${(s.examples || []).map((e) => `<div class="example"><b>${esc(e.text)}</b> — ${esc(e.note)}</div>`).join("")}
+          `).join("")}
+          ${l.tip ? `<div class="tip"><b>خلاصة:</b> ${esc(l.tip)}</div>` : ""}
+        </section>`).join("")}
+      <footer class="note-foot">منصة مشكاة — أ/ حمادة جمعة · ${esc(subjectName)} · ${esc(gradeName)}</footer>
+    </article>`;
+  const btn = document.getElementById("printNote");
+  if (btn) btn.addEventListener("click", () => window.print());
+}
+
+
+function bubble(sender, text, at) {
+  const mine = sender === "student";
+  return `<div class="msg ${mine ? "user" : "bot"}">${esc(text)}
+    <span class="msg-time">${mine ? "الطالب" : "المعلم"} · ${new Date(at).toLocaleString("ar-SA")}</span></div>`;
+}
+
+async function contactPage() {
+  if (!ME) {
+    app.innerHTML = '<div class="card"><h2>تواصل مع المعلم</h2><p class="small">سجّل الدخول لتكتب رسالة إلى أ/ حمادة جمعة.</p><a class="btn" href="#/login">تسجيل الدخول</a></div>';
+    return;
+  }
+  const data = await api("/messages");
+  const msgs = data.messages || [];
+  app.innerHTML = `
+    <h1>تواصل مع المعلم</h1>
+    <p class="small">اكتب سؤالك أو استفسارك لأ/ حمادة جمعة، والرد هيظهر هنا في المحادثة نفسها.</p>
+    <div class="chat" id="chat">
+      ${msgs.length ? msgs.map((m) => bubble(m.sender, m.body, m.created_at)).join("") : '<div class="msg bot">لا توجد رسائل بعد. اكتب رسالتك الأولى تحت.</div>'}
+    </div>
+    <form class="chat-input" id="msgform">
+      <textarea id="msgbody" placeholder="اكتب رسالتك للمعلم…"></textarea>
+      <button class="btn lime" type="submit">${ico("send")}<span>أرسل</span></button>
+    </form>
+    <div id="msgerr"></div>`;
+  const form = document.getElementById("msgform");
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const ta = document.getElementById("msgbody");
+    const body = ta.value.trim();
+    if (!body) return;
+    try {
+      await api("/messages", { method: "POST", body: JSON.stringify({ body }) });
+      Sound.send();
+      await contactPage();
+    } catch (e) {
+      document.getElementById("msgerr").innerHTML = `<div class="err">${esc(e.message)}</div>`;
+    }
+  });
+  window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+}
+
+async function inboxPage() {
+  if (!ME || ME.role !== "teacher") {
+    app.innerHTML = '<div class="card"><h2>الرسائل</h2><p class="small">هذه الصفحة للمعلم.</p><a class="btn" href="#/login">تسجيل الدخول</a></div>';
+    return;
+  }
+  const data = await api("/messages");
+  const threads = data.threads || [];
+  const unread = threads.reduce((n, t) => n + (t.unread || 0), 0);
+  app.innerHTML = `
+    <h1>رسائل الطلاب</h1>
+    <p class="small">${threads.length} محادثة · ${unread} رسالة غير مقروءة</p>
+    <div class="grid">
+      ${threads.map((t) => `
+        <article class="card">
+          <div class="card-head">${ico("user")}<h3 style="margin:0">${esc(t.name)}</h3>${t.unread ? `<span class="pill gold">${t.unread} جديد</span>` : ""}</div>
+          <div class="meta">${esc(t.gradeName)}</div>
+          <p class="small" style="margin:8px 0 0">${t.lastSender === "teacher" ? "أنت: " : ""}${esc((t.last || "").slice(0, 90))}</p>
+          <a class="more" href="#/thread/${t.studentId}">افتح المحادثة ←</a>
+        </article>`).join("") || '<p class="small">لا رسائل من الطلاب بعد.</p>'}
+    </div>`;
+}
+
+async function threadPage(studentId) {
+  if (!ME || ME.role !== "teacher") {
+    app.innerHTML = '<div class="err">هذه الصفحة للمعلم.</div>';
+    return;
+  }
+  const data = await api("/messages/" + studentId);
+  const msgs = data.messages || [];
+  app.innerHTML = `
+    <div style="margin-bottom:12px"><a class="btn ghost" href="#/inbox">← كل الرسائل</a></div>
+    <h1>${esc((data.student && data.student.name) || "طالب")}</h1>
+    <p class="small">${esc((data.student && data.student.gradeName) || "")}</p>
+    <div class="chat">
+      ${msgs.map((m) => bubble(m.sender, m.body, m.created_at)).join("") || '<div class="msg bot">لا رسائل.</div>'}
+    </div>
+    <form class="chat-input" id="replyform">
+      <textarea id="replybody" placeholder="اكتب ردك للطالب…"></textarea>
+      <button class="btn lime" type="submit">${ico("send")}<span>أرسل الرد</span></button>
+    </form>
+    <div id="replyerr"></div>`;
+  const form = document.getElementById("replyform");
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const ta = document.getElementById("replybody");
+    const body = ta.value.trim();
+    if (!body) return;
+    try {
+      await api("/messages", { method: "POST", body: JSON.stringify({ studentId, body }) });
+      Sound.send();
+      await threadPage(studentId);
+    } catch (e) {
+      document.getElementById("replyerr").innerHTML = `<div class="err">${esc(e.message)}</div>`;
+    }
+  });
+  window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+}
+
+async function mePage() {
+  if (!ME) {
+    app.innerHTML = `<div class="card"><h2>سجّل الدخول أولًا</h2><a class="btn" href="#/login">تسجيل الدخول</a></div>`;
+    return;
+  }
+  if (ME.role === "teacher") return teacherPage();
+  const data = await api("/me");
+  const attempts = data.attempts || [];
+  const avg = attempts.length ? Math.round((attempts.reduce((n, a) => n + a.score / a.total, 0) / attempts.length) * 100) : null;
+  app.innerHTML = `
+    <h1>أهلًا ${esc(ME.name)}</h1>
+    <p class="small">${esc(data.gradeName || "")}</p>
+    <div class="stats">
+      <div class="stat">${ico("quiz")}<b>${attempts.length}</b>تدريبًا أدّيتَه</div>
+      <div class="stat">${ico("chart")}<b>${avg == null ? "—" : avg + "%"}</b>متوسط نتيجتك</div>
+    </div>
+    <div class="section-title"><h2>نتائجي المحفوظة</h2><a class="small" href="#/quizzes">تدريب جديد ←</a></div>
+    ${attempts.length ? `<table>
+      <thead><tr><th>التدريب</th><th>النتيجة</th><th>النسبة</th><th>التاريخ</th><th></th></tr></thead>
+      <tbody>${attempts.map((a) => `<tr>
+        <td>${esc(a.quizTitle)}</td><td>${a.score} من ${a.total}</td>
+        <td>${Math.round((a.score / a.total) * 100)}%</td>
+        <td>${new Date(a.at).toLocaleString("ar-SA")}</td>
+        <td><a href="#/attempt/${a.id}">التفاصيل</a></td></tr>`).join("")}</tbody>
+    </table>` : `<p class="small">لم تؤدِّ أي تدريب بعد. ابدأ من صفحة التدريبات.</p>`}
+    <p style="margin-top:20px"><button class="btn ghost" id="logout">تسجيل الخروج</button></p>
+  `;
+  bindLogout();
+}
+
+async function attemptPage(id) {
+  const data = await api("/attempts/" + id);
+  app.innerHTML = `
+    <a class="small" href="#/me">← رجوع</a>
+    <h1 style="margin-top:10px">${esc(data.attempt.quizTitle)}</h1>
+    <p class="small">${data.attempt.score} من ${data.attempt.total} · ${new Date(data.attempt.at).toLocaleString("ar-SA")}</p>
+    ${data.detail.map((d) => `
+      <div class="question">
+        <div class="qtext">${d.i + 1}. ${esc(d.q)}</div>
+        ${d.options.map((o, oi) => {
+          let cls = "opt";
+          if (oi === d.correctIndex) cls += " right";
+          else if (oi === d.chosen) cls += " wrong";
+          return `<div class="${cls}">${esc(o)}</div>`;
+        }).join("")}
+        <div class="why"><b>التعليل:</b> ${esc(d.why)}</div>
+      </div>`).join("")}
+  `;
+}
+
+async function teacherPage() {
+  const data = await api("/teacher/overview");
+  app.innerHTML = `
+    <h1>لوحة المعلم — أ/ حمادة جمعة</h1>
+    <div class="stats">
+      <div class="stat">${ico("user")}<b>${data.stats.students}</b>${arCount(data.stats.students,{one:"طالب مسجل",two:"طالبان مسجلان",few:"طلاب مسجلون",many:"طالبًا مسجلًا"}).replace(/^\d+\s/,"")}</div>
+      <div class="stat">${ico("quiz")}<b>${data.stats.attempts}</b>${arCount(data.stats.attempts,{one:"محاولة تدريب",two:"محاولتا تدريب",few:"محاولات تدريب",many:"محاولة تدريب"}).replace(/^\d+\s/,"")}</div>
+      <div class="stat">${ico("chart")}<b>${data.perQuiz.length}</b>${arCount(data.perQuiz.length,{one:"تدريب محلول",two:"تدريبان محلولان",few:"تدريبات محلولة",many:"تدريبًا محلولًا"}).replace(/^\d+\s/,"")}</div>
+    </div>
+    <div class="section-title"><h2>الطلاب</h2></div>
+    ${data.students.length ? `<table>
+      <thead><tr><th>الطالب</th><th>البريد</th><th>الصف</th><th>المحاولات</th><th>المتوسط</th><th>تاريخ التسجيل</th></tr></thead>
+      <tbody>${data.students.map((s) => `<tr>
+        <td>${esc(s.name)}</td><td>${esc(s.email)}</td><td>${esc(s.gradeName)}</td>
+        <td>${s.attempts}</td><td>${s.avg == null ? "—" : s.avg + "%"}</td>
+        <td>${new Date(s.createdAt).toLocaleDateString("ar-SA")}</td></tr>`).join("")}</tbody>
+    </table>` : `<p class="small">لا طلاب مسجلين بعد.</p>`}
+    <div class="section-title"><h2>أحدث النتائج</h2></div>
+    ${data.recent.length ? `<table>
+      <thead><tr><th>الطالب</th><th>التدريب</th><th>النتيجة</th><th>النسبة</th><th>التاريخ</th><th></th></tr></thead>
+      <tbody>${data.recent.map((r) => `<tr>
+        <td>${esc(r.student)}</td><td>${esc(r.quizTitle)}</td><td>${r.score} من ${r.total}</td>
+        <td>${Math.round((r.score / r.total) * 100)}%</td>
+        <td>${new Date(r.at).toLocaleString("ar-SA")}</td>
+        <td><a href="#/attempt/${r.id}">تفاصيل</a></td></tr>`).join("")}</tbody>
+    </table>` : `<p class="small">لا نتائج بعد.</p>`}
+    <div class="section-title"><h2>مستوى التدريبات</h2></div>
+    <table><thead><tr><th>التدريب</th><th>عدد المحاولات</th><th>متوسط النتائج</th></tr></thead>
+      <tbody>${data.perQuiz.map((p) => `<tr><td>${esc(p.quizTitle)}</td><td>${p.tries}</td><td>${p.avg}%</td></tr>`).join("")}</tbody>
+    </table>
+    <p style="margin-top:20px"><button class="btn ghost" id="logout">تسجيل الخروج</button></p>
+  `;
+  bindLogout();
+}
+
+function bindLogout() {
+  const b = document.getElementById("logout");
+  if (b) b.addEventListener("click", async () => {
+    await api("/logout", { method: "POST" });
+    ME = null;
+    location.hash = "#/";
+    await boot();
+  });
+}
+
+
+function addSpeak(el, text) {
+  if (!el || el.querySelector(".speak")) return;
+  if (!("speechSynthesis" in window)) return;
+  const body = text || el.dataset.text || el.textContent || "";
+  el.dataset.text = body;
+  const b = document.createElement("button");
+  b.className = "speak";
+  b.type = "button";
+  b.title = "اسمع الرد بصوت";
+  b.setAttribute("aria-label", "اسمع الرد بصوت");
+  b.innerHTML = ICONS.sound;
+  b.addEventListener("click", (e) => {
+    e.stopPropagation();
+    speakText(el.dataset.text, b);
+  });
+  el.appendChild(b);
+}
+
+function voiceOn() {
+  try { return localStorage.getItem("mk_voice") === "1"; } catch (e) { return false; }
+}
+
+function setVoicePref(on) {
+  try { localStorage.setItem("mk_voice", on ? "1" : "0"); } catch (e) {}
+}
+
+function cleanForSpeech(t) {
+  return String(t || "")
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/[*_#>`•·]/g, " ")
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, " ")
+    .replace(/[()[\]{}]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+// على الآيفون الصوت محتاج لمسة من المستخدم الأول — بنفتحه وقت الإرسال
+function unlockSpeech() {
+  try {
+    const synth = window.speechSynthesis;
+    if (!synth) return;
+    const u = new SpeechSynthesisUtterance(" ");
+    u.volume = 0;
+    synth.speak(u);
+  } catch (e) {}
+}
+
+function arVoice(synth) {
+  const voices = synth.getVoices() || [];
+  return voices.find((v) => /^ar[-_]SA/i.test(v.lang || "")) || voices.find((v) => (v.lang || "").toLowerCase().startsWith("ar")) || null;
+}
+
+function speakText(text, btn) {
+  const synth = window.speechSynthesis;
+  if (!synth) return;
+  if (btn && btn.dataset.on === "1") {
+    synth.cancel();
+    btn.dataset.on = "0";
+    btn.classList.remove("on", "needs-tap");
+    return;
+  }
+  synth.cancel();
+  const clean = cleanForSpeech(text);
+  if (!clean) return;
+  const voice = arVoice(synth);
+  const pieces = clean.replace(/([.!؟؛:])\s+/g, "$1|").split("|");
+  const chunks = [];
+  let buf = "";
+  pieces.forEach((piece) => {
+    const t = piece.trim();
+    if (!t) return;
+    if ((buf + " " + t).trim().length > 190) { if (buf) chunks.push(buf.trim()); buf = t; }
+    else buf = (buf + " " + t).trim();
+  });
+  if (buf) chunks.push(buf.trim());
+  if (!chunks.length) return;
+  if (btn) { btn.dataset.on = "1"; btn.classList.add("on"); }
+  const finish = () => { if (btn) { btn.dataset.on = "0"; btn.classList.remove("on", "needs-tap"); } };
+  chunks.forEach((chunk, i) => {
+    const u = new SpeechSynthesisUtterance(chunk);
+    if (voice) u.voice = voice;
+    u.lang = voice ? voice.lang : "ar-SA";
+    u.rate = 0.95;
+    u.pitch = 1;
+    if (i === chunks.length - 1) { u.onend = finish; u.onerror = finish; }
+    synth.speak(u);
+  });
+  // لو المتصفح رفض التشغيل التلقائي (آيفون) نظهر تنبيه للمسة
+  setTimeout(() => {
+    if (btn && btn.dataset.on === "1" && !synth.speaking && !synth.pending) btn.classList.add("needs-tap");
+  }, 900);
+}
+
+async function assistant() {
+  if (!ME) {
+    app.innerHTML = `<div class="card"><h2>المساعد الدراسي</h2>
+      <p class="small">المساعد يجيب أسئلتك في أي مادة دراسية بالعربية. سجّل الدخول لاستخدامه.</p>
+      <a class="btn" href="#/login">تسجيل الدخول</a> <a class="btn ghost" href="#/register">حساب جديد</a></div>`;
+    return;
+  }
+  const lessonId = (location.hash.split("?lesson=")[1] || "").trim();
+  app.innerHTML = `
+    <h1>المساعد الدراسي</h1>
+    <p class="small">اسأل في أي مادة دراسية، ويجيبك المساعد بالعربية: من محتوى المنصة لما يكون متاح، ومن المنهج العام لما المادة لسه مش منزّلة.</p>
+    <div class="ai-voice">
+      <button id="voiceToggle" class="voice-toggle ${voiceOn() ? "on" : ""}" type="button" aria-pressed="${voiceOn() ? "true" : "false"}">
+        ${voiceOn() ? "🔊 اسمع الردود تلقائيًا: شغّال" : "🔇 اسمع الردود تلقائيًا: مقفول"}
+      </button>
+      <span class="small">الرد بيظهر مكتوب دايمًا. تسمعه بصوت لما تضغط 🔊 جانب الرد — أو شغّل التشغيل التلقائي من هنا.</span>
+    </div>
+    <div class="chat" id="chat">
+      <div class="msg bot">أهلًا ${esc(ME.name)}! أنا مشكاة، مساعدك في كل المواد. اسألني في العربي، الرياضيات، العلوم، الدين، الاجتماعيات، الإنجليزي، أو القدرات.</div>
+    </div>
+    <form class="chat-input" id="aiform">
+      <textarea id="q" placeholder="اسأل في أي مادة…"></textarea>
+      <button class="btn lime" type="submit">${ico("send")}<span>أرسل</span></button>
+    </form>
+    <div id="aierr"></div>
+  `;
+  document.querySelectorAll("#chat .msg.bot").forEach((el) => addSpeak(el));
+  const vt = document.getElementById("voiceToggle");
+  if (vt) vt.addEventListener("click", () => {
+    const on = !voiceOn();
+    setVoicePref(on);
+    vt.classList.toggle("on", on);
+    vt.setAttribute("aria-pressed", on ? "true" : "false");
+    vt.textContent = on ? "🔊 اسمع الردود تلقائيًا: شغّال" : "🔇 اسمع الردود تلقائيًا: مقفول";
+    if (!on && window.speechSynthesis) window.speechSynthesis.cancel();
+    if (on) unlockSpeech();
+  });
+  const form = document.getElementById("aiform");
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const ta = document.getElementById("q");
+    const question = ta.value.trim();
+    if (!question) return;
+    Sound.send();
+    if (voiceOn()) unlockSpeech();
+    const chat = document.getElementById("chat");
+    chat.insertAdjacentHTML("beforeend", `<div class="msg user">${esc(question)}</div>`);
+    ta.value = "";
+    const pending = document.createElement("div");
+    pending.className = "msg bot";
+    pending.textContent = "يكتب…";
+    chat.appendChild(pending);
+    try {
+      const res = await api("/ai/chat", { method: "POST", body: JSON.stringify({ question, lessonId: lessonId || null }) });
+      pending.textContent = res.answer;
+      pending.dataset.text = res.answer;
+      addSpeak(pending);
+      if (voiceOn()) speakText(res.answer, pending.querySelector(".speak"));
+    } catch (e) {
+      pending.textContent = "تعذّر الوصول للمساعد الآن: " + e.message;
+    }
+    pending.scrollIntoView({ block: "end", behavior: "smooth" });
+  });
+}
+
+function loginPage() {
+  app.innerHTML = `
+    <h1>تسجيل الدخول</h1>
+    <form class="box" id="loginform">
+      <label>البريد الإلكتروني</label>
+      <input type="email" name="email" required autocomplete="email" />
+      <label>كلمة المرور</label>
+      <input type="password" name="password" required autocomplete="current-password" />
+      <div id="lerr"></div>
+      <button class="btn" type="submit" style="width:100%;margin:6px 0 2px">دخول</button>
+      <p class="small">ليس لديك حساب؟ <a href="#/register">أنشئ حساب طالب</a></p>
+    </form>`;
+  document.getElementById("loginform").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const f = ev.target;
+    try {
+      const res = await api("/login", { method: "POST", body: JSON.stringify({ email: f.email.value, password: f.password.value }) });
+      ME = res.user;
+      await boot();
+      location.hash = ME.role === "teacher" ? "#/me" : "#/me";
+    } catch (e) {
+      document.getElementById("lerr").innerHTML = `<div class="err">${esc(e.message)}</div>`;
+    }
+  });
+}
+
+async function registerPage() {
+  const cat = await getCatalog();
+  app.innerHTML = `
+    <h1>حساب طالب جديد</h1>
+    <form class="box" id="regform">
+      <label>الاسم الكامل</label>
+      <input name="name" required />
+      <label>البريد الإلكتروني</label>
+      <input type="email" name="email" required autocomplete="email" />
+      <label>كلمة المرور</label>
+      <input type="password" name="password" required minlength="6" autocomplete="new-password" />
+      <label>الصف</label>
+      <select name="grade" required>
+        <option value="">اختر الصف</option>
+        ${cat.grades.map((g) => `<option value="${g.id}">${esc(g.name)}</option>`).join("")}
+      </select>
+      <div id="rerr"></div>
+      <p><button class="btn lime" type="submit">إنشاء الحساب</button></p>
+      <p class="small">لديك حساب؟ <a href="#/login">تسجيل الدخول</a></p>
+    </form>`;
+  document.getElementById("regform").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const f = ev.target;
+    try {
+      const res = await api("/register", {
+        method: "POST",
+        body: JSON.stringify({ name: f.name.value, email: f.email.value, password: f.password.value, grade: f.grade.value }),
+      });
+      ME = res.user;
+      await boot();
+      location.hash = "#/quizzes";
+    } catch (e) {
+      document.getElementById("rerr").innerHTML = `<div class="err">${esc(e.message)}</div>`;
+    }
+  });
+}
+
+
+// ---- installable app (PWA) ----
+let installPrompt = null;
+const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+
+function refreshInstallButton() {
+  const b = document.getElementById("installBtn");
+  if (!b) return;
+  const canInstall = !!installPrompt || (isIOS() && !isStandalone());
+  b.hidden = isStandalone() || !canInstall;
+}
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  installPrompt = e;
+  refreshInstallButton();
+});
+
+window.addEventListener("appinstalled", () => {
+  installPrompt = null;
+  refreshInstallButton();
+});
+
+async function handleInstallClick() {
+  if (installPrompt) {
+    installPrompt.prompt();
+    try { await installPrompt.userChoice; } catch (e) {}
+    installPrompt = null;
+    refreshInstallButton();
+    return;
+  }
+  if (isIOS()) {
+    alert("للتثبيت على الآيفون: اضغط زر المشاركة في المتصفح ثم «إضافة إلى الشاشة الرئيسية».");
+  }
+}
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  });
+}
+
+async function boot() {
+  try {
+    const res = await api("/me");
+    ME = res.user;
+  } catch (e) {
+    ME = null;
+  }
+  renderNav();
+  renderSoundButton();
+  refreshInstallButton();
+  await route();
+}
+
+document.addEventListener("click", (e) => {
+  if (e.target.closest("#menuBtn")) { const d = document.getElementById("drawer"); setDrawer(!!(d && d.hidden)); return; }
+  if (e.target.closest("[data-drawer-close]")) { setDrawer(false); return; }
+  if (e.target.closest("#installBtn")) { handleInstallClick(); return; }
+  const btn = e.target.closest("#soundToggle");
+  if (btn) { Sound.toggle(); renderSoundButton(); return; }
+  if (e.target.closest("a,button,.opt,.card")) Sound.tap();
+}, true);
+
+window.addEventListener("hashchange", () => {
+  setDrawer(false);
+  renderNav();
+  route();
+});
+
+// تحديث ذاتي: لو نسخة الملفات على السيرفر أحدث، الصفحة تعيد تحميل نفسها
+window.addEventListener("pageshow", (e) => { if (e.persisted) checkBuild(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkBuild(); });
+setTimeout(checkBuild, 4000);
+
+boot();
