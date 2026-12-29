@@ -33,6 +33,7 @@ const ICONS = {
   cap: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.5 9 12 14l9.5-5z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></svg>',
   palette: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.5 0 2-.9 2-1.9 0-1.6-1.6-1.7-1.6-3.2 0-1 .8-1.9 2-1.9H17a4 4 0 0 0 4-4c0-3.9-4-7-9-7Z"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7.6" r="1"/><circle cx="16" cy="10" r="1"/></svg>',
   pad: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 8.5h9a4.5 4.5 0 0 1 4.4 3.6l.6 3.3a2.6 2.6 0 0 1-4.6 2.2L15 16H9l-1.9 1.6a2.6 2.6 0 0 1-4.6-2.2l.6-3.3A4.5 4.5 0 0 1 7.5 8.5Z"/><circle cx="8" cy="12.4" r="1.5"/><circle cx="15.4" cy="11.9" r=".9"/><circle cx="17.6" cy="13.7" r=".9"/></svg>',
+  trophy: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.4 8.2l3.8 3.1L12 5l4.8 6.3 3.8-3.1-1.7 9.9H5.1Z"/><path d="M6.2 18.1h11.6"/></svg>',
   flask: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3h5"/><path d="M10 3v5.2L5.6 17a3 3 0 0 0 2.7 4.3h7.4a3 3 0 0 0 2.7-4.3L14 8.2V3"/><path d="M7.2 14.5h9.6"/><circle cx="11" cy="17.6" r=".8"/><circle cx="13.8" cy="18.6" r=".7"/></svg>',
   sound: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12L7.5 14.5H4z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></svg>',
   quran: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.2 5.2 7.8 4.6 5 4.6v12.2c2.8 0 5.2.6 7 1.9 1.8-1.3 4.2-1.9 7-1.9V4.6c-2.8 0-5.2.6-7 1.9Z"/><path d="M12 6.5v12.2"/><path d="M7.4 8h2.4M7.4 10.4h2.4M14.2 8h2.4M14.2 10.4h2.4"/></svg>',
@@ -718,6 +719,9 @@ async function route() {
     if (parts[0] === "booklet") return bookletPage(parts[1]);
     if (parts[0] === "library") return libraryPage();
     if (parts[0] === "index") return indexPage();
+    if (parts[0] === "fortress" || parts[0] === "game") {
+      if (window.MK_ROUTES && window.MK_ROUTES.fortress) { window.MK_ROUTES.fortress(); return; }
+    }
     if (parts[0] === "k") return libBookPage(parts[1]);
     if (parts[0] === "books") return booksPage();
     if (parts[0] === "book") return bookPage(parts[1]);
@@ -2462,6 +2466,7 @@ async function libraryPage() {
   app.innerHTML = `
     ${pgHero("المكتبة", "كل مواد المنصة في مكان واحد: مذكرات للمراجعة، وكتب كاملة، وملخصات سريعة.", "shelf")}
     <div class="tile-row">
+      <a class="sec-tile" href="#/fortress"><span class="sec-icon">${ico("star")}</span><strong>قاعدة مشكاة</strong><small>لعبة استراتيجية: ابنِ قاعدتك وجهّز وحداتك وهاجم القواعد المنافسة</small></a>
       <a class="sec-tile" href="#/notes"><span class="sec-icon">${ico("book")}</span><strong>المذكرات</strong><small>مذكرة لكل صف ومادة، تُقرأ وتُطبع أو تُحفظ PDF</small></a>
       <a class="sec-tile" href="#/books"><span class="sec-icon">${ico("cap")}</span><strong>الكتب</strong><small>كتاب المنصة لكل مادة: فهرس وفصول كاملة</small></a>
       <a class="sec-tile" href="#/index"><span class="sec-icon">${ico("shelf")}</span><strong>فهرس الكتب</strong><small>كتب كاملة بصيغة PDF داخل المنصة، لكل كتاب رقم ثابت تبحث به</small></a>
