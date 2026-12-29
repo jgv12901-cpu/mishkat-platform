@@ -12,6 +12,7 @@ function __libMeta(row) {
     era: row.era || "",
     note: row.note || "",
     size: row.size || 0,
+    parts: row.parts || 1,
     fileId: row.file_id,
     url: "/books/" + row.n + ".pdf",
     dl: "/books/" + row.n + ".pdf",
@@ -25,7 +26,7 @@ worker_default.fetch = async function (req, env, ctx) {
 
   if (path === "/api/library/catalog" && req.method === "GET") {
     const rows = await env.DB.prepare(
-      "SELECT b.n, b.title, b.author, b.category, b.era, b.note, b.file_id, f.size FROM library_books b LEFT JOIN files f ON f.id = b.file_id ORDER BY b.n ASC LIMIT 500"
+      "SELECT b.n, b.title, b.author, b.category, b.era, b.note, b.file_id, f.size, b.parts FROM library_books b LEFT JOIN files f ON f.id = b.file_id ORDER BY b.n ASC LIMIT 500"
     ).all();
     const books = (rows.results || []).map(__libMeta);
     const cats = {};
@@ -134,7 +135,7 @@ worker_default.fetch = async function (req, env, ctx) {
   const one = path.match(/^\/api\/library\/book\/(\d{1,4})$/);
   if (one && req.method === "GET") {
     const row = await env.DB.prepare(
-      "SELECT b.n, b.title, b.author, b.category, b.era, b.note, b.file_id, f.size FROM library_books b LEFT JOIN files f ON f.id = b.file_id WHERE b.n = ?"
+      "SELECT b.n, b.title, b.author, b.category, b.era, b.note, b.file_id, f.size, b.parts FROM library_books b LEFT JOIN files f ON f.id = b.file_id WHERE b.n = ?"
     )
       .bind(Number(one[1]))
       .first();

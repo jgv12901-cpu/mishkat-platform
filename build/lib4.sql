@@ -1,0 +1,5 @@
+ALTER TABLE library_books ADD COLUMN parts INTEGER DEFAULT 1;
+INSERT INTO files (id,title,filename,mime,size,chunks,uploaded_by,created_at,kind) VALUES ('bk_19ihya00000001','إحياء علوم الدين','19-1.pdf','application/pdf',16001209,0,'u_teacher','2026-12-29T14:32:00.000Z','library');
+INSERT INTO files (id,title,filename,mime,size,chunks,uploaded_by,created_at,kind) VALUES ('bk_20jalalayn0001','تفسير الجلالين','20-1.pdf','application/pdf',15042090,0,'u_teacher','2026-12-29T14:32:00.000Z','library');
+INSERT INTO library_books (n,title,author,category,era,note,file_id,created_at,parts) VALUES (19,'إحياء علوم الدين','أبو حامد الغزالي','تزكية وعلوم','تراث إسلامي','موسوعة في الأخلاق والعبادات وتهذيب النفس، مقسّمة إلى جزأين لتسهيل القراءة على الطلاب.','bk_19ihya00000001','2026-12-29T14:32:00.000Z',2);
+INSERT INTO library_books (n,title,author,category,era,note,file_id,created_at,parts) VALUES (20,'تفسير الجلالين','جلال الدين المحلي وجلال الدين السيوطي','تفسير','تراث إسلامي','تفسير موجز للقرآن الكريم، مقسّم إلى جزأين، مفيد لطلاب المرحلة الثانوية.','bk_20jalalayn0001','2026-12-29T14:32:00.000Z',2);

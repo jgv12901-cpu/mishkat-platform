@@ -2546,9 +2546,14 @@ async function libBookPage(n) {
       <div class="meta">رقم الكتاب في الفهرس: <b>${b.n}</b> · ${esc(b.category)}${mb ? " · " + mb : ""}</div>
       ${b.note ? `<p class="small">${esc(b.note)}</p>` : ""}
       <p style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 0">
-        <a class="btn" href="${esc(b.url)}" target="_blank" rel="noopener">اقرأ الكتاب</a>
-        <a class="btn ghost" href="${esc(b.dl)}" download>حمّل PDF ⤓</a>
+        ${(b.parts | 0) > 1
+          ? Array.from({ length: b.parts | 0 }, (_, i) => `<a class="btn" href="/books/${b.n}-${i + 1}.pdf" target="_blank" rel="noopener">اقرأ الجزء ${["الأول","الثاني","الثالث","الرابع"][i] || i + 1}</a>`).join("")
+          : `<a class="btn" href="${esc(b.url)}" target="_blank" rel="noopener">اقرأ الكتاب</a>`}
+        ${(b.parts | 0) > 1
+          ? Array.from({ length: b.parts | 0 }, (_, i) => `<a class="btn ghost" href="/books/${b.n}-${i + 1}.pdf" download>حمّل الجزء ${["الأول","الثاني","الثالث","الرابع"][i] || i + 1} ⤓</a>`).join("")
+          : `<a class="btn ghost" href="${esc(b.dl)}" download>حمّل PDF ⤓</a>`}
       </p>
+      ${(b.parts | 0) > 1 ? `<p class="small">هذا الكتاب كبير، فقُسّم إلى ${b.parts} أجزاء لتسهيل القراءة والتحميل.</p>` : ""}
     </div>
     ${innerWidth >= 820 ? `<div class="card" style="padding:8px"><iframe src="${esc(b.url)}" style="width:100%;height:72vh;border:0;border-radius:12px" title="${esc(b.title)}"></iframe></div>` : `<p class="small">الكتاب يُقرأ داخل المنصة على الشاشات الكبيرة، وعلى الجوال استخدم زر «اقرأ الكتاب» أو حمّله.</p>`}`;
 }
