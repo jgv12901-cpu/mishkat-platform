@@ -442,6 +442,152 @@
   window.MK_ROUTES.progress = progressPage;
   window.MK_ROUTES.students = teacherStudentsPage;
   window.MK_ROUTES.student = (parts) => studentDetailPage(parts[1]);
+  // ---------- مواقيت الصلاة والأذان ----------
+  var PR_NAMES = { Fajr: "الفجر", Sunrise: "الشروق", Dhuhr: "الظهر", Asr: "العصر", Maghrib: "المغرب", Isha: "العشاء" };
+  var PR_ORDER = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
+  var prState = { data: null, timer: null, audio: null };
+  function prCoords() {
+    try {
+      const v = JSON.parse(localStorage.getItem("mk_geo") || "null");
+      if (v && isFinite(v.lat) && isFinite(v.lng)) return v;
+    } catch (e) {}
+    return { lat: 24.7136, lng: 46.6753, city: "الرياض" };
+  }
+  function prMinutes(hhmm) {
+    const p = String(hhmm || "").split(":");
+    return (Number(p[0]) || 0) * 60 + (Number(p[1]) || 0);
+  }
+  function prAr(n) { return String(n).replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]); }
+  function prNext(nowMin) {
+    const t = prState.data.timings;
+    for (const k of PR_ORDER) if (prMinutes(t[k]) > nowMin) return { key: k, at: prMinutes(t[k]) };
+    return { key: "Fajr", at: prMinutes(t.Fajr) + 1440 };
+  }
+  function prRender() {
+    const box = document.getElementById("prBar");
+    if (!box || !prState.data) return;
+    const now = new Date();
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const nx = prNext(nowMin);
+    const diff = Math.max(0, nx.at - nowMin);
+    const h = Math.floor(diff / 60), m = diff % 60;
+    const label = document.getElementById("prNext");
+    if (label) label.innerHTML = "الصلاة القادمة <b>" + PR_NAMES[nx.key] + "</b> بعد " + (h ? prAr(h) + " س " : "") + prAr(m) + " د";
+    const armed = localStorage.getItem("mk_adhan") === "1";
+    const tb = document.getElementById("prToggle");
+    if (tb) tb.textContent = armed ? "الأذان مفعّل ✓" : "فعّل الأذان";
+    if (tb) tb.classList.toggle("on", armed);
+  }
+  function prBubble(key) {
+    const old = document.getElementById("adhanBubble");
+    if (old) old.remove();
+    const b = document.createElement("div");
+    b.id = "adhanBubble";
+    b.className = "adhan-bubble";
+    b.innerHTML = '<span class="adhan-ico" aria-hidden="true">\u{1F54C}</span>' +
+      '<span class="adhan-txt"><b>الأذان — ' + (PR_NAMES[key] || "") + '</b><span class="small">بيشتغل دلوقتي</span></span>' +
+      '<button type="button" class="adhan-btn" id="adhanMute" aria-label="إسكات الأذان">\u{1F50A}</button>' +
+      '<button type="button" class="adhan-btn" id="adhanClose" aria-label="إغلاق">\u2715</button>';
+    document.body.appendChild(b);
+    const au = prState.audio;
+    document.getElementById("adhanMute").addEventListener("click", function () {
+      if (!au) return;
+      au.muted = !au.muted;
+      this.textContent = au.muted ? "\u{1F507}" : "\u{1F50A}";
+      this.setAttribute("aria-label", au.muted ? "تشغيل صوت الأذان" : "إسكات الأذان");
+    });
+    document.getElementById("adhanClose").addEventListener("click", () => {
+      try { if (au) { au.pause(); au.currentTime = 0; } } catch (e) {}
+      b.remove();
+    });
+    if (au) au.addEventListener("ended", () => b.remove(), { once: true });
+  }
+  function prPlayAdhan(key) {
+    const dayKey = "mk_adhan_day_" + new Date().toDateString() + "_" + key;
+    if (localStorage.getItem(dayKey) === "1") return;
+    localStorage.setItem(dayKey, "1");
+    try {
+      if (!prState.audio) prState.audio = new Audio("/audio/adhan.mp3");
+      prState.audio.muted = false;
+      prState.audio.currentTime = 0;
+      prState.audio.play().then(() => prBubble(key)).catch(() => {});
+    } catch (e) {}
+  }
+  async function injectPrayerBar() {
+    if (location.hash && location.hash !== "#/" && location.hash !== "#") return;
+    const app = document.getElementById("app");
+    if (!app || document.getElementById("prBar")) return;
+    const hero = app.querySelector(".hero");
+    if (!hero) return;
+    const c = prCoords();
+    if (!prState.data) {
+      try {
+        prState.data = await api("/st/prayer?lat=" + c.lat + "&lng=" + c.lng);
+      } catch (e) { return; }
+    }
+    const bar = document.createElement("div");
+    bar.id = "prBar";
+    bar.className = "pr-bar";
+    bar.innerHTML = '<div class="pr-top"><span class="pr-ico" aria-hidden="true">\u{1F54C}</span>' +
+      '<span class="pr-next" id="prNext">مواقيت الصلاة…</span></div>' +
+      '<div class="pr-acts"><button type="button" class="pr-btn" id="prToggle">فعّل الأذان</button>' +
+      '<button type="button" class="pr-link" id="prTimes">المواقيت</button></div>';
+    const noor = document.getElementById("noorBar");
+    if (noor && noor.parentNode === hero) hero.insertBefore(bar, noor.nextSibling);
+    else hero.insertBefore(bar, hero.firstChild);
+    prRender();
+    document.getElementById("prToggle").addEventListener("click", () => {
+      const armed = localStorage.getItem("mk_adhan") === "1";
+      if (armed) {
+        localStorage.removeItem("mk_adhan");
+        prRender();
+        return;
+      }
+      localStorage.setItem("mk_adhan", "1");
+      try {
+        if (!prState.audio) prState.audio = new Audio("/audio/adhan.mp3");
+        prState.audio.volume = 0;
+        prState.audio.play().then(() => { prState.audio.pause(); prState.audio.currentTime = 0; prState.audio.volume = 1; }).catch(() => {});
+      } catch (e) {}
+      prRender();
+    });
+    document.getElementById("prTimes").addEventListener("click", () => {
+      const old = document.getElementById("prSheet");
+      if (old) { old.remove(); return; }
+      const sheet = document.createElement("div");
+      sheet.id = "prSheet";
+      sheet.className = "pr-sheet";
+      sheet.innerHTML = '<b>مواقيت اليوم — ' + (prCoords().city || "موقعك") + '</b>' +
+        PR_ORDER.map((k) => '<div class="pr-row"><span>' + PR_NAMES[k] + '</span><b>' + prAr(prState.data.timings[k]) + '</b></div>').join("") +
+        '<div class="pr-row"><span>الشروق</span><b>' + prAr(prState.data.timings.Sunrise) + '</b></div>' +
+        '<button type="button" class="pr-btn" id="prLocate">حدّد موقعي بدقة</button>';
+      hero.appendChild(sheet);
+      document.getElementById("prLocate").addEventListener("click", () => {
+        if (!navigator.geolocation) return;
+        navigator.geolocation.getCurrentPosition((pos) => {
+          try { localStorage.setItem("mk_geo", JSON.stringify({ lat: pos.coords.latitude, lng: pos.coords.longitude, city: "موقعك" })); } catch (e) {}
+          prState.data = null;
+          const b = document.getElementById("prBar");
+          if (b) b.remove();
+          const sh = document.getElementById("prSheet");
+          if (sh) sh.remove();
+          injectPrayerBar();
+        }, () => {}, { timeout: 8000, maximumAge: 600000 });
+      });
+    });
+    if (!prState.timer) {
+      prState.timer = setInterval(() => {
+        prRender();
+        if (localStorage.getItem("mk_adhan") === "1") {
+          const now = new Date();
+          const nowMin = now.getHours() * 60 + now.getMinutes();
+          const t = prState.data && prState.data.timings;
+          if (t) for (const k of PR_ORDER) if (prMinutes(t[k]) === nowMin) prPlayAdhan(k);
+        }
+      }, 20000);
+    }
+  }
+
   // ---------- صوت سلمى لكل حديث (لو الملف موجود) ----------
   var voiceKeys = null, voiceAudio = null, voiceBtn = null;
   async function loadVoiceKeys() {
@@ -630,6 +776,7 @@
       injectLessonDone();
       injectNoorBar();
       injectHadithVoices();
+      injectPrayerBar();
       syncAuthBtn();
       if (n > 30) clearInterval(t);
     }, 700);
@@ -637,5 +784,6 @@
   window.addEventListener("hashchange", pollInject);
   if (document.readyState === "complete") pollInject();
   else window.addEventListener("load", pollInject);
+  window.MK_PR = { play: prPlayAdhan, bubble: prBubble };
   window.MK_STUDENTS = { injectLessonDone, injectNoorBar, showCodeCard };
 })();

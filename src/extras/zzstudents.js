@@ -159,6 +159,30 @@ async function stApi(req, env, url) {
     return json({ ok: true });
   }
 
+  // مواقيت الصلاة حسب موقع الزائر (بروكسي لـaladhan لأن المتصفح ميقدرش يناديها مباشرة)
+  if (path === "/prayer" && method === "GET") {
+    const lat = Number(url.searchParams.get("lat") || 24.7136);
+    const lng = Number(url.searchParams.get("lng") || 46.6753);
+    if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+      return json({ error: "إحداثيات غير صحيحة" }, 400);
+    }
+    const now = new Date(Date.now() + 3 * 3600000);
+    const dstr = String(now.getUTCDate()).padStart(2, "0") + "-" + String(now.getUTCMonth() + 1).padStart(2, "0") + "-" + now.getUTCFullYear();
+    const up = "https://api.aladhan.com/v1/timings/" + dstr + "?latitude=" + lat + "&longitude=" + lng + "&method=4";
+    let r;
+    try {
+      r = await fetch(up, { headers: { "user-agent": "Mozilla/5.0 (compatible; mishkat)" }, cf: { cacheEverything: true, cacheTtl: 3600 } });
+    } catch (e) { return json({ error: "تعذّر جلب المواقيت" }, 502); }
+    if (!r.ok) return json({ error: "تعذّر جلب المواقيت" }, 502);
+    const d = await r.json().catch(() => null);
+    const t = d && d.data && d.data.timings;
+    if (!t) return json({ error: "تعذّر قراءة المواقيت" }, 502);
+    const keep = ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"];
+    const out = {};
+    for (const k of keep) out[k] = String(t[k] || "").slice(0, 5);
+    return json({ date: dstr, timings: out }, 200, { "cache-control": "public, max-age=1800" });
+  }
+
   // تقرير أسبوعي لولي الأمر — بيتفتح بكود الطالب (من غير كلمة سر)
   const mr = path.match(/^\/report\/(\d{6})$/);
   if (mr && method === "GET") {
