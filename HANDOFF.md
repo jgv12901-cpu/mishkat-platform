@@ -209,3 +209,12 @@ node build.mjs && node --check dist/worker.mjs && ./node_modules/.bin/wrangler d
 - الأعداد: ١٣٧ درسًا، ٤٧١ بنكًا. Version acc77980-558b-4456-b94c-835502dffc1b.
 - نصوص الشرح في `/workspace/narration/g7-eng-articles.txt` و`g8-math-percent` و`g9-sci-atoms` واتبعتت للـmain.
 - ٩:٢٥ م: صوت الدروس الثانية لـ٧ و٨ و٩ اتنشر (١٤١٫٦ و١٣٢٫٨ و١٣٤ ثانية)، index ١٣٧، Version dbb80e23-ca0e-4293-ab96-b47704d83154، الزرار شغال (g9-sci-atoms).
+
+## 2026-12-29 — فصل المحتوى عن الكود (مهم لأي شغل بعده)
+
+- المحتوى كله بقى في `content/lessons/*.json` (درس لكل ملف) و`content/quizzes/*.json` (بنك لكل ملف). ملف `base/worker_bundle.js` بقى كود صافي بدون أي محتوى.
+- `build.mjs` بيقرأ المحتوى ويحقنه: `var LESSONS` و`var QUIZZES` بتتولد من ملفات JSON. لو مجلد `content/` مش موجود (نسخة المساهمين) بيستخدم `samples/content/` فقط.
+- **مهم:** ما تستخدمش `pull.mjs` بعد كده. المصدر بقى `base/worker_bundle.js` + `content/` من المستودع المحلي، و`pull.mjs` كان بيسحب الحزمة المنشورة (بالكامل بالمحتوى) ويكتبها فوق القاعدة.
+- إضافة محتوى جديدة: ملف JSON جديد في `content/lessons` و`content/quizzes` بنفس الشكل (شوف `samples/content/`)، ثم `node build.mjs` ثم النشر.
+- المساعد يولّد أسئلة: `src/extras/zzdrafts.js` + جدولين في D1 (`gen_drafts`, `gen_quizzes`). صفحة المراجعة `#/review` للمعلم فقط. أي اعتماد بينشر البنك فورًا كـ`gq-<lesson>-<hex>`، والحذف من نفس الصفحة.
+- الأصوات: `public/audio/lessons/*.mp3` + `index.json`. المستودع المشترك بيستثني `public/audio/` و`content/` بالكامل.
