@@ -1356,3 +1356,7 @@ body.has-mini-dock{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
 
 /* الكرة العائمة تختفي وقت ظهور فقاعة الصوت عشان ما تغطيهاش */
 body:has(.audio-bubble.on) .mk-orb{opacity:0;pointer-events:none;transition:opacity .2s ease}
+
+/* orb and audio bubble share the bottom corner: orb hides while the bubble shows, bubble sits above it */
+body.mk-bubble-on .mk-orb{opacity:0;pointer-events:none;transition:opacity .2s ease}
+@media(max-width:520px){.audio-bubble{bottom:calc(84px + env(safe-area-inset-bottom))}}

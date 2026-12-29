@@ -3,7 +3,32 @@ const nav = document.getElementById("nav");
 let ME = null;
 let CATALOG = null;
 
+const API_CACHE = new Map();
+const API_CACHEABLE = /^\/(catalog|quizzes)$/;
+const API_TTL = 10 * 60 * 1000;
+function apiCacheGet(key) {
+  const mem = API_CACHE.get(key);
+  if (mem && Date.now() - mem.t < API_TTL) return mem.v;
+  try {
+    const raw = sessionStorage.getItem("mkapi" + key);
+    if (raw) {
+      const o = JSON.parse(raw);
+      if (o && Date.now() - o.t < API_TTL) { API_CACHE.set(key, o); return o.v; }
+    }
+  } catch (e) {}
+  return null;
+}
+function apiCacheSet(key, v) {
+  const o = { t: Date.now(), v: v };
+  API_CACHE.set(key, o);
+  try { sessionStorage.setItem("mkapi" + key, JSON.stringify(o)); } catch (e) {}
+}
 async function api(path, opts = {}) {
+  const isGet = !opts.method || opts.method === "GET";
+  if (isGet && API_CACHEABLE.test(path)) {
+    const hit = apiCacheGet(path);
+    if (hit) return hit;
+  }
   const res = await fetch("/api" + path, {
     credentials: "same-origin",
     headers: { "content-type": "application/json" },
@@ -12,6 +37,7 @@ async function api(path, opts = {}) {
   let data = {};
   try { data = await res.json(); } catch (e) {}
   if (!res.ok) throw new Error(data.error || "تعذّر تنفيذ الطلب");
+  if (isGet && API_CACHEABLE.test(path)) apiCacheSet(path, data);
   return data;
 }
 
@@ -212,7 +238,6 @@ function pgHero(title, sub, icon) {
 function navItems() {
   const items = [
     ["#/", "الرئيسية", "home"],
-    ["#/azhar", "باب الأزهر", "book"],
     ["#/grades", "المواد والصفوف", "book"],
     ["#/quizzes", "التدريبات", "quiz"],
     ["#/qudurat", "القدرات", "star"],
@@ -897,12 +922,11 @@ async function route() {
   setActive();
   const fab = document.getElementById("quranFab");
   if (fab) fab.hidden = parts[0] === "quran";
-  app.innerHTML = `<p class="small">جارٍ التحميل…</p>`;
+  app.innerHTML = `<div class="mk-skel" aria-hidden="true"><div class="mk-skel-h"></div><div class="mk-skel-c"></div><div class="mk-skel-c"></div><div class="mk-skel-c"></div></div>`;
   try { window.scrollTo({ top: 0, behavior: "auto" }); } catch (e) { window.scrollTo(0, 0); }
   try {
     if (window.MK_ROUTES && window.MK_ROUTES[parts[0]]) return window.MK_ROUTES[parts[0]](parts);
     if (parts.length === 0) { setTimeout(playDailyAyah, 350); return home(); }
-    if (parts[0] === "azhar") return azharPage();
     if (parts[0] === "search") return window.MK_SEARCH ? window.MK_SEARCH.page(parts[1] ? decodeURIComponent(parts.slice(1).join("/")) : "") : home();
     if (parts[0] === "grades") return grades();
     if (parts[0] === "grade") return gradePage(parts[1]);
@@ -1147,7 +1171,7 @@ async function grades() {
     return `<a class="grade-card" href="#/grade/${esc(g.id)}">
       <span class="grade-medal">${medal}<span class="grade-medal-ico">${ico(GRADE_STAGE(g.id))}</span></span>
       <span class="grade-name">${esc(g.name)}</span>
-      <span class="grade-meta">${arDigits(g.subjects.length)} مواد · ${arDigits(lessons)} درسًا · ${arDigits(quizzes)} تدريبًا</span>
+      <span class="grade-meta">${arCount(g.subjects.filter((x) => x.lessons > 0).length, { one: "مادة", two: "مادتان", few: "مواد", many: "مادة" })} · ${arCount(lessons, { one: "درس", two: "درسان", few: "دروس", many: "درسًا" })} · ${arCount(quizzes, { one: "تدريب", two: "تدريبان", few: "تدريبات", many: "تدريبًا" })}</span>
     </a>`;
   }).join("");
   app.innerHTML = `
@@ -1608,18 +1632,18 @@ async function subjectPage(gradeId, subjectId, term) {
           <a class="sec-tile note-tile" href="#/subject/${esc(gradeId)}/${esc(subjectId)}/${t}">
             <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
             <strong>${TERM_NAME[t]}</strong>
-            <small>${arDigits(count(t))} درسًا</small>
+            <small>${arCount(count(t), { one: "درس", two: "درسان", few: "دروس", many: "درسًا" })}</small>
           </a>`).join("")}
       </div>
       <div class="card" style="margin-top:14px">
-        <div class="meta">ترتيب الدروس يتبع توزيع مقررات وزارة التعليم، وما لم يثبت فصله يظهر في «الفصل غير محدد بعد» بدلًا من نسبه إلى فصل بالتخمين.</div>
+        <div class="meta">"ترتيب الدروس يتبع توزيع مقررات وزارة التعليم، وما لم يثبت فصله يظهر في «الفصل غير محدد بعد» بدلًا من نسبه إلى فصل بالتخمين."</div>
       </div>`;
     return;
   }
   const list = lessons.filter((l) => termOf(l) === term);
   app.innerHTML = `
     <a class="small" href="#/subject/${esc(gradeId)}/${esc(subjectId)}">← ${esc(sub.name)}</a>
-    ${pgHero(esc(sub.name) + " — " + (TERM_NAME[term] || ""), esc(g.name) + " · " + arDigits(list.length) + " درسًا بالترتيب.", "book")}
+    ${pgHero(esc(sub.name) + " — " + (TERM_NAME[term] || ""), esc(g.name) + " · " + arCount(list.length, { one: "درس", two: "درسان", few: "دروس", many: "درسًا" }) + " بالترتيب.", "book")}
     <div class="grid">
       ${list.map((l, i) => `
         <a class="sec-tile note-tile" href="#/lesson/${esc(l.id)}">
@@ -1650,7 +1674,7 @@ async function gradePage(gid) {
   app.innerHTML = `
     <a class="small" href="#/grades">← كل الصفوف</a>
     <h1>${esc(g.name)}</h1>
-    <p class="small">${arDigits(g.subjects.length)} مواد — اختر المادة التي تريد دراستها.</p>
+    <p class="small">${arCount(g.subjects.filter((x) => x.lessons > 0).length, { one: "مادة", two: "مادتان", few: "مواد", many: "مادة" })} — اختر المادة التي تريد دراستها.</p>
     <div class="grid">
       <a class="sec-tile note-tile" href="#/textbooks/${esc(gid)}">
         <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
@@ -2278,8 +2302,9 @@ function hadithCollection(colId) {
     const box = document.getElementById("hxSearch");
     box.addEventListener("input", () => {
       const t = box.value.trim();
+      const nt = mkNorm(t);
       document.querySelectorAll(".hx-ch").forEach((el) => {
-        el.hidden = !!t && el.textContent.indexOf(t) < 0;
+        el.hidden = !!nt && mkNorm(el.textContent).indexOf(nt) < 0;
       });
     });
   });
@@ -2312,9 +2337,12 @@ async function hadithChapter(colId, secId) {
     (document.getElementById("hxList") || {}).innerHTML = `<p class="small">تعذّر تحميل أحاديث الباب. جرّب تحديث الصفحة.</p>`;
     return;
   }
+  items.forEach((x) => { x.nt = mkNorm(x.t); });
   const draw = (term) => {
     const t = String(term || "").trim();
-    const list = t ? items.filter((x) => x.t.indexOf(t) >= 0) : items;
+    const nt = mkNorm(t);
+    // البحث بالكلمات العادية: نطبّع التشكيل والهمزات من الطرفين زي بحث القرآن
+    const list = nt ? items.filter((x) => x.nt.indexOf(nt) >= 0) : items;
     (document.getElementById("hxList") || {}).innerHTML = list.length
       ? list.map((x) => `<article class="hx-h"><span class="hx-n">${esc(String(x.n))}</span><p>${esc(x.t)}</p></article>`).join("")
       : `<p class="small">لا يوجد حديث فيه هذه الكلمة في الباب.</p>`;
@@ -4015,58 +4043,6 @@ function setAiVoice(on) {
   try { localStorage.setItem("mk_ai_voice", on ? "1" : "0"); } catch (e) {}
 }
 
-
-const AZHAR_STAGES = [
-  ["az-p", "المرحلة الابتدائية الأزهرية"],
-  ["az-i", "المرحلة الإعدادية الأزهرية"],
-  ["az-s", "المرحلة الثانوية الأزهرية"],
-];
-const AZHAR_GENERAL = {
-  "az-p1": "g1", "az-p2": "g2", "az-p3": "g3", "az-p4": "g4", "az-p5": "g5", "az-p6": "g6",
-  "az-i1": "g7", "az-i2": "g8", "az-i3": "g9",
-  "az-s1": "g10", "az-s2": "g11", "az-s3": "g12",
-};
-
-async function azharPage() {
-  const cat = await getCatalog();
-  const azGrades = (cat.grades || []).filter((g) => g.id.indexOf("az-") === 0);
-  const subjectsOf = (g) => (g.subjects || []).filter((x) => x.lessons > 0);
-  const totalLessons = azGrades.reduce((n, g) => n + subjectsOf(g).reduce((m, x) => m + x.lessons, 0), 0);
-
-  const stageBlock = AZHAR_STAGES.map(([sid, sname]) => {
-    const gs = azGrades.filter((g) => g.id.indexOf(sid) === 0);
-    if (!gs.length) return "";
-    return `
-      <div class="section-title"><h2>${esc(sname)}</h2><span class="small">${gs.length} صفوف</span></div>
-      ${gs.map((g) => {
-        const subs = subjectsOf(g);
-        const gen = AZHAR_GENERAL[g.id];
-        const genGrade = gen ? (cat.grades || []).find((x) => x.id === gen) : null;
-        return `<div class="card">
-          <div class="card-head">${ico("book")}<span class="pill">${esc(g.name)}</span>
-            ${subs.length ? `<span class="small">${subs.length} مادة</span>` : `<span class="pill">قريبًا</span>`}</div>
-          ${subs.length ? `<div class="grid" style="margin-top:10px">
-            ${subs.map((x) => `<a class="sec-tile" href="#/subject/${esc(g.id)}/${esc(x.id)}">
-              <span class="sec-icon">${ico("book")}</span>
-              <strong>${esc(x.name)}</strong>
-              <small>${x.lessons} درسًا · ${x.quizzes} تدريبًا</small>
-            </a>`).join("")}
-          </div>` : `<p class="small">دروس هذه المرحلة تُضاف تباعًا.</p>`}
-          ${genGrade ? `<p class="small" style="margin:10px 0 0">المواد الثقافية (الرياضيات والعلوم والدراسات واللغات) تُدرَّس في المعاهد الأزهرية بمنهج المرحلة العامة: <a href="#/grade/${esc(gen)}">${esc(genGrade.name)}</a></p>` : ""}
-        </div>`;
-      }).join("")}`;
-  }).join("");
-
-  app.innerHTML = `
-    ${pgHero("باب الأزهر", "مواد المعاهد الأزهرية كما تُدرَّس في مصر: المواد الشرعية والعربية والثقافية، في المراحل الابتدائية والإعدادية والثانوية.", "book")}
-    <div class="stats home-stats">
-      <div class="stat home-stat">${ico("book")}<b>${totalLessons}</b><span>درسًا منشورًا</span></div>
-      <div class="stat home-stat">${ico("user")}<b>${azGrades.length}</b><span>صفًا أزهريًا</span></div>
-      <div class="stat home-stat">${ico("quiz")}<b>${azGrades.reduce((n, g) => n + subjectsOf(g).reduce((m, x) => m + x.quizzes, 0), 0)}</b><span>تدريبًا</span></div>
-    </div>
-    <div class="card"><p class="small" style="margin:0">المحتوى يُعرض بلا نسبة إلى مذهب أو إمام: الحكم يُذكر كما هو، والخلاف إن وُجد يُذكر أنه خلاف بين أهل العلم دون تسمية أتباع.</p></div>
-    ${stageBlock}`;
-}
 
 async function assistant() {
   const hash = location.hash || "";

@@ -480,7 +480,7 @@
   function stAdhanOff() { return localStorage.getItem("mk_adhan_off") === "1"; }
   function stAutoNextOn() { return localStorage.getItem("mk_auto_next") !== "0"; }
   function settingsPage() {
-    const app = document.getElementById("app");
+    const app = document.getElementById("app") || document.body;
     const muted = stMuted();
     const adhanOff = stAdhanOff();
     const me = typeof ME !== "undefined" ? ME : null;
