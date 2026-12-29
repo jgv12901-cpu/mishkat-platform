@@ -8,11 +8,11 @@
       '<svg viewBox="0 0 100 100" aria-hidden="true">' +
       '<defs>' +
       '<radialGradient id="orbBody" cx="34%" cy="26%" r="78%">' +
-      '<stop offset="0%" stop-color="#e6fff4"/>' +
-      '<stop offset="18%" stop-color="#a8f0cd"/>' +
-      '<stop offset="45%" stop-color="#2fb37a"/>' +
-      '<stop offset="72%" stop-color="#126b4a"/>' +
-      '<stop offset="100%" stop-color="#052e20"/>' +
+      '<stop offset="0%" stop-color="#dff3ff"/>' +
+      '<stop offset="18%" stop-color="#8fd2ff"/>' +
+      '<stop offset="45%" stop-color="#3f9fe8"/>' +
+      '<stop offset="72%" stop-color="#1f6ec4"/>' +
+      '<stop offset="100%" stop-color="#0f3f86"/>' +
       '</radialGradient>' +
       '<radialGradient id="orbGloss" cx="50%" cy="50%" r="50%">' +
       '<stop offset="0%" stop-color="#ffffff" stop-opacity=".92"/>' +
@@ -20,9 +20,9 @@
       '<stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>' +
       '</radialGradient>' +
       '<linearGradient id="orbRim" x1="0" y1="0" x2="1" y2="1">' +
-      '<stop offset="0%" stop-color="#c9ffe6" stop-opacity=".9"/>' +
-      '<stop offset="55%" stop-color="#2fb37a" stop-opacity=".35"/>' +
-      '<stop offset="100%" stop-color="#d9ffee" stop-opacity=".85"/>' +
+      '<stop offset="0%" stop-color="#bfe9ff" stop-opacity=".9"/>' +
+      '<stop offset="55%" stop-color="#3f9fe8" stop-opacity=".35"/>' +
+      '<stop offset="100%" stop-color="#cfefff" stop-opacity=".85"/>' +
       '</linearGradient>' +
       '</defs>' +
       '<g class="mk-orb-spin">' +
@@ -31,15 +31,15 @@
       '<ellipse cx="36" cy="27" rx="17" ry="12" fill="url(#orbGloss)" transform="rotate(-22 36 27)"/>' +
       '<path d="M74 68a34 34 0 0 1-33 22 34 34 0 0 1-25-11" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="2.4" stroke-linecap="round"/>' +
       '<ellipse cx="50" cy="50" rx="40" ry="40" fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width="1.6" stroke-dasharray="10 18"/>' +
-      '<ellipse cx="50" cy="50" rx="30" ry="38" fill="none" stroke="#d8ffef" stroke-opacity=".28" stroke-width="1.3" stroke-dasharray="6 14"/>' +
+      '<ellipse cx="50" cy="50" rx="30" ry="38" fill="none" stroke="#cfefff" stroke-opacity=".28" stroke-width="1.3" stroke-dasharray="6 14"/>' +
       '</g>' +
       '<g>' +
-      '<path d="M50 21.5c1.1 2.2 3.4 3.4 3.4 6.1 0 2.1-1.5 3.7-3.4 3.7s-3.4-1.6-3.4-3.7c0-2.7 2.3-3.9 3.4-6.1Z" fill="#ffffff" fill-opacity=".95"/>' +
-      '<path d="M35.5 34.5h29a2 2 0 0 1 2 2v1.6a2 2 0 0 1-2 2h-29a2 2 0 0 1-2-2v-1.6a2 2 0 0 1 2-2Z" fill="#ffffff" fill-opacity=".96"/>' +
-      '<path d="M37.6 41.6h24.8l-2.2 8.6H39.8Z" fill="#ffffff" fill-opacity=".9"/>' +
-      '<path d="M39.8 51.8h20.4l2.6 13.6a6 6 0 0 1-5.9 7.1H43.1a6 6 0 0 1-5.9-7.1Z" fill="#ffffff" fill-opacity=".86"/>' +
-      '<circle cx="50" cy="61.5" r="3.6" fill="#0e6b48"/>' +
-      '<path d="M40 74.5h20" stroke="#ffffff" stroke-opacity=".7" stroke-width="2.6" stroke-linecap="round"/>' +
+      '<path d="M45 27a5.2 5.2 0 0 1 10 0" fill="none" stroke="#ffffff" stroke-opacity=".95" stroke-width="2.6" stroke-linecap="round"/>' +
+      '<path d="M39.6 30.4h20.8a2.4 2.4 0 0 1 2.4 2.4v1.6H37.2v-1.6a2.4 2.4 0 0 1 2.4-2.4Z" fill="#ffffff" fill-opacity=".97"/>' +
+      '<path d="M37.8 35.4h24.4v4.4H37.8Z" fill="#ffffff" fill-opacity=".82"/>' +
+      '<path d="M37.6 40.6h24.8v17.6a12.4 12.4 0 0 1-12.4 12.4 12.4 12.4 0 0 1-12.4-12.4Z" fill="#ffffff" fill-opacity=".95"/>' +
+      '<path d="M41.8 73h16.4l1.4 3.4a2 2 0 0 1-1.9 2.7H42.3a2 2 0 0 1-1.9-2.7Z" fill="#ffffff" fill-opacity=".88"/>' +
+      '<text x="50" y="59" text-anchor="middle" font-family="-apple-system,Segoe UI,Noto Sans Arabic,Arial,sans-serif" font-size="19" font-weight="700" fill="#1b5fa8">؟</text>' +
       '</g>' +
       '</svg>';
   }

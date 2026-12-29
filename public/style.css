@@ -1333,7 +1333,7 @@ body.has-mini-dock{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
   filter:drop-shadow(0 10px 18px rgba(12,50,110,.38)) drop-shadow(0 2px 4px rgba(0,0,0,.25));animation:mkOrbFloat 5.2s ease-in-out infinite}
 .mk-orb svg{display:block;width:100%;height:100%;border-radius:50%}
 .mk-orb.dragging{animation:none;transform:scale(1.06);cursor:grabbing}
-.mk-orb-halo{position:absolute;inset:-8px;border-radius:50%;background:radial-gradient(circle,rgba(46,190,132,.40) 0%,rgba(46,190,132,.13) 55%,transparent 72%);pointer-events:none;animation:mkOrbPulse 3.4s ease-in-out infinite}
+.mk-orb-halo{position:absolute;inset:-8px;border-radius:50%;background:radial-gradient(circle,rgba(122,196,255,.45) 0%,rgba(122,196,255,.12) 55%,transparent 72%);pointer-events:none;animation:mkOrbPulse 3.4s ease-in-out infinite}
 .mk-orb-tip{position:absolute;inset-inline-start:0;top:auto;bottom:calc(100% + 6px);white-space:nowrap;font-size:10.5px;font-weight:700;color:#3a2f12;background:rgba(255,253,246,.96);border:1px solid rgba(201,162,39,.55);border-radius:9px;padding:2px 7px;opacity:0;transition:opacity .25s ease;pointer-events:none}
 .mk-orb:hover .mk-orb-tip,.mk-orb:focus-visible .mk-orb-tip{opacity:1}
 @keyframes mkOrbFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
