@@ -504,7 +504,16 @@ var worker_default = {
         return json({ error: "\u062D\u062F\u062B \u062E\u0637\u0623 \u0641\u064A \u0627\u0644\u062E\u0627\u062F\u0645", detail: String(e && e.message || e) }, 500);
       }
     }
-    return env.ASSETS.fetch(req);
+    const res = await env.ASSETS.fetch(req);
+    const ct = (res.headers.get("content-type") || "").toLowerCase();
+    if (/text\/html|javascript|text\/css|application\/json/.test(ct)) {
+      const h = new Headers(res.headers);
+      h.set("cache-control", "no-store, max-age=0");
+      h.set("cdn-cache-control", "no-store");
+      h.delete("etag");
+      return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+    }
+    return res;
   }
 };
 

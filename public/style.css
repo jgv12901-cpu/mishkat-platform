@@ -894,3 +894,27 @@ h3[id^="sec-"]{scroll-margin-top:92px}
 .lesson-audio .small{margin:0;flex:1;min-width:180px}
 .audio-btn.on{background:linear-gradient(135deg,var(--gold-bright),var(--gold));border-color:var(--gold-deep);color:#1a1408}
 @media(max-width:720px){.lesson-audio{flex-direction:column;align-items:stretch}.audio-btn{width:100%;justify-content:center}}
+
+/* شريط الوصف المتحرك — عكس اتجاه العنوان */
+.hero-ticker{
+  direction:ltr;
+  margin:10px 0 14px;padding:7px 0;border-radius:10px;
+  border:1px solid rgba(201,162,39,.35);
+  background:linear-gradient(90deg,rgba(201,162,39,.04),rgba(201,162,39,.12) 50%,rgba(201,162,39,.04));
+  font-size:13px;line-height:1.6;
+}
+.hero-ticker .hero-marquee-track{direction:ltr;animation:mishkat-marquee-rev 34s linear infinite}
+.hero-ticker .hero-marquee-track>span{
+  direction:rtl;unicode-bidi:isolate;
+  font-size:13px;line-height:1.55;
+  background:none;background-clip:border-box;-webkit-background-clip:border-box;
+  color:#EFE3C4;-webkit-text-fill-color:#EFE3C4;
+  font-weight:600;letter-spacing:0;padding-inline:2.2rem;
+}
+@keyframes mishkat-marquee-rev{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+@media(max-width:720px){
+  .hero-ticker{font-size:12px;padding:6px 0;border-radius:9px}
+  .hero-ticker .hero-marquee-track{animation-duration:28s}
+  .hero-ticker .hero-marquee-track>span{padding-inline:1.6rem;font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){.hero-ticker .hero-marquee-track{animation:none;transform:none}}

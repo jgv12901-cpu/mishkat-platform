@@ -33,3 +33,42 @@
   .surah-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
   .ayah{font-size:19px;line-height:2.1}
 }
+
+/* ===== صفحة السورة — تصميم مطابق للمرجع ===== */
+.qn-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;background:linear-gradient(180deg,#151d31,#0c1220);border:1px solid #26324c;border-radius:18px;padding:10px 12px;margin-bottom:12px;box-shadow:0 12px 28px rgba(9,13,23,.28)}
+.qn-brand{display:flex;align-items:center;gap:8px;color:#F3E3B4;font-weight:800;font-size:18px;text-decoration:none;line-height:1}
+.qn-brand svg{width:27px;height:27px;stroke:#D9B85C;stroke-width:1.2}
+.qn-tools{display:flex;gap:7px}
+.qn-tool{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:#1b2438;border:1px solid #2d3b58;color:#E7D9AE;text-decoration:none}
+.qn-tool svg{width:19px;height:19px}
+.qn-tabs{display:flex;background:#fff;border:1px solid #e8dfcc;border-radius:14px;overflow:hidden;margin-bottom:12px}
+.qn-tabs a{flex:1;text-align:center;padding:11px 8px;font-size:14.5px;font-weight:700;color:#6f6555;text-decoration:none}
+.qn-tabs a + a{border-right:1px solid #efe7d5}
+.qn-tabs a.on{color:#241c0a;background:linear-gradient(180deg,#FCF4DE,#F2E3BC)}
+.qn-card{position:relative;background:linear-gradient(180deg,#FFFDF9,#FFFAF0);border:1px solid #E7D8B3;border-radius:26px;padding:20px 16px 16px;box-shadow:0 14px 34px rgba(20,17,12,.07);overflow:hidden}
+.qn-card:before{content:"";position:absolute;inset:7px;border:1px solid rgba(201,162,39,.32);border-radius:20px;pointer-events:none}
+.qn-medal{width:152px;height:152px;margin:4px auto 12px;position:relative;display:grid;place-items:center}
+.qn-medal:before{content:"";position:absolute;inset:0;border-radius:50%;border:1px solid rgba(201,162,39,.55);box-shadow:inset 0 0 0 5px rgba(201,162,39,.08)}
+.qn-medal:after{content:"";position:absolute;inset:11px;border-radius:50%;border:1px dashed rgba(201,162,39,.42)}
+.qn-medal .face{width:114px;height:114px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 34% 24%,#FFF7DE,#F1E1B7 58%,#DFC88E);border:1px solid #D7BC77;color:#7a5f1c;font-weight:800;font-size:19px;letter-spacing:.4px;text-align:center;line-height:1.4;box-shadow:0 8px 18px rgba(160,130,50,.18)}
+.qn-surah{text-align:center;font-size:30px;margin:0 0 6px;color:#1a1408}
+.qn-meta{text-align:center;color:#7b7160;font-size:14.5px}
+.qn-meta b{color:#A9832A;font-weight:800}
+.qn-reciter{text-align:center;margin-top:12px;font-size:17.5px;font-weight:800;color:#8A6A1E}
+.qn-sub{text-align:center;color:#7b7160;font-size:13.5px;margin-top:5px}
+.qn-wave{display:block;width:100%;height:42px;margin:14px 0 8px}
+.qn-play{display:flex;align-items:center;gap:10px;direction:ltr;background:linear-gradient(180deg,#1d2637,#0f1622);border:1px solid #2b3750;border-radius:16px;padding:9px 12px;color:#EFE3C4}
+.qn-play button{width:42px;height:42px;border-radius:50%;border:1px solid #3c4c6d;background:#243149;color:#F3E3B4;display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
+.qn-play button svg{width:20px;height:20px}
+.qn-play .t{font-size:12px;color:#cdc1a2;font-variant-numeric:tabular-nums;min-width:34px;text-align:center}
+.qn-play .track{position:relative;flex:1;height:5px;border-radius:99px;background:#2e3a52;cursor:pointer}
+.qn-play .fill{position:absolute;top:0;bottom:0;left:0;width:0;border-radius:99px;background:linear-gradient(90deg,#D9B85C,#F2E2AF)}
+.qn-controls{display:flex;background:#fff;border:1px solid #e8dfcc;border-radius:14px;overflow:hidden;margin-top:11px}
+.qn-controls button{flex:1;padding:12px 6px;font-size:13.5px;font-weight:700;background:none;border:0;color:#6f6555;font-family:inherit;cursor:pointer}
+.qn-controls button + button{border-right:1px solid #efe7d5}
+.qn-controls button.on{background:linear-gradient(180deg,#FCF4DE,#F3E5C0);color:#8A6A1E}
+@media(max-width:560px){
+  .qn-brand{font-size:16.5px}
+  .qn-surah{font-size:27px}
+  .qn-card{padding:16px 13px 14px;border-radius:22px}
+}

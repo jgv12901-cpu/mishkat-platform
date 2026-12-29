@@ -38,6 +38,7 @@ const ICONS = {
   quran: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.2 5.2 7.8 4.6 5 4.6v12.2c2.8 0 5.2.6 7 1.9 1.8-1.3 4.2-1.9 7-1.9V4.6c-2.8 0-5.2.6-7 1.9Z"/><path d="M12 6.5v12.2"/><path d="M7.4 8h2.4M7.4 10.4h2.4M14.2 8h2.4M14.2 10.4h2.4"/></svg>',
   kids: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3.3 0 5.5 2.4 5.5 5.2 0 2-1 3.2-2 4.3-.7.8-1 1.5-1 2.5h-5c0-1-.3-1.7-1-2.5-1-1.1-2-2.3-2-4.3C6.5 5.4 8.7 3 12 3Z"/><path d="M10 18h4"/><path d="M10.5 21h3"/></svg>',
   pause: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>',
+  play: '<svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M9.2 5.6c0-.9 1-1.4 1.7-.9l8.2 5.8c.7.5.7 1.5 0 2l-8.2 5.8c-.7.5-1.7 0-1.7-.9z"/></svg>',
   mute: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12L7.5 14.5H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></svg>'
 };
 const ico = (k) => ICONS[k] || "";
@@ -287,7 +288,7 @@ async function home() {
           <a class="pill gold quran-pill" href="#/quran"><svg class="quran-pill-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.4C10.2 5.1 7.8 4.5 5 4.5v12.4c2.8 0 5.2.6 7 1.9 1.8-1.3 4.2-1.9 7-1.9V4.5c-2.8 0-5.2.6-7 1.9Z"/><path d="M12 6.4v12.4"/><path d="M7.4 8.1h2.3M7.4 10.5h2.3M14.3 8.1h2.3M14.3 10.5h2.3"/></svg><span>القرآن الكريم</span></a>
         </div>
         <h1 class="hero-marquee" aria-label="تعلّم، تدرّب، وشاهد نتيجتك فورًا"><span class="hero-marquee-track" aria-hidden="true"><span>تعلّم، تدرّب، وشاهد نتيجتك فورًا</span><span>تعلّم، تدرّب، وشاهد نتيجتك فورًا</span></span></h1>
-        <p>منصة مشكاة تشمل كل المواد ولكل الصفوف، ومحتواها يتوسع باستمرار: دروس مشروحة، وتدريبات تُصحَّح لحظيًا، ونتيجتك محفوظة لك وللمعلم، ومساعد دراسي يجيب أسئلتك من محتوى المنصة.</p>
+        <div class="hero-marquee hero-ticker" aria-label="منصة مشكاة تشمل كل المواد ولكل الصفوف، ومحتواها يتوسع باستمرار: دروس مشروحة، وتدريبات تُصحَّح لحظيًا، ونتيجتك محفوظة لك وللمعلم، ومساعد دراسي يجيب أسئلتك من محتوى المنصة."><span class="hero-marquee-track" aria-hidden="true"><span>منصة مشكاة تشمل كل المواد ولكل الصفوف، ومحتواها يتوسع باستمرار: دروس مشروحة، وتدريبات تُصحَّح لحظيًا، ونتيجتك محفوظة لك وللمعلم، ومساعد دراسي يجيب أسئلتك من محتوى المنصة.</span><span>منصة مشكاة تشمل كل المواد ولكل الصفوف، ومحتواها يتوسع باستمرار: دروس مشروحة، وتدريبات تُصحَّح لحظيًا، ونتيجتك محفوظة لك وللمعلم، ومساعد دراسي يجيب أسئلتك من محتوى المنصة.</span></span></div>
         <div class="cta">
           <a class="btn lime" href="#/grades">${ico("book")}<span>ابدأ بالمذاكرة</span></a>
           <a class="btn ghost" href="#/quizzes">${ico("quiz")}<span>جرّب تدريبًا</span></a>
@@ -509,7 +510,7 @@ async function lesson(id) {
       </div>
     </div>
     ${hasAudio ? `<div class="lesson-audio">
-      <button class="btn ghost audio-btn" id="playLessonAudio" type="button">${ico("sound")}<span>اسمع شرح الدرس</span></button>
+      <button class="btn ghost audio-btn" id="playLessonAudio" type="button">${ico("play")}<span>اسمع شرح الدرس</span></button>
       <audio id="lessonAudio" preload="none" src="/audio/lessons/${l.id}.mp3"></audio>
       <span class="small">شرح مسموع بصوت طبيعي — يشتغل لما تضغط، ومش بيشتغل لوحده.</span>
     </div>` : ""}
@@ -575,20 +576,25 @@ async function lesson(id) {
   if (audioBtn && audioEl) {
     audioBtn.addEventListener("click", () => {
       const label = audioBtn.querySelector("span");
+      const swapIco = (k) => { const sv = audioBtn.querySelector("svg"); if (sv) sv.outerHTML = ico(k); };
       if (audioEl.paused) {
         audioEl.play();
         if (label) label.textContent = "إيقاف الشرح المسموع";
+        swapIco("pause");
         audioBtn.classList.add("on");
       } else {
         audioEl.pause();
         audioEl.currentTime = 0;
         if (label) label.textContent = "اسمع شرح الدرس";
+        swapIco("play");
         audioBtn.classList.remove("on");
       }
     });
     audioEl.addEventListener("ended", () => {
       const label = audioBtn.querySelector("span");
       if (label) label.textContent = "اسمع شرح الدرس";
+      const sv = audioBtn.querySelector("svg");
+      if (sv) sv.outerHTML = ico("play");
       audioBtn.classList.remove("on");
     });
   }
@@ -749,31 +755,47 @@ async function surahPage(n) {
     return;
   }
   const reciter = data.reciter || {};
-  const src = "/api/quran-audio/" + n;
+  const padded = String(n).padStart(3, "0");
+  const proxied = "/api/quran-audio/" + n + "?v=2";
+  const direct = "https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/" + padded + ".mp3";
   const ayahs = (data.texts || {})[String(n)] || null;
   app.innerHTML = `
-    <a class="small" href="#/quran">← القرآن الكريم</a>
-    <section class="quran-head" style="margin-top:10px">
-      <h1>${esc(surahName(s.name))}</h1>
-      <p>${esc(s.place)} · ${s.count} ${ayahWord(s.count)} · تلاوة ${esc(reciter.name || "")} (${esc(reciter.style || "")})</p>
-    </section>
-    <div class="qplayer">
-      <div class="who">
-        <b>${esc(reciter.name || "التلاوة")}</b>
-        <span>${esc(reciter.style || "")}</span>
+    <div class="qn-bar">
+      <div class="qn-tools">
+        <a class="qn-tool" href="#/quran" aria-label="كل السور">${ico("book")}</a>
+        <a class="qn-tool" href="#/" aria-label="الرئيسية">${ico("home")}</a>
       </div>
-      <audio id="qa" preload="none" src="${esc(src)}"></audio>
-      <input class="qbar" id="qbar" type="range" min="0" max="1000" value="0" step="1" aria-label="شريط التقدم" />
-      <div class="qtimes"><span id="qcur">0:00</span><span id="qdur">--:--</span></div>
-      <div class="qcontrols">
-        <button class="qplay" id="qplay" type="button" aria-label="تشغيل">${ico("sound")}</button>
-        <button class="btn ghost" id="qspeed" type="button">السرعة ×١</button>
-        <button class="btn ghost" id="qrepeat" type="button">تكرار السورة</button>
-        <button class="btn ghost" id="qsleep" type="button">مؤقت الإيقاف</button>
-      </div>
-      <div class="small" id="qmsg" style="margin-top:8px">التلاوة بتشتغل لما تضغط تشغيل — مفيش تشغيل تلقائي.</div>
+      <a class="qn-brand" href="#/quran">${ico("quran")}<span>القرآن الكريم</span></a>
     </div>
-    ${ayahs ? `<div class="box" style="margin-top:6px">
+    <div class="qn-tabs">
+      <a class="on" href="#/quran/${n}">المصحف المرتل</a>
+      <a href="#/quran">كل السور</a>
+    </div>
+    <section class="qn-card">
+      <div class="qn-medal"><div class="face">المنشاوي</div></div>
+      <h1 class="qn-surah">سورة ${esc(surahName(s.name))}</h1>
+      <div class="qn-meta"><b>${esc(s.place)}</b> ◆ ${s.count} ${ayahWord(s.count)}</div>
+      <div class="qn-reciter">${esc(reciter.name || "محمد صديق المنشاوي")} ترتيل</div>
+      <div class="qn-sub">حفص عن عاصم ◆ مصر ◆ المصحف المرتل</div>
+      <svg class="qn-wave" viewBox="0 0 320 44" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="qwg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#D9B85C" stop-opacity=".12"/><stop offset=".5" stop-color="#C9A227"/><stop offset="1" stop-color="#D9B85C" stop-opacity=".12"/></linearGradient></defs>
+        <path d="M0 30 C20 30 26 22 40 22 C56 22 58 34 74 34 C92 34 96 12 116 12 C136 12 140 30 158 30 C176 30 182 20 198 20 C216 20 220 34 238 34 C256 34 262 16 280 16 C296 16 300 28 320 28" fill="none" stroke="url(#qwg)" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      <audio id="qa" preload="metadata" playsinline src="${esc(proxied)}"></audio>
+      <div class="qn-play">
+        <button id="qplay" type="button" aria-label="تشغيل">${ico("play")}</button>
+        <span class="t" id="qcur">0:00</span>
+        <div class="track" id="qtrack"><div class="fill" id="qfill"></div></div>
+        <span class="t" id="qdur">--:--</span>
+      </div>
+      <div class="qn-controls">
+        <button id="qspeed" type="button">سرعة التلاوة ×١</button>
+        <button id="qrepeat" type="button">تكرار</button>
+        <button id="qsleep" type="button">مؤقت</button>
+      </div>
+      <div class="small" id="qmsg" style="margin-top:10px;text-align:center">التلاوة بتشتغل لما تضغط تشغيل — مفيش تشغيل تلقائي.</div>
+    </section>
+    ${ayahs ? `<div class="box" style="margin-top:12px">
       <div class="card-head">${ico("book")}<span class="pill">نص السورة</span>
         <button class="btn ghost" id="qhide" type="button" style="margin-right:auto">اختبر حفظك</button>
       </div>
@@ -786,64 +808,144 @@ async function surahPage(n) {
     </div>
   `;
   const audio = document.getElementById("qa");
-  const bar = document.getElementById("qbar");
   const cur = document.getElementById("qcur");
   const dur = document.getElementById("qdur");
+  const fill = document.getElementById("qfill");
+  const track = document.getElementById("qtrack");
   const playBtn = document.getElementById("qplay");
   const msg = document.getElementById("qmsg");
+  const DEFAULT_MSG = "التلاوة بتشتغل لما تضغط تشغيل — مفيش تشغيل تلقائي.";
   let speed = 1;
   let repeat = false;
   let sleepTimer = null;
+  let watch = null;
+  let usedFallback = false;
   const speeds = [1, 1.25, 1.5, 0.75];
+  const setMsg = (t) => { msg.textContent = t; };
+  const clearWatch = () => { if (watch) { clearTimeout(watch); watch = null; } };
+  const giveUp = () => {
+    clearWatch();
+    msg.innerHTML = `التلاوة مش راضية تشتغل على الشبكة دي. <a href="${esc(direct)}" target="_blank" rel="noopener">افتح ملف التلاوة مباشرة</a>`;
+  };
+  const armWatch = () => {
+    clearWatch();
+    watch = setTimeout(() => {
+      if (audio.readyState >= 1 || audio.currentTime > 0) return;
+      if (!usedFallback) {
+        usedFallback = true;
+        setMsg("التحميل بطيء — بنجرب مصدر تاني للتلاوة…");
+        audio.src = direct;
+        audio.load();
+        const p = audio.play();
+        if (p && p.catch) p.catch(() => {});
+        armWatch();
+      } else {
+        giveUp();
+      }
+    }, 9000);
+  };
+  const startPlay = () => {
+    setMsg("بيحمّل التلاوة…");
+    const p = audio.play();
+    if (p && p.catch) p.catch(() => {
+      clearWatch();
+      if (!usedFallback) {
+        usedFallback = true;
+        audio.src = direct;
+        audio.load();
+        const p2 = audio.play();
+        if (p2 && p2.catch) p2.catch(() => giveUp());
+        armWatch();
+      } else {
+        giveUp();
+      }
+    });
+    armWatch();
+  };
   playBtn.addEventListener("click", () => {
-    if (audio.paused) audio.play().catch(() => { msg.textContent = "تعذّر تشغيل التلاوة — جرّب تاني."; });
+    if (audio.paused) startPlay();
     else audio.pause();
   });
-  audio.addEventListener("play", () => { playBtn.innerHTML = ico("pause"); playBtn.setAttribute("aria-label", "إيقاف مؤقت"); });
-  audio.addEventListener("pause", () => { playBtn.innerHTML = ico("sound"); playBtn.setAttribute("aria-label", "تشغيل"); });
-  audio.addEventListener("loadedmetadata", () => { dur.textContent = fmtTime(audio.duration); });
+  audio.addEventListener("loadedmetadata", () => {
+    clearWatch();
+    dur.textContent = fmtTime(audio.duration);
+    if (!audio.paused) setMsg("التلاوة شغالة.");
+  });
+  audio.addEventListener("play", () => {
+    playBtn.innerHTML = ico("pause");
+    playBtn.setAttribute("aria-label", "إيقاف مؤقت");
+  });
+  audio.addEventListener("playing", () => {
+    clearWatch();
+    if (!repeat) setMsg("التلاوة شغالة — ممكن تسرّعها أو تكررها من تحت.");
+  });
+  audio.addEventListener("waiting", () => setMsg("لحظة… بيحمّل باقي التلاوة."));
+  audio.addEventListener("pause", () => {
+    playBtn.innerHTML = ico("play");
+    playBtn.setAttribute("aria-label", "تشغيل");
+  });
+  audio.addEventListener("error", () => {
+    if (!usedFallback) {
+      usedFallback = true;
+      audio.src = direct;
+      audio.load();
+      const p = audio.play();
+      if (p && p.catch) p.catch(() => giveUp());
+      armWatch();
+    } else {
+      giveUp();
+    }
+  });
   audio.addEventListener("timeupdate", () => {
     cur.textContent = fmtTime(audio.currentTime);
-    if (audio.duration) bar.value = String(Math.round((audio.currentTime / audio.duration) * 1000));
+    if (audio.duration) fill.style.width = ((audio.currentTime / audio.duration) * 100).toFixed(2) + "%";
   });
   audio.addEventListener("ended", () => {
-    if (repeat) { audio.currentTime = 0; audio.play().catch(() => {}); }
+    if (repeat) {
+      audio.currentTime = 0;
+      const p = audio.play();
+      if (p && p.catch) p.catch(() => {});
+    } else {
+      setMsg("خلصت التلاوة. تقدر تعيدها من زرار التشغيل.");
+    }
   });
-  bar.addEventListener("input", () => {
-    if (audio.duration) audio.currentTime = (Number(bar.value) / 1000) * audio.duration;
+  track.addEventListener("click", (ev) => {
+    if (!audio.duration) return;
+    const r = track.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width));
+    audio.currentTime = ratio * audio.duration;
   });
   document.getElementById("qspeed").addEventListener("click", (ev) => {
     const i = speeds.indexOf(speed);
     speed = speeds[(i + 1) % speeds.length];
     audio.playbackRate = speed;
-    ev.currentTarget.textContent = "السرعة ×" + String(speed).replace(".", "٫");
+    ev.currentTarget.textContent = "سرعة التلاوة ×" + String(speed).replace(".", "٫");
     ev.currentTarget.classList.toggle("on", speed !== 1);
   });
   document.getElementById("qrepeat").addEventListener("click", (ev) => {
     repeat = !repeat;
     ev.currentTarget.classList.toggle("on", repeat);
-    msg.textContent = repeat ? "التكرار شغال: هتعيد السورة لما تخلص." : "التكرار وقف.";
+    setMsg(repeat ? "التكرار شغال: هتعيد السورة لما تخلص." : "التكرار وقف.");
   });
   document.getElementById("qsleep").addEventListener("click", (ev) => {
     if (sleepTimer) {
       clearTimeout(sleepTimer);
       sleepTimer = null;
       ev.currentTarget.classList.remove("on");
-      ev.currentTarget.textContent = "مؤقت الإيقاف";
-      msg.textContent = "المؤقت اتلغى.";
+      ev.currentTarget.textContent = "مؤقت";
+      setMsg("المؤقت اتلغى.");
       return;
     }
-    const mins = 15;
     sleepTimer = setTimeout(() => {
       audio.pause();
       sleepTimer = null;
       const b = document.getElementById("qsleep");
-      if (b) { b.classList.remove("on"); b.textContent = "مؤقت الإيقاف"; }
+      if (b) { b.classList.remove("on"); b.textContent = "مؤقت"; }
       if (msg) msg.textContent = "المؤقت خلص ووقف التشغيل.";
-    }, mins * 60000);
+    }, 15 * 60000);
     ev.currentTarget.classList.add("on");
-    ev.currentTarget.textContent = "المؤقت ١٥ دقيقة";
-    msg.textContent = "هيوقف التشغيل بعد ١٥ دقيقة.";
+    ev.currentTarget.textContent = "مؤقت ١٥ دقيقة";
+    setMsg("هيوقف التشغيل بعد ١٥ دقيقة.");
   });
   const hideBtn = document.getElementById("qhide");
   if (hideBtn) {
@@ -856,6 +958,7 @@ async function surahPage(n) {
       });
     });
   }
+  if (audio.readyState === 0) setMsg(DEFAULT_MSG);
 }
 
 async function quizzesPage() {

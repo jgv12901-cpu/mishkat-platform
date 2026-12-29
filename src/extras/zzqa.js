@@ -33,7 +33,8 @@ worker_default.fetch = async function (req, env, ctx) {
   const out = new Headers();
   out.set("content-type", "audio/mpeg");
   out.set("accept-ranges", "bytes");
-  out.set("cache-control", "public, max-age=86400");
+  out.set("cache-control", "no-store");
+  out.set("vary", "range");
   for (const h of ["content-length", "content-range", "etag", "last-modified"]) {
     const v = up.headers.get(h);
     if (v) out.set(h, v);
