@@ -302,3 +302,5 @@ node build.mjs && node --check dist/worker.mjs && ./node_modules/.bin/wrangler d
 - ٢:٣٤ م: **إطار المنصة**: body::after إطار بني 7px (5px موبايل) + خط ذهبي داخلي ولمعة (style.css آخر الملف). html background #2b2114.
 - صوت ١٣٣: tawhid-001-a/b اتركبوا.
 - ٢:٣٤ م: صوت ١٣٥ (tawhid-002-a/b). **قائمة الفصحى**: /workspace/narration/msa-strings.txt فيها ١٨٠ نص عربي من app.js — دي مدخلات مسح الفصحى (الخطوة الجاية مع هوية الصفحات).
+- ٢:٣٩ م: **تصحيح الهوية**: الإطار العام (body::after) اتشال — الصفحة رجعت فاتحة. اللي بقى بني هو بطاقات .sec-chip/.grade-card/.subj-card بإطار ذهبي متحرك (mkCardRing) — ومفيش أي لمعة/نبض على الأيقونات (mkIcoShine/mkIcoGlow اتشالوا من الاستخدام). أضفت pgHero() + .pg-hero وطبّقتها على: الصفوف والمواد، التدريبات، المكتبة (قدرات عندها qd-band أصلاً).
+- صوت ١٤٣: tawhid كامل، muslim-001-a/b، bukhari-003-a. voiceFilesFor بيدعم 8/08/008 والأجزاء a/b بالترتيب.

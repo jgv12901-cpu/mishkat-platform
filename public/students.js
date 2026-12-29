@@ -1184,11 +1184,30 @@
     } catch (e) { voiceKeys = []; }
     return voiceKeys;
   }
-  function voiceFileFor(book, n) {
+  // ملفات صوت الحديث: بندعم الرقم بأشكاله (8 / 08 / 008) والأجزاء (a و b) بالترتيب
+  function voiceFilesFor(book, n) {
     const keys = voiceKeys || [];
-    if (keys.indexOf("hadith-" + book + "-" + n) >= 0) return "/audio/voice/hadith-" + book + "-" + n + ".mp3";
-    if (keys.indexOf("hadith-" + book + "-" + n + "-a") >= 0) return "/audio/voice/hadith-" + book + "-" + n + "-a.mp3";
-    return null;
+    const forms = [String(n), ("0" + n).slice(-2), ("000" + n).slice(-3)];
+    const bases = [];
+    for (const f of forms) {
+      const base = "hadith-" + book + "-" + f;
+      if (bases.indexOf(base) < 0) bases.push(base);
+    }
+    const out = [];
+    for (const base of bases) {
+      if (keys.indexOf(base) >= 0) { out.push(base); break; }
+      const a = base + "-a";
+      if (keys.indexOf(a) >= 0) {
+        out.push(a);
+        if (keys.indexOf(base + "-b") >= 0) out.push(base + "-b");
+        break;
+      }
+    }
+    return out.map(function (k) { return "/audio/voice/" + k + ".mp3"; });
+  }
+  function voiceFileFor(book, n) {
+    const list = voiceFilesFor(book, n);
+    return list.length ? list[0] : null;
   }
   function stopVoice() {
     if (voiceAudio) { voiceAudio.pause(); voiceAudio.currentTime = 0; }
@@ -1219,12 +1238,18 @@
         if (voiceBtn === btn) { stopVoice(); return; }
         stopVoice();
         voiceBtn = btn;
-        const file = voiceFileFor(book, n);
-        if (file) {
-          voiceAudio = new Audio(file);
+        const files = voiceFilesFor(book, n);
+        if (files.length) {
+          let vi = 0;
+          const playNext = () => {
+            if (vi >= files.length) { stopVoice(); return; }
+            voiceAudio = new Audio(files[vi]);
+            vi++;
+            voiceAudio.addEventListener("ended", playNext);
+            voiceAudio.play().catch(() => stopVoice());
+          };
           btn.classList.add("playing");
-          voiceAudio.addEventListener("ended", () => stopVoice());
-          voiceAudio.play().catch(() => stopVoice());
+          playNext();
         } else {
           const txt = (art.querySelector("p") || {}).innerText || "";
           if (!txt || !window.speechSynthesis) return;

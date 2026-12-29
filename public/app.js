@@ -191,6 +191,17 @@ async function checkBuild() {
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+// ترويسة موحّدة بالهوية لكل صفحة: علامة مشكاة + العنوان + سطر توضيحي
+function pgHero(title, sub, icon) {
+  return `<section class="pg-hero">
+    <div class="pg-hero-mark">${ico(icon || "book")}</div>
+    <div class="pg-hero-t">
+      <h1>${esc(title)}</h1>
+      ${sub ? `<p>${esc(sub)}</p>` : ""}
+    </div>
+  </section>`;
+}
+
 function navItems() {
   const items = [
     ["#/", "الرئيسية", "home"],
@@ -846,7 +857,7 @@ async function grades() {
     </a>`;
   }).join("");
   app.innerHTML = `
-    <h1>الصفوف والمواد</h1>
+    ${pgHero("الصفوف والمواد", "اختر صفك ثم المادة، وستجد الدروس والتدريبات مرتبة.", "book")}
     <p class="small">المنصة مرتبة حسب الصف ثم المادة، ومعدّة لتشمل كل المواد والصفوف. المحتوى يتوسع باستمرار وتُضاف إليه دروس وتدريبات جديدة.</p>
     <div class="grade-grid">${cards}</div>`;
 }
@@ -1965,8 +1976,7 @@ async function quizzesPage() {
   const data = await api("/quizzes");
   data.quizzes = data.quizzes.filter((q) => !HIDDEN_BANK(q.id) && q.subject !== "qudurat");
   app.innerHTML = `
-    <h1>التدريبات والاختبارات</h1>
-    <p class="small">كل تدريب يُصحَّح لحظيًا مع بيان الإجابة الصحيحة وتعليلها، وتُحفظ النتيجة في حسابك ويظهرها المعلم. وتدريبات القدرات والتحصيلي لها أقسامها المستقلة.</p>
+    ${pgHero("التدريبات والاختبارات", "كل تدريب يُصحَّح لحظيًا مع بيان الإجابة الصحيحة وتعليلها، وتُحفظ النتيجة في حسابك.", "quiz")}
     <div class="card" style="margin-bottom:14px">
       <div class="card-head">${ico("star")}<span class="pill">أقسام مستقلة</span></div>
       <h3>تدريبات القدرات والتحصيلي</h3>
@@ -2402,8 +2412,7 @@ async function libraryPage() {
   const data = await api("/lessons");
   const groups = Object.values(groupLessons(data.lessons));
   app.innerHTML = `
-    <h1>المكتبة</h1>
-    <p class="small">كل مواد المنصة في مكان واحد: مذكرات للمراجعة، كتب كاملة لكل مادة، وملخصات سريعة.</p>
+    ${pgHero("المكتبة", "كل مواد المنصة في مكان واحد: مذكرات للمراجعة، وكتب كاملة، وملخصات سريعة.", "shelf")}
     <div class="tile-row">
       <a class="sec-tile" href="#/notes"><span class="sec-icon">${ico("book")}</span><strong>المذكرات</strong><small>مذكرة لكل صف ومادة، تُقرأ وتُطبع أو تُحفظ PDF</small></a>
       <a class="sec-tile" href="#/books"><span class="sec-icon">${ico("cap")}</span><strong>الكتب</strong><small>كتاب المنصة لكل مادة: فهرس وفصول كاملة</small></a>
