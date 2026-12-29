@@ -1349,3 +1349,7 @@ body.has-mini-dock{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
 .chat-input .mic-btn.on{background:#C9A227;color:#14110c;border-color:#C9A227;animation:micPulse 1.2s ease-in-out infinite}
 .chat-input .mic-btn .ico{width:18px;height:18px}
 @keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(201,162,39,.55)}50%{box-shadow:0 0 0 8px rgba(201,162,39,0)}}
+
+.mk-orb-spin{transform-origin:50px 50px;animation:mkOrbSpin 9s linear infinite}
+@keyframes mkOrbSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.mk-orb-spin{animation:none}}

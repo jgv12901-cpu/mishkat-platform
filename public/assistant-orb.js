@@ -25,10 +25,14 @@
       '<stop offset="100%" stop-color="#cfefff" stop-opacity=".85"/>' +
       '</linearGradient>' +
       '</defs>' +
+      '<g class="mk-orb-spin">' +
       '<circle cx="50" cy="50" r="46" fill="url(#orbBody)"/>' +
       '<circle cx="50" cy="50" r="46" fill="none" stroke="url(#orbRim)" stroke-width="2.2"/>' +
       '<ellipse cx="36" cy="27" rx="17" ry="12" fill="url(#orbGloss)" transform="rotate(-22 36 27)"/>' +
       '<path d="M74 68a34 34 0 0 1-33 22 34 34 0 0 1-25-11" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<ellipse cx="50" cy="50" rx="40" ry="40" fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width="1.6" stroke-dasharray="10 18"/>' +
+      '<ellipse cx="50" cy="50" rx="30" ry="38" fill="none" stroke="#eaf7ff" stroke-opacity=".28" stroke-width="1.3" stroke-dasharray="6 14"/>' +
+      '</g>' +
       '<g>' +
       '<path d="M50 21.5c1.1 2.2 3.4 3.4 3.4 6.1 0 2.1-1.5 3.7-3.4 3.7s-3.4-1.6-3.4-3.7c0-2.7 2.3-3.9 3.4-6.1Z" fill="#ffffff" fill-opacity=".95"/>' +
       '<path d="M35.5 34.5h29a2 2 0 0 1 2 2v1.6a2 2 0 0 1-2 2h-29a2 2 0 0 1-2-2v-1.6a2 2 0 0 1 2-2Z" fill="#ffffff" fill-opacity=".96"/>' +
