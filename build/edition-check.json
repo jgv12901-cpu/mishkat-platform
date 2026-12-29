@@ -1,0 +1,101 @@
+[
+ {
+  "n": 21,
+  "item": "AAlexandrina-002820",
+  "verdict": "held",
+  "why": "text fetch: <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1009)>"
+ },
+ {
+  "n": 24,
+  "item": "AAskZad-1239844",
+  "verdict": "held",
+  "why": "لا يوجد نص مستخرج من الملف لفحص الطبعة"
+ },
+ {
+  "n": 28,
+  "item": "AAskZad-1140828",
+  "verdict": "held",
+  "why": "لا يوجد نص مستخرج من الملف لفحص الطبعة"
+ },
+ {
+  "n": 29,
+  "item": "BBib-Alex-16751",
+  "verdict": "held",
+  "why": "text fetch: <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1009)>"
+ },
+ {
+  "n": 30,
+  "item": "AAskZad-1238403",
+  "verdict": "held",
+  "why": "لا يوجد نص مستخرج من الملف لفحص الطبعة"
+ },
+ {
+  "n": 31,
+  "item": "AAskZad-1238287",
+  "verdict": "held",
+  "why": "لا يوجد نص مستخرج من الملف لفحص الطبعة"
+ },
+ {
+  "n": 32,
+  "item": "BBib-Alex-09297",
+  "verdict": "cleared",
+  "why": "الطبعة قديمة، ولا أثر لعمل حديث في مقدمتها",
+  "edition": "طبعة قديمة بلا سنة مطبوعة واضحة في أول الملف"
+ },
+ {
+  "n": 33,
+  "item": "BBib-Alex-09944",
+  "verdict": "cleared",
+  "why": "الطبعة قديمة، ولا أثر لعمل حديث في مقدمتها",
+  "edition": "طبعة قديمة بلا سنة مطبوعة واضحة في أول الملف"
+ },
+ {
+  "n": 35,
+  "item": "BBib-Alex-00399",
+  "verdict": "cleared",
+  "why": "الطبعة قديمة، ولا أثر لعمل حديث في مقدمتها",
+  "edition": "طبعة قديمة بلا سنة مطبوعة واضحة في أول الملف"
+ },
+ {
+  "n": 36,
+  "item": "BBib-Alex-00661",
+  "verdict": "cleared",
+  "why": "الطبعة قديمة، ولا أثر لعمل حديث في مقدمتها",
+  "edition": "طبعة قديمة بلا سنة مطبوعة واضحة في أول الملف"
+ },
+ {
+  "n": 37,
+  "item": "BBib-Alex-16970",
+  "verdict": "held",
+  "why": "في مقدمة الطبعة أثر عمل حديث: تحقيق",
+  "edition": "طبعة قديمة بلا سنة مطبوعة واضحة في أول الملف"
+ },
+ {
+  "n": 41,
+  "item": "BBib-Alex-16703",
+  "verdict": "cleared",
+  "why": "الطبعة قديمة، ولا أثر لعمل حديث في مقدمتها",
+  "edition": "طبعة قديمة بلا سنة مطبوعة واضحة في أول الملف"
+ },
+ {
+  "n": 42,
+  "item": "BBib-Alex-10148",
+  "verdict": "cleared",
+  "why": "الطبعة قديمة، ولا أثر لعمل حديث في مقدمتها",
+  "edition": "طبعة قديمة بلا سنة مطبوعة واضحة في أول الملف"
+ },
+ {
+  "n": 44,
+  "item": "AAlexandrina-142370",
+  "verdict": "cleared",
+  "why": "الطبعة قديمة، ولا أثر لعمل حديث في مقدمتها",
+  "edition": "طبعة قديمة بلا سنة مطبوعة واضحة في أول الملف"
+ },
+ {
+  "n": 45,
+  "item": "BBib-Alex-17111",
+  "verdict": "held",
+  "why": "في مقدمة الطبعة أثر عمل حديث: جامعة، حققه، دراسة",
+  "edition": "طبعة قديمة بلا سنة مطبوعة واضحة في أول الملف"
+ }
+]
