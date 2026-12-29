@@ -1227,7 +1227,8 @@ async function surahPage(n) {
     } else {
       for (let i = 0; i < BARS; i++) {
         const t = i / (BARS - 1);
-        out[i] = 0.1 + 0.55 * Math.abs(Math.sin(tphase + t * 7.5)) * Math.exp(-Math.pow((t - 0.5) / 0.5, 2));
+        const env = Math.exp(-Math.pow((t - 0.5) / 0.46, 2));
+        out[i] = 0.08 + env * (0.5 * Math.abs(Math.sin(tphase + t * 8.5)) + 0.22 * Math.abs(Math.sin(tphase * 1.7 + t * 19)));
       }
     }
     return out;
@@ -1246,10 +1247,11 @@ async function surahPage(n) {
     if (raf) { cancelAnimationFrame(raf); raf = null; }
     paintWave(idleLevels());
   };
+  // مهم: مش بنمرر الصوت على Web Audio عشان مايتقطعش في الخلفية على iOS
+  // (الـAudioContext بيتوقف لما المتصفح يروح للخلفية). الموجة بتتحرك بشكل حيوي بدل التحليل.
   const ensureAudioGraph = () => {
-    QP.ensureGraph();
-    analyser = QP.analyser();
-    fdata = QP.fdata();
+    analyser = null;
+    fdata = null;
   };
   if (waveEl && wctx) {
     paintWave(idleLevels());
