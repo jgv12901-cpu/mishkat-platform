@@ -122,7 +122,7 @@ const BUILD_TAG = (() => {
 
 async function checkBuild() {
   try {
-    const res = await fetch("/index.html?nc=" + Date.now(), { cache: "no-store" });
+    const res = await fetch("/?nc=" + Date.now(), { cache: "reload" });
     const txt = await res.text();
     const m = /app\.js\?v=(\d+)/.exec(txt);
     if (m && BUILD_TAG && m[1] !== BUILD_TAG) location.reload();
@@ -1061,12 +1061,19 @@ const ayahWord = (n) => (n >= 3 && n <= 10 ? "آيات" : "آية");
 
 async function quranPage() {
   const data = await getQuran();
+  await getReciters();
+  const curRec = currentReciter();
   const short = data.surahs.filter((s) => data.texts && data.texts[String(s.n)]);
   app.innerHTML = `
     <section class="quran-head">
       <h1>${ico("quran")} القرآن الكريم</h1>
       <p>114 سورة كاملة بتلاوة ${esc((data.reciter || {}).name || "")} — ${esc((data.reciter || {}).style || "")}. التشغيل بإيدك، مفيش صوت بيشتغل لوحده.</p>
     </section>
+    <button class="quran-rec-bar" id="qrecHome" type="button">
+      <span class="quran-rec-ico">${ico("sound")}</span>
+      <span class="quran-rec-text"><b>القارئ: ${esc(curRec.name)}</b><small>اضغط لتغيير القارئ — ${RECITERS && (RECITERS.reciters || []).length ? (RECITERS.reciters.length + " قارئًا") : "قائمة القراء"}</small></span>
+      <span class="quran-rec-go">تغيير ←</span>
+    </button>
     <div class="quran-tabs">
       <button data-tab="all" class="on" type="button">كل السور (114)</button>
       <button data-tab="short" type="button">سور قصيرة للحفظ (${short.length})</button>
@@ -1086,6 +1093,8 @@ async function quranPage() {
       </a>`).join("") : `<div class="tip">مفيش سورة بالاسم ده.</div>`;
   };
   document.getElementById("qsearch").addEventListener("input", draw);
+  const recBar = document.getElementById("qrecHome");
+  if (recBar) recBar.addEventListener("click", () => openReciterPicker(() => quranPage()));
   app.querySelectorAll(".quran-tabs button").forEach((b) => {
     b.addEventListener("click", () => {
       app.querySelectorAll(".quran-tabs button").forEach((x) => x.classList.remove("on"));
@@ -1101,12 +1110,18 @@ let RECITERS = null;
 let RECITER_ID = (() => { try { return localStorage.getItem("mk_reciter") || "muhammad-minshawi"; } catch (e) { return "muhammad-minshawi"; } })();
 
 async function getReciters() {
-  if (RECITERS) return RECITERS;
+  if (RECITERS && (RECITERS.reciters || []).length > 1) return RECITERS;
   try {
-    const r = await fetch("/quran/reciters.json?v=1");
-    RECITERS = await r.json();
+    const r = await fetch("/quran/reciters.json?v=2", { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const data = await r.json();
+    if (!data || !Array.isArray(data.reciters) || !data.reciters.length) throw new Error("empty");
+    RECITERS = data;
   } catch (e) {
-    RECITERS = { default: "muhammad-minshawi", reciters: [{ id: "muhammad-minshawi", name: "محمد صديق المنشاوي", moshaf: "حفص عن عاصم - مرتل" }] };
+    // فشل التحميل: نسيب القائمة فاضية لحد المحاولة الجاية، ونعرض المنشاوي كافتراضي بس
+    if (!RECITERS || !(RECITERS.reciters || []).length) {
+      RECITERS = { default: "muhammad-minshawi", failed: true, reciters: [{ id: "muhammad-minshawi", name: "محمد صديق المنشاوي", moshaf: "حفص عن عاصم - مرتل" }] };
+    }
   }
   const found = (RECITERS.reciters || []).find((x) => x.id === RECITER_ID);
   if (!found) RECITER_ID = RECITERS.default || "muhammad-minshawi";
@@ -1136,11 +1151,13 @@ function openReciterPicker(onPick) {
   }
   box.innerHTML = '<div class="rec-sheet" role="dialog" aria-label="اختيار القارئ">'
     + '<div class="rec-head"><b>اختار القارئ</b><button class="rec-x" id="recClose" type="button" aria-label="إغلاق">✕</button></div>'
+    + '<div class="rec-count">القائمة فيها ' + ((RECITERS && RECITERS.reciters) || []).length + ' قارئًا</div>'
     + '<input class="rec-search" id="recSearch" type="search" placeholder="ابحث باسم القارئ" />'
     + '<div class="rec-list" id="recList"></div>'
     + '</div>';
   box.hidden = false;
   const listEl = box.querySelector("#recList");
+  const headEl = box.querySelector(".rec-count");
   const draw = (q) => {
     const term = String(q || "").trim();
     const items = list.filter((x) => !term || x.name.indexOf(term) >= 0);
@@ -1150,7 +1167,20 @@ function openReciterPicker(onPick) {
       + (x.id === RECITER_ID ? '<span class="rec-cur">المختار</span>' : '')
       + '</button>').join("");
   };
-  draw("");
+  const paint = () => {
+    const n = ((RECITERS && RECITERS.reciters) || []).length;
+    if (headEl) {
+      headEl.textContent = (RECITERS && RECITERS.failed)
+        ? "تعذّر تحميل القائمة — اقفل وأعد المحاولة"
+        : "القائمة فيها " + n + " قارئًا";
+    }
+    draw("");
+  };
+  paint();
+  if (!RECITERS || (RECITERS.reciters || []).length < 2) {
+    listEl.innerHTML = '<div class="rec-empty">جارٍ تحميل قائمة القراء…</div>';
+    getReciters().then(() => { paint(); });
+  }
   box.querySelector("#recSearch").addEventListener("input", (ev) => draw(ev.target.value));
   box.querySelector("#recClose").addEventListener("click", () => { box.hidden = true; });
   box.addEventListener("click", (ev) => {
@@ -2916,7 +2946,7 @@ async function handleInstallClick() {
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => {});
+    navigator.serviceWorker.register("/sw.js?v=8").catch(() => {});
   });
 }
 
