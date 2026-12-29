@@ -937,3 +937,18 @@ body.has-mini{padding-bottom:0}
 .qb-open{flex:1;text-align:center;border:1px solid rgba(217,184,92,.6);border-radius:999px;padding:8px 10px;font-size:12.5px;font-weight:700;color:#F3E3B4;text-decoration:none}
 .qb-x{width:30px;height:30px;border-radius:50%;border:0;background:transparent;color:#cdc1a2;font-size:15px;cursor:pointer;flex:0 0 auto;line-height:1}
 @media(max-width:420px){.qb-panel{width:196px}}
+
+/* شاشة البداية — آية النور */
+.splash-gate{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:26px 20px calc(26px + env(safe-area-inset-bottom));background:radial-gradient(120% 120% at 50% 0%,#2a2416 0%,#14110c 55%,#000 100%);opacity:1;transition:opacity .3s ease}
+.splash-gate.out{opacity:0}
+.sg-inner{max-width:420px;width:100%;text-align:center;color:#F0E2B8}
+.sg-logo{width:96px;height:96px;border-radius:22px;border:1px solid rgba(217,184,92,.5);box-shadow:0 0 40px rgba(201,162,39,.25)}
+.sg-name{margin-top:14px;font-size:30px;font-weight:800;color:#F5E7BE;letter-spacing:.5px}
+.sg-sub{font-size:13px;color:#bdb094;margin-top:2px}
+.sg-ayah{margin:18px 0 6px;font-size:19px;line-height:2.1;font-family:"Noto Naskh Arabic","Traditional Arabic",serif;color:#F3E3B4}
+.sg-ref{font-size:12.5px;color:#A9832A;font-weight:700}
+.sg-hint{margin-top:16px;font-size:12.5px;color:#bdb094}
+.sg-row{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.sg-play{border:0;border-radius:999px;padding:12px 22px;font-family:inherit;font-size:15px;font-weight:800;color:#14110C;background:linear-gradient(135deg,#F5E7BE,#C9A227);box-shadow:0 8px 22px rgba(201,162,39,.3);cursor:pointer}
+.sg-skip{background:transparent;border:1px solid rgba(217,184,92,.45);border-radius:999px;padding:12px 18px;color:#D9C89A;font-family:inherit;font-size:14px;cursor:pointer}
+@media(max-width:420px){.sg-ayah{font-size:17px}.sg-logo{width:82px;height:82px}.sg-name{font-size:26px}}

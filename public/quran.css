@@ -75,3 +75,25 @@
 
 .qn-medal .face.logo{padding:0;overflow:hidden;background:#141210}
 .qn-medal .face.logo img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+
+.qn-pip{margin-top:9px;width:100%;padding:11px 12px;border-radius:14px;border:1px dashed rgba(201,162,39,.55);background:#FFFDF6;color:#8A6A1E;font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+.qn-pip[hidden]{display:none}
+
+/* زر واختيار القارئ */
+.qn-rec-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:none;border:0;font-family:inherit;cursor:pointer;padding:2px 0}
+.qn-rec-btn .qn-rec-tag{font-size:11.5px;font-weight:700;color:#A9832A;border:1px solid rgba(201,162,39,.5);border-radius:999px;padding:3px 9px}
+.rec-overlay{position:fixed;inset:0;z-index:120;background:rgba(10,9,6,.55);display:flex;align-items:flex-end;justify-content:center;padding:0}
+.rec-overlay[hidden]{display:none}
+.rec-sheet{width:100%;max-width:560px;max-height:78vh;display:flex;flex-direction:column;background:#FFFDF8;border-radius:20px 20px 0 0;border:1px solid #E7D8B3;box-shadow:0 -10px 40px rgba(0,0,0,.35);overflow:hidden}
+.rec-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px}
+.rec-head b{font-size:17px;color:#1a1408}
+.rec-x{width:32px;height:32px;border-radius:50%;border:0;background:#F3E7C9;color:#7a5f1c;font-size:15px;cursor:pointer}
+.rec-search{margin:0 16px 10px;padding:11px 13px;border-radius:12px;border:1px solid #E1D3AE;font-family:inherit;font-size:15px;background:#fff}
+.rec-list{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 10px 14px}
+.rec-item{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid #F1E8D4;padding:9px 6px;font-family:inherit;text-align:right;cursor:pointer}
+.rec-item.on{background:#FCF4DE}
+.rec-ico{flex:0 0 38px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 25%,#FFF6DC,#EFDFB6);border:1px solid #D9BE79;color:#7a5f1c;font-weight:800;font-size:13px}
+.rec-meta{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.rec-meta b{font-size:14.5px;color:#1a1408;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec-meta span{font-size:11.5px;color:#8a7f6a}
+.rec-cur{font-size:11px;color:#8A6A1E;font-weight:700}

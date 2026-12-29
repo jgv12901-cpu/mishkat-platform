@@ -201,6 +201,10 @@ const QP = (() => {
   el.setAttribute("playsinline", "");
   let current = null;
   let title = "";
+  let artist = "محمد صديق المنشاوي";
+  let href = "#/quran";
+  let reciterId = "muhammad-minshawi";
+  let reciterName = "محمد صديق المنشاوي";
   let actx = null;
   let analyser = null;
   let fdata = null;
@@ -223,9 +227,9 @@ const QP = (() => {
       if (!("mediaSession" in navigator)) return;
       if (window.MediaMetadata) {
         navigator.mediaSession.metadata = new window.MediaMetadata({
-          title: "سورة " + (title || ""),
-          artist: "محمد صديق المنشاوي",
-          album: "المصحف المرتل · حفص عن عاصم",
+          title: title || "مشكاة",
+          artist: artist,
+          album: "منصة مشكاة التعليمية",
           artwork: [
             { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
             { src: "/icon-192.png", sizes: "192x192", type: "image/png" }
@@ -235,8 +239,8 @@ const QP = (() => {
       const set = (k, f) => { try { navigator.mediaSession.setActionHandler(k, f); } catch (e) {} };
       set("play", () => { const pr = el.play(); if (pr && pr.catch) pr.catch(() => {}); });
       set("pause", () => el.pause());
-      set("nexttrack", () => api.go((current || 1) + 1));
-      set("previoustrack", () => api.go((current || 1) - 1));
+      set("nexttrack", () => { if ((current || "").indexOf("quran:") === 0) api.go(Number(current.split(":")[1].split("|")[0]) + 1); });
+      set("previoustrack", () => { if ((current || "").indexOf("quran:") === 0) api.go(Number(current.split(":")[1].split("|")[0]) - 1); });
       set("seekbackward", () => { el.currentTime = Math.max(0, el.currentTime - 15); });
       set("seekforward", () => { el.currentTime = Math.min(el.duration || 0, el.currentTime + 15); });
       navigator.mediaSession.playbackState = el.paused ? "paused" : "playing";
@@ -252,16 +256,34 @@ const QP = (() => {
   const api = {
     el,
     get n() { return current; },
+    get key() { return current; },
     get title() { return title; },
-    open(n, name) {
-      if (current !== n) {
-        current = n;
-        title = name || "";
-        el.src = "/api/quran-audio/" + n + "?v=2";
+    get artist() { return artist; },
+    get href() { return href; },
+    // مفتاح واحد للصوت الحالي: "quran:24" أو "lesson:<id>" — الأحدث بيفوز
+    openTrack(key, src, ttl, art, link) {
+      if (current !== key) {
+        current = key;
+        title = ttl || "";
+        artist = art || "منصة مشكاة";
+        href = link || "#/";
+        el.src = src;
         el.load();
         setMeta();
       }
       return el;
+    },
+    open(n, name) {
+      return api.openTrack("quran:" + n + "|" + reciterId, "/api/quran-audio/" + n + "?v=2&r=" + encodeURIComponent(reciterId), "سورة " + (name || ""), reciterName, "#/quran/" + n);
+    },
+    setReciter(id, name) {
+      if (id) reciterId = id;
+      if (name) reciterName = name;
+    },
+    get reciterId() { return reciterId; },
+    get reciterName() { return reciterName; },
+    openLesson(id, name) {
+      return api.openTrack("lesson:" + id, "/audio/lessons/" + id + ".mp3", name || "شرح الدرس", "منصة مشكاة", "#/lesson/" + id);
     },
     go(n) {
       if (!(n >= 1 && n <= 114)) return;
@@ -392,8 +414,12 @@ function ensureMini() {
 
 function updateMini() {
   const m = ensureMini();
-  const onSurah = /^#\/quran\/\d+/.test(location.hash || "");
-  const show = !!QP.n && !QP.el.paused && !onSurah;
+  const key = QP.key || "";
+  const hash = location.hash || "";
+  let ownerVisible = false;
+  if (key.indexOf("quran:") === 0) ownerVisible = /^#\/quran\/\d+/.test(hash);
+  else if (key.indexOf("lesson:") === 0) ownerVisible = hash.indexOf("#/lesson/" + key.slice(7)) === 0;
+  const show = !!key && !QP.el.paused && !ownerVisible;
   m.hidden = !show;
   document.body.classList.toggle("has-mini", show);
   if (!show) {
@@ -404,9 +430,45 @@ function updateMini() {
   const t = m.querySelector("#mpTitle");
   const b = m.querySelector("#mpToggle");
   const a = m.querySelector("#mpOpen");
-  if (t) t.textContent = QP.title ? "سورة " + QP.title : "القرآن الكريم";
-  if (a) a.setAttribute("href", "#/quran/" + QP.n);
+  if (t) t.textContent = QP.title || "مشكاة";
+  if (a) a.setAttribute("href", QP.href || "#/");
   if (b) b.innerHTML = ico("pause");
+}
+
+// ===== شاشة البداية: آية النور مرة واحدة في اليوم =====
+function splashDayKey() {
+  const d = new Date();
+  return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+}
+
+let AYAH = null;
+
+function playDailyAyah() {
+  try { if (localStorage.getItem("mk_ayah_day") === splashDayKey()) return; } catch (e) { return; }
+  if (AYAH) return;
+  const au = new Audio("/audio/noor-clip.mp3");
+  au.preload = "auto";
+  au.id = "noorClip";
+  au.style.display = "none";
+  document.body.appendChild(au);
+  AYAH = au;
+  const mark = () => { try { localStorage.setItem("mk_ayah_day", splashDayKey()); } catch (e) {} };
+  const cleanup = () => { try { au.remove(); } catch (e) {} if (AYAH === au) AYAH = null; };
+  au.addEventListener("ended", () => { mark(); cleanup(); });
+  au.addEventListener("error", cleanup);
+  QP.el.addEventListener("play", () => { if (AYAH === au) { try { au.pause(); } catch (e) {} mark(); cleanup(); } }, { once: true });
+  const attempt = () => {
+    const pr = au.play();
+    if (pr && pr.catch) pr.catch(() => {
+      const once = () => {
+        document.removeEventListener("pointerdown", once, true);
+        const p2 = au.play();
+        if (p2 && p2.catch) p2.catch(() => {});
+      };
+      document.addEventListener("pointerdown", once, true);
+    });
+  };
+  attempt();
 }
 
 async function route() {
@@ -428,7 +490,7 @@ async function route() {
   if (fab) fab.hidden = parts[0] === "quran";
   app.innerHTML = `<p class="small">جارٍ التحميل…</p>`;
   try {
-    if (parts.length === 0) return home();
+    if (parts.length === 0) { setTimeout(playDailyAyah, 350); return home(); }
     if (parts[0] === "grades") return grades();
     if (parts[0] === "kids") return parts[1] ? kidsGrade(parts[1]) : kidsPage();
     if (parts[0] === "lesson") return lesson(parts[1]);
@@ -726,7 +788,6 @@ async function lesson(id) {
     </div>
     ${hasAudio ? `<div class="lesson-audio">
       <button class="btn ghost audio-btn" id="playLessonAudio" type="button">${ico("play")}<span>اسمع شرح الدرس</span></button>
-      <audio id="lessonAudio" preload="none" src="/audio/lessons/${l.id}.mp3"></audio>
       <span class="small">شرح مسموع بصوت طبيعي — يشتغل لما تضغط، ومش بيشتغل لوحده.</span>
     </div>` : ""}
     ${lessonTimeline(l)}
@@ -787,31 +848,38 @@ async function lesson(id) {
     });
   }
   const audioBtn = document.getElementById("playLessonAudio");
-  const audioEl = document.getElementById("lessonAudio");
-  if (audioBtn && audioEl) {
+  if (audioBtn) {
+    const lessonKey = "lesson:" + l.id;
+    const audioEl = QP.el;
+    const label = audioBtn.querySelector("span");
+    const swapIco = (k) => { const sv = audioBtn.querySelector("svg"); if (sv) sv.outerHTML = ico(k); };
+    const mine = () => QP.key === lessonKey;
+    if (mine() && !audioEl.paused) { swapIco("pause"); if (label) label.textContent = "إيقاف الشرح المسموع"; audioBtn.classList.add("on"); }
     audioBtn.addEventListener("click", () => {
-      const label = audioBtn.querySelector("span");
-      const swapIco = (k) => { const sv = audioBtn.querySelector("svg"); if (sv) sv.outerHTML = ico(k); };
-      if (audioEl.paused) {
-        audioEl.play();
-        if (label) label.textContent = "إيقاف الشرح المسموع";
-        swapIco("pause");
-        audioBtn.classList.add("on");
-      } else {
+      if (mine() && !audioEl.paused) {
         audioEl.pause();
-        audioEl.currentTime = 0;
         if (label) label.textContent = "اسمع شرح الدرس";
         swapIco("play");
         audioBtn.classList.remove("on");
+        return;
       }
+      if (!mine()) QP.openLesson(l.id, l.title);
+      if (mine() && audioEl.ended) audioEl.currentTime = 0;
+      const pr = audioEl.play();
+      if (pr && pr.catch) pr.catch(() => {});
+      if (label) label.textContent = "إيقاف الشرح المسموع";
+      swapIco("pause");
+      audioBtn.classList.add("on");
+      updateMini();
     });
-    audioEl.addEventListener("ended", () => {
-      const label = audioBtn.querySelector("span");
+    const reset = () => {
+      if (!mine()) return;
       if (label) label.textContent = "اسمع شرح الدرس";
-      const sv = audioBtn.querySelector("svg");
-      if (sv) sv.outerHTML = ico("play");
+      swapIco("play");
       audioBtn.classList.remove("on");
-    });
+    };
+    audioEl.addEventListener("ended", reset);
+    audioEl.addEventListener("pause", () => { if (mine()) reset(); });
   }
   app.querySelectorAll(".path-chip").forEach((chip) => {
     chip.addEventListener("click", () => {
@@ -962,8 +1030,80 @@ async function quranPage() {
   draw();
 }
 
+let RECITERS = null;
+let RECITER_ID = (() => { try { return localStorage.getItem("mk_reciter") || "muhammad-minshawi"; } catch (e) { return "muhammad-minshawi"; } })();
+
+async function getReciters() {
+  if (RECITERS) return RECITERS;
+  try {
+    const r = await fetch("/quran/reciters.json?v=1");
+    RECITERS = await r.json();
+  } catch (e) {
+    RECITERS = { default: "muhammad-minshawi", reciters: [{ id: "muhammad-minshawi", name: "محمد صديق المنشاوي", moshaf: "حفص عن عاصم - مرتل" }] };
+  }
+  const found = (RECITERS.reciters || []).find((x) => x.id === RECITER_ID);
+  if (!found) RECITER_ID = RECITERS.default || "muhammad-minshawi";
+  const cur = (RECITERS.reciters || []).find((x) => x.id === RECITER_ID) || { id: RECITER_ID, name: "محمد صديق المنشاوي" };
+  QP.setReciter(cur.id, cur.name);
+  return RECITERS;
+}
+
+function currentReciter() {
+  const list = (RECITERS && RECITERS.reciters) || [];
+  return list.find((x) => x.id === RECITER_ID) || { id: RECITER_ID, name: "محمد صديق المنشاوي", moshaf: "حفص عن عاصم - مرتل" };
+}
+
+function initials(name) {
+  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+  return parts.slice(0, 2).map((w) => w[0]).join("");
+}
+
+function openReciterPicker(onPick) {
+  const list = (RECITERS && RECITERS.reciters) || [];
+  let box = document.getElementById("recPicker");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "recPicker";
+    box.className = "rec-overlay";
+    document.body.appendChild(box);
+  }
+  box.innerHTML = '<div class="rec-sheet" role="dialog" aria-label="اختيار القارئ">'
+    + '<div class="rec-head"><b>اختار القارئ</b><button class="rec-x" id="recClose" type="button" aria-label="إغلاق">✕</button></div>'
+    + '<input class="rec-search" id="recSearch" type="search" placeholder="ابحث باسم القارئ" />'
+    + '<div class="rec-list" id="recList"></div>'
+    + '</div>';
+  box.hidden = false;
+  const listEl = box.querySelector("#recList");
+  const draw = (q) => {
+    const term = String(q || "").trim();
+    const items = list.filter((x) => !term || x.name.indexOf(term) >= 0);
+    listEl.innerHTML = items.map((x) => '<button class="rec-item' + (x.id === RECITER_ID ? ' on' : '') + '" data-id="' + x.id + '" type="button">'
+      + '<span class="rec-ico">' + esc(initials(x.name)) + '</span>'
+      + '<span class="rec-meta"><b>' + esc(x.name) + '</b><span>' + esc(x.moshaf || "") + '</span></span>'
+      + (x.id === RECITER_ID ? '<span class="rec-cur">المختار</span>' : '')
+      + '</button>').join("");
+  };
+  draw("");
+  box.querySelector("#recSearch").addEventListener("input", (ev) => draw(ev.target.value));
+  box.querySelector("#recClose").addEventListener("click", () => { box.hidden = true; });
+  box.addEventListener("click", (ev) => {
+    if (ev.target === box) { box.hidden = true; return; }
+    const item = ev.target.closest(".rec-item");
+    if (!item) return;
+    const rec = list.find((x) => x.id === item.dataset.id);
+    if (!rec) return;
+    RECITER_ID = rec.id;
+    try { localStorage.setItem("mk_reciter", rec.id); } catch (e) {}
+    QP.setReciter(rec.id, rec.name);
+    box.hidden = true;
+    if (onPick) onPick(rec);
+  });
+}
+
 async function surahPage(n) {
   const data = await getQuran();
+  await getReciters();
+  const rec = currentReciter();
   const s = (data.surahs || []).find((x) => x.n === n);
   if (!s) {
     app.innerHTML = `<h1>السورة غير موجودة</h1><a class="small" href="#/quran">← رجوع للقرآن</a>`;
@@ -990,8 +1130,11 @@ async function surahPage(n) {
       <div class="qn-medal"><div class="face logo"><img src="/logo.jpg" alt="شعار منصة مشكاة" /></div></div>
       <h1 class="qn-surah">سورة ${esc(surahName(s.name))}</h1>
       <div class="qn-meta"><b>${esc(s.place)}</b> ◆ ${s.count} ${ayahWord(s.count)}</div>
-      <div class="qn-reciter">${esc(reciter.name || "محمد صديق المنشاوي")} ترتيل</div>
-      <div class="qn-sub">حفص عن عاصم ◆ مصر ◆ المصحف المرتل</div>
+      <button class="qn-reciter qn-rec-btn" id="qrec" type="button">
+        <span>${esc(rec.name)}</span>
+        <span class="qn-rec-tag">تغيير القارئ ▾</span>
+      </button>
+      <div class="qn-sub">${esc(rec.moshaf || "حفص عن عاصم - مرتل")}</div>
       <canvas class="qn-wave" id="qwave" aria-hidden="true"></canvas>
       <div class="qn-play">
         <button id="qplay" type="button" aria-label="تشغيل">${ico("play")}</button>
@@ -1004,6 +1147,7 @@ async function surahPage(n) {
         <button id="qrepeat" type="button">تكرار</button>
         <button id="qsleep" type="button">مؤقت</button>
       </div>
+      <button class="qn-pip" id="qpip" type="button" hidden>فقاعة بره المنصة</button>
       <div class="small" id="qmsg" style="margin-top:10px;text-align:center">التلاوة بتشتغل لما تضغط تشغيل — مفيش تشغيل تلقائي.</div>
     </section>
     ${ayahs ? `<div class="box" style="margin-top:12px">
@@ -1019,6 +1163,13 @@ async function surahPage(n) {
     </div>
   `;
   const audio = QP.open(n, surahName(s.name));
+  const recBtn = document.getElementById("qrec");
+  if (recBtn) recBtn.addEventListener("click", () => openReciterPicker(() => {
+    const wasPlaying = !audio.paused;
+    Promise.resolve(surahPage(n)).then(() => {
+      if (wasPlaying) { const pr = QP.el.play(); if (pr && pr.catch) pr.catch(() => {}); }
+    });
+  }));
   const cur = document.getElementById("qcur");
   const dur = document.getElementById("qdur");
   const fill = document.getElementById("qfill");
@@ -1261,6 +1412,111 @@ async function surahPage(n) {
     audio.addEventListener("pause", stopWave);
     audio.addEventListener("ended", stopWave);
   }
+  // ===== فقاعة بره المنصة (Picture-in-Picture) — أندرويد كروم فقط =====
+  const pipBtn = document.getElementById("qpip");
+  const pipSupported = () => {
+    try {
+      return !!(document.pictureInPictureEnabled
+        && window.HTMLCanvasElement && HTMLCanvasElement.prototype.captureStream
+        && HTMLVideoElement.prototype.requestPictureInPicture
+        && !/iPad|iPhone|iPod/.test(navigator.userAgent));
+    } catch (e) { return false; }
+  };
+  if (pipBtn && pipSupported()) pipBtn.hidden = false;
+  if (pipBtn) pipBtn.addEventListener("click", async () => {
+    if (document.pictureInPictureElement) {
+      try { await document.exitPictureInPicture(); } catch (e) {}
+      return;
+    }
+    try {
+      if (audio.paused) startPlay();
+      const cv = document.createElement("canvas");
+      cv.width = 480; cv.height = 270;
+      const cx = cv.getContext("2d");
+      const logo = new Image();
+      logo.src = "/logo.jpg";
+      await new Promise((res) => { logo.onload = res; logo.onerror = res; });
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!QP.actx) {
+        QP.actx = new AC();
+        QP.pipSrc = QP.actx.createMediaElementSource(audio);
+        QP.pipSrc.connect(QP.actx.destination);
+      }
+      const dest = QP.actx.createMediaStreamDestination();
+      QP.pipSrc.connect(dest);
+      const stream = cv.captureStream(20);
+      dest.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr));
+      const v = document.createElement("video");
+      v.playsInline = true;
+      v.autoplay = true;
+      v.style.cssText = "position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0";
+      document.body.appendChild(v);
+      v.srcObject = stream;
+      await new Promise((res) => {
+        let done = false;
+        const fin = () => { if (!done) { done = true; res(); } };
+        v.addEventListener("loadedmetadata", fin, { once: true });
+        v.addEventListener("loadeddata", fin, { once: true });
+        setTimeout(fin, 1200);
+      });
+      const pr = v.play();
+      if (pr && pr.catch) await pr.catch(() => {});
+      let raf = null;
+      let ph = 0;
+      const draw = () => {
+        ph += 0.1;
+        cx.fillStyle = "#141210";
+        cx.fillRect(0, 0, 480, 270);
+        const grd = cx.createRadialGradient(240, 96, 8, 240, 96, 150);
+        grd.addColorStop(0, "rgba(201,162,39,.28)");
+        grd.addColorStop(1, "rgba(201,162,39,0)");
+        cx.fillStyle = grd;
+        cx.fillRect(0, 0, 480, 270);
+        cx.save();
+        cx.beginPath();
+        cx.arc(240, 92, 62, 0, Math.PI * 2);
+        cx.closePath();
+        cx.clip();
+        if (logo.complete && logo.naturalWidth) cx.drawImage(logo, 178, 30, 124, 124);
+        cx.restore();
+        cx.strokeStyle = "rgba(217,184,92,.85)";
+        cx.lineWidth = 2;
+        cx.beginPath();
+        cx.arc(240, 92, 62, 0, Math.PI * 2);
+        cx.stroke();
+        cx.fillStyle = "#F3E3B4";
+        cx.textAlign = "center";
+        cx.font = "bold 26px Tahoma, Arial, sans-serif";
+        cx.fillText("سورة " + surahName(s.name), 240, 190);
+        cx.fillStyle = "#bfb39a";
+        cx.font = "15px Tahoma, Arial, sans-serif";
+        cx.fillText("محمد صديق المنشاوي · حفص عن عاصم", 240, 214);
+        for (let i = 0; i < 40; i++) {
+          const t = i / 39;
+          const env = Math.exp(-Math.pow((t - 0.5) / 0.45, 2));
+          const hgt = 4 + env * (26 * Math.abs(Math.sin(ph + t * 8)) + 10 * Math.abs(Math.sin(ph * 1.6 + t * 17)));
+          cx.fillStyle = "rgba(201,162,39,.9)";
+          cx.fillRect(30 + i * 10.5, 240 - hgt / 2, 6, hgt);
+        }
+        raf = requestAnimationFrame(draw);
+      };
+      draw();
+      v.addEventListener("leavepictureinpicture", () => {
+        if (raf) cancelAnimationFrame(raf);
+        raf = null;
+        stream.getTracks().forEach((tr) => { try { tr.stop(); } catch (e) {} });
+        try { v.srcObject = null; } catch (e) {}
+        v.remove();
+        if (pipBtn) pipBtn.textContent = "فقاعة بره المنصة";
+      }, { once: true });
+      await v.requestPictureInPicture();
+      pipBtn.textContent = "اقفل الفقاعة";
+    } catch (e) {
+      if (pipBtn) pipBtn.hidden = true;
+      setMsg("المتصفح ده مش بيسمح بالفقاعة بره المنصة — التلاوة شغالة عادي وانت جوّه المنصة.");
+      try { const vv = document.querySelector("video"); if (vv) vv.remove(); } catch (err) {}
+    }
+  });
   const hideBtn = document.getElementById("qhide");
   if (hideBtn) {
     hideBtn.addEventListener("click", () => {
