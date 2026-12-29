@@ -518,6 +518,13 @@ async function route() {
     if (parts[0] === "inbox") return inboxPage();
     if (parts[0] === "thread") return threadPage(parts[1]);
     if (parts[0] === "quran") return parts[1] ? surahPage(Number(parts[1])) : quranPage();
+    if (parts[0] === "tawhid") return tawhidPage(parts[1]);
+    if (parts[0] === "tafsir") return tafsirPage(parts[1] ? Number(parts[1]) : null);
+    if (parts[0] === "hadith") {
+      if (!parts[1]) return hadithHome();
+      if (!parts[2]) return hadithCollection(parts[1]);
+      return hadithChapter(parts[1], parts[2]);
+    }
     if (parts[0] === "review") return reviewPage();
     if (parts[0] === "quiz") return quiz(parts[1]);
     if (parts[0] === "assistant") return assistant();
@@ -569,6 +576,9 @@ async function home() {
       <div>
         <div class="hero-pills">
           <a class="pill gold quran-pill" href="#/quran"><svg class="quran-pill-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.4C10.2 5.1 7.8 4.5 5 4.5v12.4c2.8 0 5.2.6 7 1.9 1.8-1.3 4.2-1.9 7-1.9V4.5c-2.8 0-5.2.6-7 1.9Z"/><path d="M12 6.4v12.4"/><path d="M7.4 8.1h2.3M7.4 10.5h2.3M14.3 8.1h2.3M14.3 10.5h2.3"/></svg><span>القرآن الكريم</span></a>
+          <a class="pill gold quran-pill" href="#/hadith"><svg class="quran-pill-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.6h9.2c1.6 0 2.8 1.2 2.8 2.8v12H7.8C6.3 19.4 5 18.1 5 16.6Z"/><path d="M5 16.6c0-1.5 1.3-2.8 2.8-2.8H17"/><path d="M8.4 8.2h5.2M8.4 11h5.2"/></svg><span>الحديث الشريف</span></a>
+          <a class="pill gold quran-pill" href="#/tawhid"><svg class="quran-pill-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.6 4.6a8.2 8.2 0 1 0 0 14.8 8.6 8.6 0 0 1 0-14.8Z"/><path d="M19.4 12.6l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3Z"/></svg><span>التوحيد</span></a>
+          <a class="pill gold quran-pill" href="#/tafsir"><svg class="quran-pill-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 5.4c2.4-.9 5-.9 7.5.6 2.5-1.5 5.1-1.5 7.5-.6v11.8c-2.4-.9-5-.9-7.5.6-2.5-1.5-5.1-1.5-7.5-.6Z"/><path d="M8.6 8.6h2.6M8.6 11.4h2.6M14 8.6h2.6M14 11.4h2.6"/></svg><span>التفسير</span></a>
         </div>
         <h1 class="hero-marquee" aria-label="تعلّم، تدرّب، وشاهد نتيجتك فورًا"><span class="hero-marquee-track" aria-hidden="true"><span>تعلّم، تدرّب، وشاهد نتيجتك فورًا</span><span>تعلّم، تدرّب، وشاهد نتيجتك فورًا</span></span></h1>
         <div class="hero-marquee hero-ticker" aria-label="منصة مشكاة تشمل كل المواد ولكل الصفوف، ومحتواها يتوسع باستمرار: دروس مشروحة، وتدريبات تُصحَّح لحظيًا، ونتيجتك محفوظة لك وللمعلم، ومساعد دراسي يجيب أسئلتك من محتوى المنصة."><span class="hero-marquee-track" aria-hidden="true"><span>منصة مشكاة تشمل كل المواد ولكل الصفوف، ومحتواها يتوسع باستمرار: دروس مشروحة، وتدريبات تُصحَّح لحظيًا، ونتيجتك محفوظة لك وللمعلم، ومساعد دراسي يجيب أسئلتك من محتوى المنصة.</span><span>منصة مشكاة تشمل كل المواد ولكل الصفوف، ومحتواها يتوسع باستمرار: دروس مشروحة، وتدريبات تُصحَّح لحظيًا، ونتيجتك محفوظة لك وللمعلم، ومساعد دراسي يجيب أسئلتك من محتوى المنصة.</span></span></div>
@@ -1104,6 +1114,207 @@ function openReciterPicker(onPick) {
     box.hidden = true;
     if (onPick) onPick(rec);
   });
+}
+
+let TAWHID = null;
+
+async function getTawhid() {
+  if (TAWHID) return TAWHID;
+  const r = await fetch("/tawhid/index.json?v=1");
+  TAWHID = await r.json();
+  return TAWHID;
+}
+
+async function tawhidPage(i) {
+  const d = await getTawhid();
+  const bab = d.bab || [];
+  if (i == null) {
+    app.innerHTML = `
+      <a class="small" href="#/">← الرئيسية</a>
+      <section class="qn-bar" style="margin-top:10px">
+        <div class="qn-tools">
+          <a class="qn-tool" href="#/hadith" aria-label="الحديث">${ico("book")}</a>
+          <a class="qn-tool" href="#/" aria-label="الرئيسية">${ico("home")}</a>
+        </div>
+        <a class="qn-brand" href="#/tawhid">${ico("quran")}<span>التوحيد</span></a>
+      </section>
+      <section class="quran-head" style="margin-top:10px">
+        <h1 style="font-size:22px">${esc(d.title)}</h1>
+        <p>${esc(d.author || "")} · ${bab.length} بابًا</p>
+      </section>
+      <input class="quran-search" id="twSearch" type="search" placeholder="ابحث في الأبواب" style="margin-top:12px" />
+      <div class="hx-chapters" id="twList">
+        ${bab.map((b, k) => `<a class="hx-ch" href="#/tawhid/${k + 1}"><span class="hx-chn">${k + 1}</span><span><b>${esc(b.t)}</b></span></a>`).join("")}
+      </div>`;
+    const box = document.getElementById("twSearch");
+    if (box) box.addEventListener("input", () => {
+      const t = box.value.trim();
+      document.querySelectorAll(".hx-ch").forEach((el) => { el.hidden = !!t && el.textContent.indexOf(t) < 0; });
+    });
+    return;
+  }
+  const k = Number(i) - 1;
+  const b = bab[k];
+  if (!b) { app.innerHTML = `<h1>الباب غير موجود</h1><a class="small" href="#/tawhid">← رجوع</a>`; return; }
+  app.innerHTML = `
+    <a class="small" href="#/tawhid">← التوحيد</a>
+    <section class="quran-head" style="margin-top:10px"><h1 style="font-size:21px">${esc(b.t)}</h1><p>${esc(d.title)}</p></section>
+    <article class="hx-h" style="margin-top:12px"><p style="white-space:pre-wrap">${esc(b.b)}</p></article>
+    <div class="qnav">
+      ${k > 0 ? `<a class="btn ghost" href="#/tawhid/${k}">← الباب السابق</a>` : `<span></span>`}
+      ${k < bab.length - 1 ? `<a class="btn ghost" href="#/tawhid/${k + 2}">الباب التالي ←</a>` : `<span></span>`}
+    </div>`;
+}
+
+async function tafsirPage(n) {
+  const data = await getQuran();
+  if (!n) {
+    app.innerHTML = `
+      <a class="small" href="#/">← الرئيسية</a>
+      <section class="qn-bar" style="margin-top:10px">
+        <div class="qn-tools">
+          <a class="qn-tool" href="#/quran" aria-label="القرآن">${ico("quran")}</a>
+          <a class="qn-tool" href="#/" aria-label="الرئيسية">${ico("home")}</a>
+        </div>
+        <a class="qn-brand" href="#/tafsir">${ico("book")}<span>التفسير</span></a>
+      </section>
+      <div class="hx-intro">تفسير السعدي (تيسير الكريم الرحمن) — اختر السورة.</div>
+      <input class="quran-search" id="tfSearch" type="search" placeholder="ابحث باسم السورة" />
+      <div class="surah-grid" id="tfGrid">
+        ${(data.surahs || []).map((x) => `<a class="surah-card" href="#/tafsir/${x.n}"><span class="surah-num">${x.n}</span><span><b>${esc(surahName(x.name))}</b><small>${x.count} آية</small></span></a>`).join("")}
+      </div>`;
+    const box = document.getElementById("tfSearch");
+    if (box) box.addEventListener("input", () => {
+      const t = box.value.trim();
+      document.querySelectorAll("#tfGrid .surah-card").forEach((el) => { el.hidden = !!t && el.textContent.indexOf(t) < 0; });
+    });
+    return;
+  }
+  const s2 = (data.surahs || []).find((x) => x.n === n);
+  app.innerHTML = `
+    <a class="small" href="#/tafsir">← التفسير</a>
+    <section class="quran-head" style="margin-top:10px"><h1 style="font-size:22px">تفسير سورة ${esc(surahName(s2 ? s2.name : ""))}</h1><p>تفسير السعدي</p></section>
+    <div id="tfList"><p class="small">جارٍ تحميل التفسير…</p></div>`;
+  try {
+    const r = await fetch("/api/tafsir/" + n + "?v=1");
+    const arr = await r.json();
+    document.getElementById("tfList").innerHTML = (arr || []).map((x, i) => `<article class="hx-h"><span class="hx-n">${i + 1}</span><p style="white-space:pre-wrap">${esc(x.text || "")}</p></article>`).join("") || `<p class="small">مفيش تفسير متاح للسورة دي.</p>`;
+  } catch (e) {
+    document.getElementById("tfList").innerHTML = `<p class="small">تعذّر تحميل التفسير. جرّب تحديث الصفحة.</p>`;
+  }
+}
+
+let HADITH_IDX = null;
+
+async function getHadithIndex() {
+  if (HADITH_IDX) return HADITH_IDX;
+  const r = await fetch("/hadith/index.json?v=1");
+  HADITH_IDX = await r.json();
+  return HADITH_IDX;
+}
+
+function hadithHome() {
+  return getHadithIndex().then((d) => {
+    const cols = d.collections || [];
+    app.innerHTML = `
+      <a class="small" href="#/">← الرئيسية</a>
+      <section class="qn-bar" style="margin-top:10px">
+        <div class="qn-tools">
+          <a class="qn-tool" href="#/quran" aria-label="القرآن">${ico("quran")}</a>
+          <a class="qn-tool" href="#/" aria-label="الرئيسية">${ico("home")}</a>
+        </div>
+        <a class="qn-brand" href="#/hadith">${ico("book")}<span>الحديث الشريف</span></a>
+      </section>
+      <div class="hx-intro">الكتب الستة كاملة، مقسّمة على الأبواب، بنصّ الحديث مشكولًا. اختر الكتاب.</div>
+      <input class="quran-search" id="hxSearch" type="search" placeholder="ابحث باسم كتاب أو باب" />
+      <div class="surah-grid" id="hxGrid">
+        ${cols.map((c) => `<a class="surah-card" href="#/hadith/${c.id}">
+          <span class="surah-num">${ico("book")}</span>
+          <span><b>${esc(c.title)}</b><small>${esc(c.author || "")} · ${c.n} حديثًا</small></span>
+        </a>`).join("")}
+      </div>
+      <div id="hxResults"></div>
+    `;
+    const box = document.getElementById("hxSearch");
+    box.addEventListener("input", () => {
+      const t = box.value.trim();
+      const res = document.getElementById("hxResults");
+      const grid = document.getElementById("hxGrid");
+      if (!t) { res.innerHTML = ""; grid.hidden = false; return; }
+      grid.hidden = true;
+      const hits = [];
+      cols.forEach((c) => (c.chapters || []).forEach((ch) => {
+        if (ch.name.indexOf(t) >= 0) hits.push({ c, ch });
+      }));
+      res.innerHTML = hits.length
+        ? `<div class="hx-hits">${hits.slice(0, 60).map((h) => `<a class="hx-hit" href="#/hadith/${h.c.id}/${h.ch.id}"><b>${esc(h.ch.name)}</b><span>${esc(h.c.title)} · ${h.ch.n} حديثًا</span></a>`).join("")}</div>`
+        : `<p class="small">مفيش باب بالاسم ده. جرّب كلمة أقصر.</p>`;
+    });
+  });
+}
+
+function hadithCollection(colId) {
+  return getHadithIndex().then((d) => {
+    const c = (d.collections || []).find((x) => x.id === colId);
+    if (!c) { app.innerHTML = `<h1>الكتاب غير موجود</h1><a class="small" href="#/hadith">← رجوع</a>`; return; }
+    app.innerHTML = `
+      <a class="small" href="#/hadith">← الحديث الشريف</a>
+      <section class="quran-head" style="margin-top:10px">
+        <h1>${esc(c.title)}</h1>
+        <p>${esc(c.author || "")} · ${c.n} حديثًا · ${(c.chapters || []).length} بابًا</p>
+      </section>
+      <input class="quran-search" id="hxSearch" type="search" placeholder="ابحث في أبواب الكتاب" style="margin-top:12px" />
+      <div class="hx-chapters" id="hxChapters">
+        ${(c.chapters || []).map((ch) => `<a class="hx-ch" href="#/hadith/${c.id}/${ch.id}"><span class="hx-chn">${ch.id}</span><span><b>${esc(ch.name)}</b><small>${ch.n} حديثًا</small></span></a>`).join("")}
+      </div>
+    `;
+    const box = document.getElementById("hxSearch");
+    box.addEventListener("input", () => {
+      const t = box.value.trim();
+      document.querySelectorAll(".hx-ch").forEach((el) => {
+        el.hidden = !!t && el.textContent.indexOf(t) < 0;
+      });
+    });
+  });
+}
+
+async function hadithChapter(colId, secId) {
+  const d = await getHadithIndex();
+  const c = (d.collections || []).find((x) => x.id === colId);
+  const ch = c && (c.chapters || []).find((x) => String(x.id) === String(secId));
+  if (!c || !ch) { app.innerHTML = `<h1>الباب غير موجود</h1><a class="small" href="#/hadith">← رجوع</a>`; return; }
+  app.innerHTML = `
+    <a class="small" href="#/hadith/${c.id}">← ${esc(c.title)}</a>
+    <section class="quran-head" style="margin-top:10px">
+      <h1 style="font-size:22px">${esc(ch.name)}</h1>
+      <p>${esc(c.title)} · ${ch.n} حديثًا</p>
+    </section>
+    <input class="quran-search" id="hxSearch" type="search" placeholder="ابحث في أحاديث الباب" style="margin-top:12px" />
+    <div id="hxList"><p class="small">جارٍ تحميل الأحاديث…</p></div>
+    <div class="qnav">
+      ${ch.id > 1 ? `<a class="btn ghost" href="#/hadith/${c.id}/${Number(ch.id) - 1}">← الباب السابق</a>` : `<span></span>`}
+      <a class="btn ghost" href="#/hadith/${c.id}/${Number(ch.id) + 1}">الباب التالي ←</a>
+    </div>
+  `;
+  let items = [];
+  try {
+    const r = await fetch("/api/hadith/" + c.id + "/" + ch.id + "?v=1");
+    const j = await r.json();
+    items = (j.hadiths || []).map((h) => ({ n: h.hadithnumber, t: h.text || "" }));
+  } catch (e) {
+    document.getElementById("hxList").innerHTML = `<p class="small">تعذّر تحميل أحاديث الباب. جرّب تحديث الصفحة.</p>`;
+    return;
+  }
+  const draw = (term) => {
+    const t = String(term || "").trim();
+    const list = t ? items.filter((x) => x.t.indexOf(t) >= 0) : items;
+    document.getElementById("hxList").innerHTML = list.length
+      ? list.map((x) => `<article class="hx-h"><span class="hx-n">${esc(String(x.n))}</span><p>${esc(x.t)}</p></article>`).join("")
+      : `<p class="small">مفيش حديث فيه الكلمة دي في الباب.</p>`;
+  };
+  draw("");
+  const box = document.getElementById("hxSearch");
+  if (box) box.addEventListener("input", () => draw(box.value));
 }
 
 async function surahPage(n) {

@@ -7,6 +7,34 @@ const __QURAN_DEFAULT_RECITER = "muhammad-minshawi";
 var __quranOrigFetch = worker_default.fetch;
 worker_default.fetch = async function (req, env, ctx) {
   const url = new URL(req.url);
+  const mt = url.pathname.match(/^\/api\/tafsir\/(\d{1,3})$/);
+  if (mt) {
+    const sn = Number(mt[1]);
+    if (!(sn >= 1 && sn <= 114)) return new Response("bad surah", { status: 400 });
+    let tu;
+    try {
+      tu = await fetch("https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@main/tafsir/ar-tafseer-al-saddi/" + sn + ".json", { cf: { cacheEverything: true, cacheTtl: 604800 } });
+    } catch (e) { return new Response("upstream error", { status: 502 }); }
+    if (!tu.ok) return new Response("upstream status " + tu.status, { status: 502 });
+    const th = new Headers(tu.headers);
+    th.set("cache-control", "public, max-age=3600");
+    return new Response(tu.body, { status: 200, headers: th });
+  }
+  const mh = url.pathname.match(/^\/api\/hadith\/([a-z]{3,10})\/(\d{1,3})$/);
+  if (mh) {
+    const col = mh[1], sec = Number(mh[2]);
+    const okCols = ["bukhari", "muslim", "abudawud", "tirmidhi", "nasai", "ibnmajah"];
+    if (okCols.indexOf(col) < 0 || !(sec >= 1 && sec <= 200)) return new Response("bad request", { status: 400 });
+    let hu;
+    try {
+      hu = await fetch("https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-" + col + "/sections/" + sec + ".min.json", { cf: { cacheEverything: true, cacheTtl: 604800 } });
+    } catch (e) { return new Response("upstream error", { status: 502 }); }
+    if (!hu.ok) return new Response("upstream status " + hu.status, { status: 502 });
+    const hh = new Headers(hu.headers);
+    hh.set("cache-control", "public, max-age=3600");
+    hh.delete("set-cookie");
+    return new Response(hu.body, { status: 200, headers: hh });
+  }
   const ma = url.pathname.match(/^\/api\/quran-ayah\/(\d{1,3})\/(\d{1,3})$/);
   if (ma) {
     const sn = Number(ma[1]), an = Number(ma[2]);
