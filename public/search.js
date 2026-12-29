@@ -64,6 +64,19 @@
             href: "#/hadith/" + c.id + "/" + ch.id, extra: "", n: c.id + "-" + ch.id });
         });
       });
+      try {
+        if (typeof ULUM !== "undefined" && ULUM) {
+          Object.keys(ULUM).forEach(function (k) {
+            var sec = ULUM[k] || {};
+            (sec.topics || []).forEach(function (tp, i) {
+              items.push({ g: "علوم", title: tp.t, sub: (sec.name || "") + " · موضوع " + (i + 1),
+                href: "#/ulum/" + k + "/" + i,
+                extra: (tp.b || "").slice(0, 200) + " " + (tp.ex || []).map(function (e) { return e.t + " " + (e.n || ""); }).join(" "),
+                n: k + "-" + i });
+            });
+          });
+        }
+      } catch (e) {}
       (r[5].notes || []).forEach(function (n) {
         items.push({ g: "مذكرة", title: n.title, sub: "ملف PDF للقراءة والتحميل",
           href: "#/booklet/" + n.id, extra: n.filename || "", n: n.id });
@@ -125,7 +138,7 @@
     }
     var total = r.all.length;
     return '<div class="sr-count small">' + total + " نتيجة</div>" + r.groups.map(function (grp) {
-      var LABEL = { "درس": "الدروس", "تدريب": "التدريبات", "كتاب": "الكتب", "سورة": "السور", "حديث": "الحديث الشريف", "مذكرة": "المذكرات" };
+      var LABEL = { "درس": "الدروس", "تدريب": "التدريبات", "كتاب": "الكتب", "سورة": "السور", "حديث": "الحديث الشريف", "مذكرة": "المذكرات", "علوم": "العلوم العربية" };
       return '<section class="sr-group"><div class="section-title"><h2>' + esc(LABEL[grp.g] || grp.g) + '</h2>' +
         '<span class="small">' + grp.items.length + " من " +
         r.all.filter(function (h) { return h.it.g === grp.g; }).length + "</span></div>" +
