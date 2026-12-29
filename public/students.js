@@ -242,6 +242,88 @@
     });
   }
 
+  // ---------- المتصدرين والتحديات ----------
+  async function leaderboardPage() {
+    const app = document.getElementById("app");
+    app.innerHTML = `<p class="small">جارٍ تحميل المتصدرين…</p>`;
+    let d, ch, qs;
+    try { d = await api("/st/leaderboard"); } catch (e) { app.innerHTML = `<div class="err">${h(e.message)}</div>`; return; }
+    try { ch = ME ? await api("/st/challenges") : { incoming: [], outgoing: [] }; } catch (e) { ch = { incoming: [], outgoing: [] }; }
+    try { qs = (await api("/quizzes")).quizzes || []; } catch (e) { qs = []; }
+    const top = d.top || [];
+    const medal = (r) => (r === 1 ? "\u{1F947}" : r === 2 ? "\u{1F948}" : r === 3 ? "\u{1F949}" : r);
+    app.innerHTML = `
+      <h1>لوحة المتصدرين</h1>
+      <p class="small">النقاط: ١٠ لكل إجابة صحيحة + ٥ لكل درس تخلّصه. بتتحدّث لوحدها.</p>
+      ${d.myRank ? `<p class="small">ترتيبك: <b>${d.myRank}</b></p>` : ""}
+      ${top.length ? `<div class="st-table">
+        <div class="st-tr st-th"><span>#</span><span>الطالب</span><span>الصف</span><span>دروس</span><span>نقاط</span></div>
+        ${top.map((s) => `<div class="st-tr"><span class="st-rank">${medal(s.rank)}</span><span class="st-name">${h(s.name)}</span><span>${h(s.gradeName)}</span><span>${s.lessons}</span><span class="st-score">${s.points}</span></div>`).join("")}
+      </div>` : `<div class="card"><p class="small">لسه مفيش نقاط. أول ما الطلاب يعملوا تدريبات ويخلّصوا دروس، هتلاقي الترتيب هنا.</p></div>`}
+      ${ME && ME.role !== "teacher" ? `
+      <div class="card">
+        <h2>تحدَّ صاحبك</h2>
+        <p class="small">اختار تدريب عملته، واكتب كود صاحبك، وهيوصلُه التحدي بنتيجتك.</p>
+        <form class="st-form" id="chform">
+          <label>كود صاحبك</label>
+          <input name="code" inputmode="numeric" maxlength="6" placeholder="مثال: 482913" required />
+          <label>التدريب</label>
+          <select name="quizId" required>
+            <option value="">اختر تدريبًا</option>
+            ${qs.slice(0, 60).map((q) => `<option value="${h(q.id)}">${h(q.title)}</option>`).join("")}
+          </select>
+          <div id="cherr"></div>
+          <p><button class="btn lime" type="submit" style="width:100%">أرسل التحدي</button></p>
+        </form>
+      </div>
+      ${(ch.incoming.length || ch.outgoing.length) ? `<div class="card"><h2>التحديات</h2>
+        <ul class="st-list">
+          ${ch.incoming.map((c) => `<li><span>${h(c.other)} تحدّاك في «${h(c.quizTitle)}» — نتيجته ${c.fromScore}/${c.fromTotal}${c.myScore == null ? "" : ` · نتيجتك ${c.myScore}/${c.myTotal}`}</span><a class="btn ghost" href="#/quiz/${h(c.quizId)}">${c.myScore == null ? "خُد التحدي" : "أعد"}</a></li>`).join("")}
+          ${ch.outgoing.map((c) => `<li><span>تحدّيت ${h(c.other)} في «${h(c.quizTitle)}» — نتيجتك ${c.fromScore}/${c.fromTotal}${c.myScore == null ? "" : ` · نتيجته ${c.myScore}/${c.myTotal}`}</span><span class="small">${h(fmtDate(c.at))}</span></li>`).join("")}
+        </ul></div>` : ""}` : ""}
+      <p class="st-logout"><a class="btn ghost" href="#/logout">تسجيل الخروج</a></p>`;
+    const form = document.getElementById("chform");
+    if (form) form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const f = ev.target;
+      try {
+        const res = await api("/st/challenge", { method: "POST", body: JSON.stringify({ code: f.code.value, quizId: f.quizId.value }) });
+        document.getElementById("cherr").innerHTML = `<div class="ok-msg">تم إرسال التحدي إلى ${h(res.to)} ✓</div>`;
+      } catch (e) {
+        document.getElementById("cherr").innerHTML = `<div class="err">${h(e.message)}</div>`;
+      }
+    });
+  }
+
+  // ---------- تغيير كلمة السر ----------
+  async function passwordPage() {
+    const app = document.getElementById("app");
+    if (!ME) {
+      app.innerHTML = `<div class="card"><h2>سجّل الدخول أولًا</h2><a class="btn" href="#/login">تسجيل الدخول</a></div>`;
+      return;
+    }
+    app.innerHTML = `
+      <h1>تغيير كلمة السر</h1>
+      <p class="small">كلمة السر بتاعتك على المنصة.</p>
+      <form class="box st-form" id="stpwd">
+        <label>كلمة السر الجديدة</label>
+        <input name="password" type="password" required minlength="6" autocomplete="new-password" />
+        <div id="pwderr"></div>
+        <p><button class="btn lime" type="submit" style="width:100%">حفظ</button></p>
+      </form>
+      <p class="st-logout"><a class="btn ghost" href="#/logout">تسجيل الخروج</a></p>`;
+    document.getElementById("stpwd").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const f = ev.target;
+      try {
+        await api("/st/password", { method: "POST", body: JSON.stringify({ password: f.password.value }) });
+        document.getElementById("pwderr").innerHTML = `<div class="ok-msg">تم تغيير كلمة السر ✓</div>`;
+      } catch (e) {
+        document.getElementById("pwderr").innerHTML = `<div class="err">${h(e.message)}</div>`;
+      }
+    });
+  }
+
   // ---------- تسجيل الخروج ----------
   async function logoutPage() {
     try { await api("/logout", { method: "POST" }); } catch (e) {}
@@ -252,11 +334,81 @@
 
   window.MK_ROUTES = window.MK_ROUTES || {};
   window.MK_ROUTES.logout = logoutPage;
+  window.MK_ROUTES.password = passwordPage;
+  window.MK_ROUTES.leaderboard = leaderboardPage;
+  window.MK_ROUTES.challenges = leaderboardPage;
   window.MK_ROUTES.register = signupPage;
   window.MK_ROUTES.login = loginPageV2;
   window.MK_ROUTES.progress = progressPage;
   window.MK_ROUTES.students = teacherStudentsPage;
   window.MK_ROUTES.student = (parts) => studentDetailPage(parts[1]);
+  // ---------- صوت سلمى لكل حديث (لو الملف موجود) ----------
+  var voiceKeys = null, voiceAudio = null, voiceBtn = null;
+  async function loadVoiceKeys() {
+    if (voiceKeys) return voiceKeys;
+    try {
+      const r = await fetch("/audio/voice/index.json", { cache: "no-store" });
+      const d = await r.json();
+      voiceKeys = Array.isArray(d.keys) ? d.keys : [];
+    } catch (e) { voiceKeys = []; }
+    return voiceKeys;
+  }
+  function voiceFileFor(book, n) {
+    const keys = voiceKeys || [];
+    if (keys.indexOf("hadith-" + book + "-" + n) >= 0) return "/audio/voice/hadith-" + book + "-" + n + ".mp3";
+    if (keys.indexOf("hadith-" + book + "-" + n + "-a") >= 0) return "/audio/voice/hadith-" + book + "-" + n + "-a.mp3";
+    return null;
+  }
+  function stopVoice() {
+    if (voiceAudio) { voiceAudio.pause(); voiceAudio.currentTime = 0; }
+    if (voiceBtn) { voiceBtn.classList.remove("playing"); voiceBtn.textContent = "🔊"; }
+    voiceBtn = null;
+  }
+  async function injectHadithVoices() {
+    const m = (location.hash || "").match(/^#\/hadith\/([a-z]+)\/(\d+)/);
+    if (!m) return;
+    const book = m[1];
+    const list = document.querySelectorAll("#hxList article.hx-h");
+    if (!list.length) return;
+    await loadVoiceKeys();
+    list.forEach((art) => {
+      if (art.querySelector(".st-voice-btn")) return;
+      const numEl = art.querySelector(".hx-n");
+      if (!numEl) return;
+      const n = parseInt(numEl.textContent.trim(), 10);
+      if (!n) return;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "st-voice-btn";
+      btn.textContent = voiceFileFor(book, n) ? "🔊" : "🔈";
+      btn.title = voiceFileFor(book, n) ? "اسمع بصوت المنصة" : "اسمع بصوت الجهاز";
+      btn.addEventListener("click", () => {
+        if (voiceBtn === btn) { stopVoice(); return; }
+        stopVoice();
+        voiceBtn = btn;
+        const file = voiceFileFor(book, n);
+        if (file) {
+          voiceAudio = new Audio(file);
+          btn.classList.add("playing");
+          voiceAudio.addEventListener("ended", () => stopVoice());
+          voiceAudio.play().catch(() => stopVoice());
+        } else {
+          const txt = (art.querySelector("p") || {}).innerText || "";
+          if (!txt || !window.speechSynthesis) return;
+          const u = new SpeechSynthesisUtterance(txt.slice(0, 1200));
+          u.lang = "ar-SA";
+          u.rate = 0.95;
+          const vs = window.speechSynthesis.getVoices().filter((v) => /ar/i.test(v.lang));
+          if (vs.length) u.voice = vs[0];
+          u.onend = () => stopVoice();
+          btn.classList.add("playing");
+          window.speechSynthesis.speak(u);
+        }
+      });
+      art.appendChild(btn);
+    });
+  }
+
   // ---------- اسمع الصفحة: الحديث والتفسير والتوحيد ----------
   var raState = { on: false };
   function raText() {
@@ -369,6 +521,7 @@
       injectLessonDone();
       injectNoorBar();
       injectReadAloud();
+      injectHadithVoices();
       if (n > 30) clearInterval(t);
     }, 700);
   }

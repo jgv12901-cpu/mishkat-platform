@@ -143,6 +143,86 @@ async function stApi(req, env, url) {
     return json({ ok: true, lessonId });
   }
 
+  // تغيير كلمة السر للحساب المسجّل (بعد الدخول)
+  if (path === "/password" && method === "POST") {
+    const user = await currentUser(req, env);
+    if (!user) return json({ error: "سجّل الدخول أولًا" }, 401);
+    const body = await req.json().catch(() => ({}));
+    const password = String(body.password || "");
+    if (password.length < 6) return json({ error: "كلمة السر ٦ حروف أو أرقام على الأقل" }, 400);
+    const salt = randomHex(16);
+    const hash = await hashPassword(password, salt);
+    await env.DB.prepare("UPDATE users SET salt = ?, hash = ? WHERE id = ?").bind(salt, hash, user.id).run();
+    return json({ ok: true });
+  }
+
+  // لوحة المتصدرين: النقاط = ١٠ لكل إجابة صحيحة + ٥ لكل درس مكتمل
+  if (path === "/leaderboard" && method === "GET") {
+    const rows = await env.DB.prepare(
+      "SELECT u.id, u.name, u.grade, " +
+      "(SELECT COALESCE(SUM(a.score),0) FROM attempts a WHERE a.user_id = u.id) AS score_sum, " +
+      "(SELECT COUNT(*) FROM lesson_progress p WHERE p.user_id = u.id) AS lessons " +
+      "FROM users u WHERE u.role = 'student'"
+    ).all();
+    const list = (rows.results || []).map((r) => ({
+      id: r.id, name: r.name, gradeName: GRADE_NAME[r.grade] || "",
+      lessons: r.lessons, points: stPoints(r.score_sum, r.lessons)
+    })).filter((x) => x.points > 0).sort((a, b) => b.points - a.points).slice(0, 50)
+      .map((x, i) => Object.assign(x, { rank: i + 1 }));
+    const me = await currentUser(req, env);
+    let myRank = null;
+    if (me) {
+      const idx = list.findIndex((x) => x.id === me.id);
+      myRank = idx >= 0 ? list[idx].rank : null;
+    }
+    return json({ top: list, myRank });
+  }
+
+  // التحديات: طالب بيتحدى طالب آخر في تدريب معيّن بنتيجته
+  if (path === "/challenge" && method === "POST") {
+    const user = await currentUser(req, env);
+    if (!user) return json({ error: "سجّل الدخول أولًا" }, 401);
+    const body = await req.json().catch(() => ({}));
+    const code = String(body.code || "").trim();
+    const quizId = String(body.quizId || "").trim();
+    if (!/^\d{6}$/.test(code)) return json({ error: "اكتب كود صاحبك (٦ أرقام)" }, 400);
+    if (!QUIZ_BY_ID[quizId]) return json({ error: "التدريب غير موجود" }, 404);
+    const other = await env.DB.prepare("SELECT id, name FROM users WHERE code = ? AND role = 'student'").bind(code).first();
+    if (!other) return json({ error: "مفيش طالب بالكود ده" }, 404);
+    if (other.id === user.id) return json({ error: "مش هتحدى نفسك 🙂" }, 400);
+    const mine = await env.DB.prepare("SELECT score, total FROM attempts WHERE user_id = ? AND quiz_id = ? ORDER BY score DESC LIMIT 1").bind(user.id, quizId).first();
+    if (!mine) return json({ error: "لازم تعمل التدريب ده الأول، وبعدها تتحدى بنتيجتك" }, 400);
+    const id = "ch_" + randomHex(8);
+    await env.DB.prepare(
+      "INSERT INTO challenges (id, from_user, to_user, quiz_id, from_score, from_total, created_at) VALUES (?,?,?,?,?,?,?)"
+    ).bind(id, user.id, other.id, quizId, mine.score, mine.total, new Date().toISOString()).run();
+    return json({ ok: true, id, to: other.name });
+  }
+
+  if (path === "/challenges" && method === "GET") {
+    const user = await currentUser(req, env);
+    if (!user) return json({ error: "سجّل الدخول أولًا" }, 401);
+    const inRows = await env.DB.prepare(
+      "SELECT c.*, u.name AS from_name FROM challenges c JOIN users u ON u.id = c.from_user WHERE c.to_user = ? ORDER BY c.created_at DESC LIMIT 50"
+    ).bind(user.id).all();
+    const outRows = await env.DB.prepare(
+      "SELECT c.*, u.name AS to_name FROM challenges c JOIN users u ON u.id = c.to_user WHERE c.from_user = ? ORDER BY c.created_at DESC LIMIT 50"
+    ).bind(user.id).all();
+    const decorate = async (r, nameKey) => {
+      const best = await env.DB.prepare("SELECT score, total FROM attempts WHERE user_id = ? AND quiz_id = ? AND created_at >= ? ORDER BY score DESC LIMIT 1").bind(user.id, r.quiz_id, r.created_at).first();
+      return {
+        id: r.id, quizId: r.quiz_id, quizTitle: (QUIZ_BY_ID[r.quiz_id] || {}).title || r.quiz_id,
+        other: r[nameKey], fromScore: r.from_score, fromTotal: r.from_total, at: r.created_at,
+        myScore: best ? best.score : null, myTotal: best ? best.total : null
+      };
+    };
+    const incoming = [];
+    for (const r of (inRows.results || [])) incoming.push(await decorate(r, "from_name"));
+    const outgoing = [];
+    for (const r of (outRows.results || [])) outgoing.push(await decorate(r, "to_name"));
+    return json({ incoming, outgoing });
+  }
+
   // لوحة المعلم: كل الطلاب بدرجاتهم وتقدّمهم
   if (path === "/teacher/students" && method === "GET") {
     const user = await currentUser(req, env);

@@ -95,18 +95,32 @@
 .st-read-btn svg { width: 18px; height: 18px; }
 .st-read-btn.playing { background: #C9A227; color: #1f1a10; }
 
-/* شعار الرئيسية: يظهر كامل في سطر واحد متمركز بدل الشريط المتحرك المقطوع */
-.hero h1.hero-marquee {
-  overflow: visible; white-space: normal; background: transparent; border: 0;
-  padding: 0; margin: 2px 0 8px; text-align: center; font-size: 17px; line-height: 1.7;
+/* شعار الرئيسية: شريط متحرك زي الشريط اللي تحته بالظبط، بس بيمشي في الاتجاه العكسي */
+.hero h1.hero-marquee{
+  direction:ltr;
+  overflow:hidden;white-space:nowrap;
+  margin:2px 0 8px;padding:7px 0;border-radius:10px;
+  border:1px solid rgba(201,162,39,.35);
+  background:linear-gradient(90deg,rgba(201,162,39,.04),rgba(201,162,39,.12) 50%,rgba(201,162,39,.04));
+  font-size:13px;line-height:1.6;
 }
-.hero h1.hero-marquee .hero-marquee-track {
-  animation: none !important; transform: none !important; display: block; width: auto;
+.hero h1.hero-marquee .hero-marquee-track{direction:ltr;display:flex;width:max-content;animation:mishkat-marquee 34s linear infinite}
+.hero h1.hero-marquee .hero-marquee-track>span{
+  direction:rtl;unicode-bidi:isolate;flex:0 0 auto;white-space:nowrap;
+  font-size:13px;line-height:1.55;color:#EFE3C4;-webkit-text-fill-color:#EFE3C4;
+  font-weight:600;letter-spacing:0;padding-inline:2.2rem;
 }
-.hero h1.hero-marquee .hero-marquee-track > span {
-  white-space: normal; padding-inline: 0; display: block; font-weight: 800;
+@media(max-width:720px){
+  .hero h1.hero-marquee{font-size:12px;padding:6px 0;border-radius:9px}
+  .hero h1.hero-marquee .hero-marquee-track{animation-duration:28s}
 }
-.hero h1.hero-marquee .hero-marquee-track > span:last-child { display: none; }
-@media (max-width: 480px) {
-  .hero h1.hero-marquee { font-size: 15px; line-height: 1.75; }
+
+/* زرار صوت الحديث */
+.st-voice-btn{
+  position:absolute; inset-inline-end:10px; top:10px;
+  width:30px;height:30px;border-radius:50%;cursor:pointer;
+  border:1px solid rgba(201,162,39,.6); background:rgba(201,162,39,.10);
+  font-size:14px;line-height:1;display:grid;place-items:center;
 }
+.st-voice-btn.playing{background:#C9A227;color:#1f1a10}
+.hx-h{position:relative}
