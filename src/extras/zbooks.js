@@ -37,7 +37,7 @@ worker_default.fetch = async function (req, env, ctx) {
 
   if (path === "/api/library/catalog" && req.method === "GET") {
     const rows = await env.DB.prepare(
-      "SELECT b.n, b.title, b.author, b.category, b.era, b.note, b.file_id, f.size, b.parts FROM library_books b LEFT JOIN files f ON f.id = b.file_id ORDER BY b.n ASC LIMIT 500"
+      "SELECT b.n, b.title, b.author, b.category, b.era, b.note, b.file_id, f.size, b.parts, b.cleared FROM library_books b LEFT JOIN files f ON f.id = b.file_id WHERE COALESCE(b.cleared,1)=1 ORDER BY b.n ASC LIMIT 500"
     ).all();
     const books = (rows.results || []).map(__libMeta);
     const cats = {};
@@ -146,11 +146,11 @@ worker_default.fetch = async function (req, env, ctx) {
   const bookfile = path.match(/^\/api\/library\/bookfile\/(\d{1,4})$/);
   if (bookfile && req.method === "GET") {
     const row = await env.DB.prepare(
-      "SELECT b.n, b.title, b.file_id FROM library_books b WHERE b.n = ?"
+      "SELECT b.n, b.title, b.file_id, b.cleared FROM library_books b WHERE b.n = ?"
     )
       .bind(Number(bookfile[1]))
       .first();
-    if (!row) return json({ error: "لا يوجد كتاب بهذا الرقم" }, 404);
+    if (!row || row.cleared === 0) return json({ error: "لا يوجد كتاب بهذا الرقم" }, 404);
     const remote = __libRemote(row.file_id);
     if (!remote) return Response.redirect("/books/" + row.n + ".pdf", 302);
     const target = "https://archive.org/download/" + encodeURIComponent(remote.id) + "/" + encodeURIComponent(remote.file);
@@ -181,11 +181,11 @@ worker_default.fetch = async function (req, env, ctx) {
   const one = path.match(/^\/api\/library\/book\/(\d{1,4})$/);
   if (one && req.method === "GET") {
     const row = await env.DB.prepare(
-      "SELECT b.n, b.title, b.author, b.category, b.era, b.note, b.file_id, f.size, b.parts FROM library_books b LEFT JOIN files f ON f.id = b.file_id WHERE b.n = ?"
+      "SELECT b.n, b.title, b.author, b.category, b.era, b.note, b.file_id, f.size, b.parts, b.cleared FROM library_books b LEFT JOIN files f ON f.id = b.file_id WHERE b.n = ?"
     )
       .bind(Number(one[1]))
       .first();
-    if (!row) return json({ error: "لا يوجد كتاب بهذا الرقم" }, 404);
+    if (!row || row.cleared === 0) return json({ error: "لا يوجد كتاب بهذا الرقم" }, 404);
     return json({ book: __libMeta(row) });
   }
 
