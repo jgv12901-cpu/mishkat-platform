@@ -670,6 +670,124 @@
     window.addEventListener("hashchange", function once() { clearInterval(iv); window.removeEventListener("hashchange", once); });
   }
 
+
+  // ---------- صور الأعضاء (أفاتار مشكاة) ----------
+  // كل الصور من هوية المنصة: زخارف وماسكوت وإشارات دراسية، وبإطار ذهبي ودائرة.
+  var AVATARS = [
+    { id: "lamp", ic: "quran", bg: "#8A6D1F", t: "المشكاة" },
+    { id: "book", ic: "book", bg: "#1f4d3a", t: "الكتاب" },
+    { id: "star", ic: "star", bg: "#7a4b12", t: "النجمة" },
+    { id: "cap", ic: "cap", bg: "#2b3d6b", t: "التخرج" },
+    { id: "medal", ic: "check", bg: "#5c3a1e", t: "الإتقان" },
+    { id: "chart", ic: "chart", bg: "#14524a", t: "التقدّم" },
+    { id: "flask", ic: "flask", bg: "#3d2f6b", t: "العلوم" },
+    { id: "calc", ic: "calc", bg: "#6b2f2f", t: "الرياضيات" },
+    { id: "globe", ic: "globe", bg: "#1d4a6b", t: "الجغرافيا" },
+    { id: "pen", ic: "pen", bg: "#5a4a17", t: "القلم" },
+    { id: "mosque", ic: "mosque", bg: "#1f5148", t: "المسجد" },
+    { id: "palette", ic: "palette", bg: "#6b2f52", t: "الفنون" },
+    { id: "pad", ic: "pad", bg: "#33406b", t: "اللعب" },
+    { id: "present", ic: "present", bg: "#4a3a1f", t: "العروض" },
+    { id: "code", ic: "code", bg: "#22333f", t: "البرمجة" },
+    { id: "note", ic: "note", bg: "#4d3a2b", t: "المذكرات" },
+    { id: "shelf", ic: "shelf", bg: "#3f2f22", t: "المكتبة" },
+    { id: "bot", ic: "bot", bg: "#2d3a52", t: "المساعد" },
+    { id: "kids", ic: "kids", bg: "#6b4520", t: "الصغار" },
+    { id: "send", ic: "send", bg: "#1f4a5c", t: "الرسائل" },
+    { id: "logo-gold", logo: 1, bg: "#141210", t: "شعار مشكاة" },
+    { id: "logo-green", logo: 1, bg: "#12463a", t: "مشكاة الأخضر" },
+    { id: "logo-navy", logo: 1, bg: "#1b2a4a", t: "مشكاة الكحلي" },
+    { id: "logo-brown", logo: 1, bg: "#3b2a18", t: "مشكاة البني" }
+  ];
+  function avatarById(id) {
+    for (var i = 0; i < AVATARS.length; i++) if (AVATARS[i].id === id) return AVATARS[i];
+    return null;
+  }
+  function avatarHTML(id, size, name) {
+    var a = avatarById(id);
+    var px = size || 44;
+    if (!a) {
+      var ch = (name || "؟").trim().slice(0, 1);
+      return '<span class="mk-av mk-av-empty" style="width:' + px + "px;height:" + px + 'px;font-size:' + Math.round(px * 0.42) + 'px">' + h(ch) + "</span>";
+    }
+    var inner = a.logo
+      ? '<img src="/logo.jpg" alt="" />'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ((typeof ICONS !== "undefined" && ICONS[a.ic]) ? ICONS[a.ic].replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "") : "") + "</svg>";
+    return '<span class="mk-av" style="width:' + px + "px;height:" + px + "px;background:" + a.bg + '">' + inner + "</span>";
+  }
+
+  // ---------- حسابي ----------
+  async function profilePage() {
+    const app = document.getElementById("app");
+    if (!ME) {
+      app.innerHTML = `<div class="card"><h2>سجّل الدخول أولًا</h2><p class="small">حسابك فيه صورك وإنجازاتك ورسايلك.</p><a class="btn" href="#/login">تسجيل الدخول</a> <a class="btn ghost" href="#/register">حساب جديد</a></div>`;
+      return;
+    }
+    app.innerHTML = `<p class="small">جارٍ تحميل حسابك…</p>`;
+    let d;
+    try {
+      const r = await fetch("/api/st/profile", { credentials: "include" });
+      d = await r.json();
+      if (!r.ok) throw new Error(d.error || "خطأ");
+    } catch (e) {
+      app.innerHTML = `<div class="err">${h(e.message)}</div>`;
+      return;
+    }
+    const u = d.user || {};
+    const ac = d.achievements || {};
+    const friends = d.friends || [];
+    app.innerHTML = `
+      <div class="pf-head">
+        <button class="pf-av-btn" id="pfAv" type="button" aria-label="تغيير صورتي">${avatarHTML(u.avatar, 96, u.name)}<span class="pf-av-edit">تغيير</span></button>
+        <h1 class="pf-name">${h(u.name)}</h1>
+        <p class="small">${u.role === "teacher" ? "معلم المنصة" : "طالب"}${u.code ? " · كودك " + h(u.code) : ""}</p>
+        <div class="pf-points">${d.points || 0} نقطة</div>
+      </div>
+
+      <div class="pf-stats">
+        <div class="pf-stat"><b>${ac.lessons || 0}</b><span>درس</span></div>
+        <div class="pf-stat"><b>${ac.quizzes || 0}</b><span>تدريب</span></div>
+        <div class="pf-stat"><b>${ac.avg == null ? "—" : ac.avg + "%"}</b><span>متوسط الدرجات</span></div>
+        <div class="pf-stat"><b>${ac.hifz || 0}</b><span>سورة محفوظة</span></div>
+        <div class="pf-stat"><b>${ac.friends || 0}</b><span>صديق</span></div>
+        <div class="pf-stat"><b>${ac.unread || 0}</b><span>رسالة جديدة</span></div>
+      </div>
+
+      <h2 style="margin-top:20px">أصدقائي</h2>
+      ${friends.length ? `<div class="st-set">${friends.map((f) => `
+        <a class="dm-row" href="#/messages/${h(f.id)}">${avatarHTML(f.avatar, 38, f.name)}
+          <div class="dm-row-t"><b>${h(f.name)}</b><span>${f.role === "teacher" ? "معلم" : "صديق"}</span></div>
+        </a>`).join("")}</div>` : `<p class="small">لسه مفيش أصدقاء — ابعت طلب محادثة من صفحة «المحادثات».</p>`}
+
+      <div class="pf-links">
+        <a class="btn" href="#/messages">الرسائل${ac.pendingRequests ? " (" + ac.pendingRequests + " طلب)" : ""}</a>
+        <a class="btn ghost" href="#/progress">تقدّمي</a>
+        <a class="btn ghost" href="#/hifz">تحفيظي</a>
+        <a class="btn ghost" href="#/settings">الإعدادات</a>
+      </div>
+
+      <div id="pfPicker" class="pf-picker" hidden>
+        <h2>اختار صورتك</h2>
+        <p class="small">كلها من هوية مشكاة — دائرية وإطارها ذهبي.</p>
+        <div class="pf-grid">${AVATARS.map((a) => `<button class="pf-pick" type="button" data-av="${a.id}" title="${h(a.t)}">${avatarHTML(a.id, 64, u.name)}</button>`).join("")}</div>
+      </div>`;
+
+    const btn = document.getElementById("pfAv");
+    const picker = document.getElementById("pfPicker");
+    if (btn) btn.addEventListener("click", () => { picker.hidden = !picker.hidden; if (!picker.hidden) picker.scrollIntoView({ behavior: "smooth", block: "start" }); });
+    picker.querySelectorAll("[data-av]").forEach((b) => b.addEventListener("click", async () => {
+      const id = b.getAttribute("data-av");
+      try {
+        const r = await fetch("/api/st/avatar", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ avatar: id }) });
+        const res = await r.json();
+        if (!r.ok) throw new Error(res.error || "خطأ");
+        if (ME) ME.avatar = id;
+        picker.hidden = true;
+        profilePage();
+      } catch (e) { alert(e.message); }
+    }));
+  }
+
   window.MK_ROUTES = window.MK_ROUTES || {};
   window.MK_ROUTES.logout = logoutPage;
   window.MK_ROUTES.password = passwordPage;
@@ -682,6 +800,7 @@
   window.MK_ROUTES.progress = progressPage;
   window.MK_ROUTES.settings = settingsPage;
   window.MK_ROUTES.messages = messagesPage;
+  window.MK_ROUTES.profile = profilePage;
   window.MK_ROUTES.students = teacherStudentsPage;
   window.MK_ROUTES.student = (parts) => studentDetailPage(parts[1]);
   // ---------- مواقيت الصلاة والأذان ----------
@@ -998,7 +1117,15 @@
     const a = document.getElementById("authBtn");
     if (a) a.hidden = logged;
     const b = document.getElementById("logoutBtn");
-    if (b) b.hidden = !logged;
+    if (b) b.hidden = true; // الخروج بقى من الإعدادات/حسابي
+    const av = document.getElementById("avatarBtn");
+    if (av) {
+      av.hidden = !logged;
+      if (logged && av.getAttribute("data-av") !== String(ME.avatar || "")) {
+        av.setAttribute("data-av", String(ME.avatar || ""));
+        av.innerHTML = avatarHTML(ME.avatar, 34, ME.name);
+      }
+    }
   }
   // آية النور تخصّ الرئيسية بس: أول ما تتحرك منها الصوت يقف
   function stopNoorBar() {

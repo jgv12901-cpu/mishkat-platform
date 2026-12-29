@@ -266,3 +266,8 @@ node build.mjs && node --check dist/worker.mjs && ./node_modules/.bin/wrangler d
 - ٢:١٠ م: آية النور بتقف وترجع لأولها أول ما تخرج من الرئيسية (students.js stopNoorBar + app.js hashchange). فقاعة القرآن بتكمل وبتتركن في شريط تحت لما تتشد لتحت (localStorage mk_qb_dock).
 - صوت سلمى: ١٠٨ ملف (ابن ماجه لحد ٢٧٨).
 - مطلوب بعد كده: صفحة «حسابي» (بروفايل + أصدقاء + رسائل)، صوت/فيديو WebRTC، دروس المنهج كاملة بالفصلين.
+- ٢:١٤ م: **«حسابي» + صور الأعضاء**: عمود users.avatar (ALTER TABLE بيتعمل لوحده)، GET /api/st/profile (بياناتي + إنجازاتي + أصدقائي من المحادثات المقبولة)، POST /api/st/avatar. العميل: profilePage في students.js (شبكة ٢٤ صورة من هوية المنصة + ٤ بشعار مشكاة)، دايرة الهيدر #avatarBtn (إطار ذهبي) بتفتح #/profile، والخروج اتنقل لـ«حسابي»/«الإعدادات». CSS: .mk-av / .pf-*.
+  • **مهم**: أي حالة top-level في ملفات الإضافات تبقى `var` مش `let` (TDZ في الباندل).
+  • stProfile مابيستدعيش dmTables (كان بيرمي ReferenceError في الباندل) — بيعمل CREATE TABLE لوحده في try/catch.
+- صوت سلمى: ١١٣ ملف (ابن ماجه لحد ٢٨٣).
+- التالي: إشراف المعلم على الرسائل في «طلابي» → WebRTC صوت/فيديو → دروس المنهج بالفصلين.

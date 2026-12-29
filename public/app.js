@@ -157,6 +157,7 @@ function navItems() {
   if (!ME) items.push(["#/login", "تسجيل الدخول", "login"]);
   items.push(["#/creations", "إبداعاتي", "palette"]);
   items.push(["#/research", "البحث العلمي", "cap"]);
+  if (ME) items.push(["#/profile", "حسابي", "user"]);
   if (ME) items.push(["#/messages", "المحادثات", "send"]);
   items.push(["#/settings", "الإعدادات", "gear"]);
   return items;

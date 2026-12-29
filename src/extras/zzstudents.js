@@ -22,7 +22,7 @@ async function stNewCode(env) {
   return null;
 }
 function stUser(u) {
-  return { id: u.id, name: u.name, grade: u.grade, role: u.role, code: u.code || null };
+  return { id: u.id, name: u.name, grade: u.grade, role: u.role, code: u.code || null, avatar: u.avatar || null };
 }
 async function stSession(env, userId) {
   const token = randomHex(32);
@@ -44,6 +44,42 @@ function stPoints(scoreSum, lessonCount) {
   return Number(scoreSum || 0) * 10 + Number(lessonCount || 0) * 5;
 }
 
+var __avReady = false;
+async function stAvatarCol(env) {
+  if (__avReady) return;
+  try { await env.DB.prepare("ALTER TABLE users ADD COLUMN avatar TEXT").run(); } catch (e) {}
+  __avReady = true;
+}
+async function stProfile(env, me) {
+  await stAvatarCol(env);
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS dm_contacts (id TEXT PRIMARY KEY, a TEXT, b TEXT, status TEXT, requested_by TEXT, created_at TEXT, accepted_at TEXT)").run();
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS dm_messages (id TEXT PRIMARY KEY, thread_id TEXT, from_id TEXT, to_id TEXT, body TEXT, created_at TEXT, read_at TEXT)").run();
+  } catch (e) {}
+  const u = await env.DB.prepare("SELECT id, name, grade, role, code, avatar, created_at FROM users WHERE id = ?").bind(me.id).first();
+  const me2 = await stMe(env, u);
+  const contacts = await env.DB.prepare("SELECT * FROM dm_contacts WHERE (a = ? OR b = ?) AND status = 'accepted'").bind(me.id, me.id).all();
+  const friends = [];
+  for (const c of (contacts.results || [])) {
+    const otherId = c.a === me.id ? c.b : c.a;
+    const f = await env.DB.prepare("SELECT id, name, role, grade, avatar FROM users WHERE id = ?").bind(otherId).first();
+    if (f) friends.push({ id: f.id, name: f.name, role: f.role, grade: f.grade, avatar: f.avatar || null });
+  }
+  const pending = await env.DB.prepare("SELECT count(*) AS n FROM dm_contacts WHERE (a = ? OR b = ?) AND status = 'pending' AND requested_by <> ?").bind(me.id, me.id, me.id).first();
+  const unread = await env.DB.prepare("SELECT count(*) AS n FROM dm_messages WHERE to_id = ? AND read_at IS NULL").bind(me.id).first();
+  const hifz = await env.DB.prepare("SELECT count(*) AS n FROM hifz WHERE user_id = ?").bind(me.id).first().catch(() => ({ n: 0 }));
+  return {
+    user: Object.assign({}, me2.user, { avatar: u.avatar || null, joinedAt: u.created_at }),
+    points: me2.points, stats: me2.stats, bySubject: me2.bySubject,
+    achievements: {
+      lessons: me2.stats.lessons, quizzes: me2.stats.attempts, avg: me2.stats.avg,
+      hifz: (hifz && hifz.n) || 0, friends: friends.length,
+      pendingRequests: (pending && pending.n) || 0, unread: (unread && unread.n) || 0
+    },
+    friends
+  };
+}
+
 async function stMe(env, user) {
   const code = user.role === "student" ? await stEnsureCode(env, user) : (user.code || null);
   const attempts = await env.DB.prepare(
@@ -62,8 +98,15 @@ async function stMe(env, user) {
     const key = l ? (l.subject || "other") : "other";
     bySubject[key] = (bySubject[key] || 0) + 1;
   }
+  let avatar = user.avatar || null;
+  if (!avatar) {
+    try {
+      const ar = await env.DB.prepare("SELECT avatar FROM users WHERE id = ?").bind(user.id).first();
+      if (ar && ar.avatar) avatar = ar.avatar;
+    } catch (e) {}
+  }
   return {
-    user: stUser(Object.assign({}, user, { code })),
+    user: stUser(Object.assign({}, user, { code, avatar })),
     code,
     points: stPoints(scoreSum, lessons.length),
     stats: {
@@ -88,6 +131,23 @@ async function stMe(env, user) {
 async function stApi(req, env, url) {
   const path = url.pathname.replace(/^\/api\/st/, "") || "/";
   const method = req.method;
+  // الملف الشخصي: بياناتي + أصدقائي + إنجازاتي + الصورة
+  if (path === "/profile" && method === "GET") {
+    const me = await currentUser(req, env);
+    if (!me) return json({ error: "سجّل الدخول الأول" }, 401);
+    return json(await stProfile(env, me));
+  }
+  if (path === "/avatar" && method === "POST") {
+    const me = await currentUser(req, env);
+    if (!me) return json({ error: "سجّل الدخول الأول" }, 401);
+    await stAvatarCol(env);
+    const body = await req.json().catch(() => ({}));
+    const av = String(body.avatar || "").slice(0, 24);
+    if (!/^[a-z0-9-]{1,24}$/.test(av)) return json({ error: "صورة غير معروفة" }, 400);
+    await env.DB.prepare("UPDATE users SET avatar = ? WHERE id = ?").bind(av, me.id).run();
+    return json({ ok: true, avatar: av });
+  }
+
   // مسارات التواصل بين الأعضاء (شات بطلب وقبول) — تحتاج تسجيل دخول
   if (path.indexOf("/dm") === 0) {
     const me = await currentUser(req, env);
