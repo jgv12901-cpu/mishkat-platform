@@ -685,7 +685,11 @@ async function route() {
     if (parts[0] === "grade") return gradePage(parts[1]);
     if (parts[0] === "kids") return parts[1] ? kidsGrade(parts[1]) : kidsPage();
     if (parts[0] === "lesson") return lesson(parts[1]);
-    if (parts[0] === "quizzes") return quizzesPage();
+    if (parts[0] === "quizzes") {
+      if (parts[2]) return quizzesSubjectPage(parts[1], parts[2]);
+      if (parts[1]) return quizzesGradePage(parts[1]);
+      return quizzesPage();
+    }
     if (parts[0] === "qudurat") return quduratPage();
     if (parts[0] === "games") return Games.list();
     if (parts[0] === "wordle") return Wordle.page();
@@ -2024,9 +2028,69 @@ async function surahPage(n) {
   if (audio.readyState === 0) setMsg(DEFAULT_MSG);
 }
 
+async function quizzesGradePage(gradeId) {
+  const [data, cat] = await Promise.all([api("/quizzes"), getCatalog()]);
+  const gradeName = (cat.grades.find((g) => g.id === gradeId) || {}).name || gradeId;
+  const list = data.quizzes.filter((q) => q.grade === gradeId && !HIDDEN_BANK(q.id) && q.subject !== "qudurat");
+  if (!list.length) {
+    app.innerHTML = `<div class="card"><h2>لا توجد تدريبات لهذا الصف بعد</h2><a class="btn" href="#/quizzes">كل الصفوف</a></div>`;
+    return;
+  }
+  const bySub = {};
+  for (const q of list) (bySub[q.subject] = bySub[q.subject] || []).push(q);
+  const subOrder = (cat.subjects || []).map((x) => x.id);
+  const subjects = Object.keys(bySub).sort((a, b) => subOrder.indexOf(a) - subOrder.indexOf(b));
+  const subName = (id) => (cat.subjects.find((x) => x.id === id) || {}).name || id;
+  app.innerHTML = `
+    <a class="small" href="#/quizzes">← كل الصفوف</a>
+    ${pgHero("تدريبات " + gradeName, "اختر المادة، ثم التدريب الذي تريده. كل تدريب يُصحَّح لحظيًا مع التعليل.", "quiz")}
+    <div class="grid">
+      ${subjects.map((sid) => `
+        <a class="sec-tile note-tile" href="#/quizzes/${gradeId}/${sid}">
+          <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
+          <strong>${esc(subName(sid))}</strong>
+          <small>${bySub[sid].length} تدريبًا</small>
+        </a>`).join("")}
+    </div>`;
+}
+
+async function quizzesSubjectPage(gradeId, subjectId) {
+  const [data, cat] = await Promise.all([api("/quizzes"), getCatalog()]);
+  const gradeName = (cat.grades.find((g) => g.id === gradeId) || {}).name || gradeId;
+  const subjectName = (cat.subjects.find((x) => x.id === subjectId) || {}).name || subjectId;
+  const list = data.quizzes.filter((q) => q.grade === gradeId && q.subject === subjectId && !HIDDEN_BANK(q.id));
+  app.innerHTML = `
+    <a class="small" href="#/quizzes/${esc(gradeId)}">← ${esc(gradeName)}</a>
+    ${pgHero("تدريبات " + subjectName + " — " + gradeName, "كل تدريب يُصحَّح لحظيًا مع بيان الإجابة الصحيحة وتعليلها.", "quiz")}
+    <div class="grid">
+      ${list.map((q) => `
+        <a class="sec-tile note-tile" href="#/quiz/${q.id}">
+          <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
+          <strong>${esc(q.title)}</strong>
+          <small>${q.count} أسئلة</small>
+        </a>`).join("") || '<p class="small">لا توجد تدريبات بعد.</p>'}
+    </div>`;
+}
+
 async function quizzesPage() {
   const data = await api("/quizzes");
+  const cat = await getCatalog();
   data.quizzes = data.quizzes.filter((q) => !HIDDEN_BANK(q.id) && q.subject !== "qudurat");
+  const byGrade = {};
+  for (const q of data.quizzes) {
+    const g = byGrade[q.grade] || (byGrade[q.grade] = { banks: 0, subs: {} });
+    g.banks++;
+    g.subs[q.subject] = 1;
+  }
+  const gradeOrder = (cat.grades || []).map((g) => g.id);
+  const gradeTiles = Object.entries(byGrade)
+    .map(([id, g]) => ({
+      id,
+      name: (cat.grades.find((x) => x.id === id) || {}).name || id,
+      banks: g.banks,
+      subjects: Object.keys(g.subs).length,
+    }))
+    .sort((a, b) => gradeOrder.indexOf(a.id) - gradeOrder.indexOf(b.id));
   app.innerHTML = `
     ${pgHero("التدريبات والاختبارات", "كل تدريب يُصحَّح لحظيًا مع بيان الإجابة الصحيحة وتعليلها، وتُحفظ النتيجة في حسابك.", "quiz")}
     <div class="card" style="margin-bottom:14px">
@@ -2038,12 +2102,13 @@ async function quizzesPage() {
         <a class="btn ghost" href="#/tahsili">التحصيلي</a>
       </div>
     </div>
+    <div class="section-title"><h2>الصفوف</h2><span class="small">${gradeTiles.length} صفًا فيه تدريبات</span></div>
     <div class="grid">
-      ${data.quizzes.map((q) => `
-        <a class="sec-tile note-tile" href="#/quiz/${q.id}">
+      ${gradeTiles.map((g) => `
+        <a class="sec-tile note-tile" href="#/quizzes/${g.id}">
           <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
-          <strong>${esc(q.title)}</strong>
-          <small>${q.count} أسئلة</small>
+          <strong>${esc(g.name)}</strong>
+          <small>${g.banks} تدريبًا · ${g.subjects} مواد</small>
         </a>`).join("")}
     </div>`;
 }
