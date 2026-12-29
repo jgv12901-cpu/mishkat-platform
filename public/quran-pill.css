@@ -1,0 +1,8 @@
+
+/* قرص «القرآن الكريم» في الهيرو */
+.hero-pills{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.hero-pills .pill{margin-bottom:0}
+.quran-pill{display:inline-flex;align-items:center;gap:8px;text-decoration:none;transition:transform .18s ease,border-color .18s ease}
+.quran-pill:hover{transform:translateY(-1px);border-color:rgba(228,200,120,.85)}
+.quran-pill-ico{width:19px;height:19px;flex:0 0 auto;filter:drop-shadow(0 0 4px rgba(228,200,120,.35))}
+@media(max-width:560px){.hero-pills{gap:8px}.quran-pill-ico{width:17px;height:17px}}

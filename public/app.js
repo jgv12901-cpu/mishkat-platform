@@ -32,11 +32,12 @@ const ICONS = {
   present: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8.5 20h7"/><path d="M11 8.2v4l3.4-2z"/></svg>',
   cap: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 2.5 9 12 14l9.5-5z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></svg>',
   palette: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.5 0 2-.9 2-1.9 0-1.6-1.6-1.7-1.6-3.2 0-1 .8-1.9 2-1.9H17a4 4 0 0 0 4-4c0-3.9-4-7-9-7Z"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7.6" r="1"/><circle cx="16" cy="10" r="1"/></svg>',
-  pad: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 8.5h9a4.5 4.5 0 0 1 4.4 3.6l.6 3.3a2.6 2.6 0 0 1-4.6 2.2L15 16H9l-1.9 1.6a2.6 2.6 0 0 1-4.6-2.2l.6-3.3A4.5 4.5 0 0 1 7.5 8.5Z"/><path d="M8 11.2v2.4M6.8 12.4h2.4"/><circle cx="15.4" cy="11.9" r=".9"/><circle cx="17.6" cy="13.7" r=".9"/></svg>',
+  pad: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 8.5h9a4.5 4.5 0 0 1 4.4 3.6l.6 3.3a2.6 2.6 0 0 1-4.6 2.2L15 16H9l-1.9 1.6a2.6 2.6 0 0 1-4.6-2.2l.6-3.3A4.5 4.5 0 0 1 7.5 8.5Z"/><circle cx="8" cy="12.4" r="1.5"/><circle cx="15.4" cy="11.9" r=".9"/><circle cx="17.6" cy="13.7" r=".9"/></svg>',
   flask: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3h5"/><path d="M10 3v5.2L5.6 17a3 3 0 0 0 2.7 4.3h7.4a3 3 0 0 0 2.7-4.3L14 8.2V3"/><path d="M7.2 14.5h9.6"/><circle cx="11" cy="17.6" r=".8"/><circle cx="13.8" cy="18.6" r=".7"/></svg>',
   sound: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12L7.5 14.5H4z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></svg>',
-  quran: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.2 5.2 7.8 4.6 5 4.6v12.2c2.8 0 5.2.6 7 1.9 1.8-1.3 4.2-1.9 7-1.9V4.6c-2.8 0-5.2.6-7 1.9Z"/><path d="M12 6.5v12.2"/><path d="M12 2.2v1.6M10.4 3h3.2"/></svg>',
+  quran: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.2 5.2 7.8 4.6 5 4.6v12.2c2.8 0 5.2.6 7 1.9 1.8-1.3 4.2-1.9 7-1.9V4.6c-2.8 0-5.2.6-7 1.9Z"/><path d="M12 6.5v12.2"/><path d="M7.4 8h2.4M7.4 10.4h2.4M14.2 8h2.4M14.2 10.4h2.4"/></svg>',
   kids: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3.3 0 5.5 2.4 5.5 5.2 0 2-1 3.2-2 4.3-.7.8-1 1.5-1 2.5h-5c0-1-.3-1.7-1-2.5-1-1.1-2-2.3-2-4.3C6.5 5.4 8.7 3 12 3Z"/><path d="M10 18h4"/><path d="M10.5 21h3"/></svg>',
+  pause: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>',
   mute: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12L7.5 14.5H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></svg>'
 };
 const ico = (k) => ICONS[k] || "";
@@ -206,6 +207,8 @@ async function route() {
   document.documentElement.classList.toggle("kids", kidMode);
   document.body.classList.remove("has-cta");
   setActive();
+  const fab = document.getElementById("quranFab");
+  if (fab) fab.hidden = parts[0] === "quran";
   app.innerHTML = `<p class="small">جارٍ التحميل…</p>`;
   try {
     if (parts.length === 0) return home();
@@ -279,7 +282,10 @@ async function home() {
   app.innerHTML = `
     <section class="hero">
       <div>
-        <span class="pill gold">منصة مشكاة التعليمية</span>
+        <div class="hero-pills">
+          <span class="pill gold">منصة مشكاة التعليمية</span>
+          <a class="pill gold quran-pill" href="#/quran"><svg class="quran-pill-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.4C10.2 5.1 7.8 4.5 5 4.5v12.4c2.8 0 5.2.6 7 1.9 1.8-1.3 4.2-1.9 7-1.9V4.5c-2.8 0-5.2.6-7 1.9Z"/><path d="M12 6.4v12.4"/><path d="M7.4 8.1h2.3M7.4 10.5h2.3M14.3 8.1h2.3M14.3 10.5h2.3"/></svg><span>القرآن الكريم</span></a>
+        </div>
         <h1 class="hero-marquee" aria-label="تعلّم، تدرّب، وشاهد نتيجتك فورًا"><span class="hero-marquee-track" aria-hidden="true"><span>تعلّم، تدرّب، وشاهد نتيجتك فورًا</span><span>تعلّم، تدرّب، وشاهد نتيجتك فورًا</span></span></h1>
         <p>منصة مشكاة تشمل كل المواد ولكل الصفوف، ومحتواها يتوسع باستمرار: دروس مشروحة، وتدريبات تُصحَّح لحظيًا، ونتيجتك محفوظة لك وللمعلم، ومساعد دراسي يجيب أسئلتك من محتوى المنصة.</p>
         <div class="cta">
@@ -406,9 +412,9 @@ async function grades() {
 // ===== صور الدروس: رسم لكل مادة + خريطة الدرس + بطاقات مراجعة =====
 const SUBJ_ART = {
   arabic: `<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="10" y="18" width="100" height="84" rx="14" fill="#FFF7E4" stroke="#C9A227" stroke-width="3"/><path d="M60 18v84" stroke="#C9A227" stroke-width="2" stroke-dasharray="4 5"/><path d="M24 40h24M24 54h24M24 68h16" stroke="#8A6D1F" stroke-width="4" stroke-linecap="round"/><path d="M72 40h24M72 54h24M80 68h16" stroke="#8A6D1F" stroke-width="4" stroke-linecap="round"/></svg>`,
-  math: `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="46" fill="#FFF7E4" stroke="#C9A227" stroke-width="3"/><path d="M42 44l16 16M58 44L42 60" stroke="#8A6D1F" stroke-width="5" stroke-linecap="round"/><path d="M66 46h20M66 58h20M76 40v24" stroke="#8A6D1F" stroke-width="5" stroke-linecap="round"/><path d="M40 78h40" stroke="#C9A227" stroke-width="4" stroke-linecap="round"/><circle cx="46" cy="88" r="4" fill="#C9A227"/><circle cx="60" cy="88" r="4" fill="#C9A227"/><circle cx="74" cy="88" r="4" fill="#C9A227"/></svg>`,
+  math: `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="46" fill="#FFF7E4" stroke="#C9A227" stroke-width="3"/><path d="M42 44l16 16M58 44L42 60" stroke="#8A6D1F" stroke-width="5" stroke-linecap="round"/><path d="M66 47h20M66 59h20" stroke="#8A6D1F" stroke-width="5" stroke-linecap="round"/><path d="M40 78h40" stroke="#C9A227" stroke-width="4" stroke-linecap="round"/><circle cx="46" cy="88" r="4" fill="#C9A227"/><circle cx="60" cy="88" r="4" fill="#C9A227"/><circle cx="74" cy="88" r="4" fill="#C9A227"/></svg>`,
   science: `<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M48 20h24" stroke="#8A6D1F" stroke-width="5" stroke-linecap="round"/><path d="M50 20v22L30 86a10 10 0 0 0 9 14h42a10 10 0 0 0 9-14L70 42V20" fill="#FFF7E4" stroke="#C9A227" stroke-width="3"/><path d="M38 74h44" stroke="#C9A227" stroke-width="3"/><circle cx="52" cy="86" r="5" fill="#C9A227"/><circle cx="68" cy="90" r="4" fill="#E4C878"/></svg>`,
-  islamic: `<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 16l34 12v28c0 22-15 36-34 44-19-8-34-22-34-44V28z" fill="#FFF7E4" stroke="#C9A227" stroke-width="3"/><path d="M60 44v22M49 55h22" stroke="#8A6D1F" stroke-width="5" stroke-linecap="round"/><circle cx="60" cy="76" r="4" fill="#C9A227"/></svg>`,
+  islamic: `<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 16l34 12v28c0 22-15 36-34 44-19-8-34-22-34-44V28z" fill="#FFF7E4" stroke="#C9A227" stroke-width="3"/><path d="M69 45a15 15 0 1 0 0 26 12 12 0 1 1 0-26z" fill="#8A6D1F"/><circle cx="60" cy="76" r="4" fill="#C9A227"/></svg>`,
   social: `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="42" fill="#FFF7E4" stroke="#C9A227" stroke-width="3"/><path d="M18 60h84M60 18c14 14 14 70 0 84M60 18c-14 14-14 70 0 84" fill="none" stroke="#8A6D1F" stroke-width="3"/><path d="M30 38c18 10 42 10 60 0M30 82c18-10 42-10 60 0" fill="none" stroke="#C9A227" stroke-width="3"/></svg>`,
   english: `<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="14" y="24" width="92" height="66" rx="12" fill="#FFF7E4" stroke="#C9A227" stroke-width="3"/><path d="M28 48h22M28 64h34" stroke="#8A6D1F" stroke-width="4" stroke-linecap="round"/><path d="M74 40h18v34H74z" fill="#fff" stroke="#C9A227" stroke-width="3"/><path d="M80 50h6M80 58h6M80 66h6" stroke="#8A6D1F" stroke-width="3" stroke-linecap="round"/><path d="M60 90v10M48 100h24" stroke="#C9A227" stroke-width="4" stroke-linecap="round"/></svg>`,
   digital: `<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="16" y="26" width="88" height="58" rx="10" fill="#FFF7E4" stroke="#C9A227" stroke-width="3"/><path d="M46 96h28M60 84v12" stroke="#C9A227" stroke-width="4" stroke-linecap="round"/><path d="M42 50l-8 8 8 8M78 50l8 8-8 8M66 44l-12 26" fill="none" stroke="#8A6D1F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
@@ -743,7 +749,7 @@ async function surahPage(n) {
     return;
   }
   const reciter = data.reciter || {};
-  const src = (reciter.server || "") + String(n).padStart(3, "0") + ".mp3";
+  const src = "/api/quran-audio/" + n;
   const ayahs = (data.texts || {})[String(n)] || null;
   app.innerHTML = `
     <a class="small" href="#/quran">← القرآن الكريم</a>
@@ -793,7 +799,7 @@ async function surahPage(n) {
     if (audio.paused) audio.play().catch(() => { msg.textContent = "تعذّر تشغيل التلاوة — جرّب تاني."; });
     else audio.pause();
   });
-  audio.addEventListener("play", () => { playBtn.innerHTML = ico("mute"); playBtn.setAttribute("aria-label", "إيقاف مؤقت"); });
+  audio.addEventListener("play", () => { playBtn.innerHTML = ico("pause"); playBtn.setAttribute("aria-label", "إيقاف مؤقت"); });
   audio.addEventListener("pause", () => { playBtn.innerHTML = ico("sound"); playBtn.setAttribute("aria-label", "تشغيل"); });
   audio.addEventListener("loadedmetadata", () => { dur.textContent = fmtTime(audio.duration); });
   audio.addEventListener("timeupdate", () => {
