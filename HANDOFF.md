@@ -237,3 +237,8 @@ node build.mjs && node --check dist/worker.mjs && ./node_modules/.bin/wrangler d
 - **Search Console**: الموقع https://mishkat.mishkat-edu.workers.dev/ اتضاف واتأكد بالعلامة `<meta name="google-site-verification" …>` في public/index.html. الخريطة اترسلت (أول قراءة عند جوجل: «تعذّر جلب الملف»، والاختبار المباشر بيقول الصفحة متاحة وقابلة للفهرسة). طلب الفهرسة اتقفل بحصة اليوم — معاد يوم ٣٠/١٢ ٩:١٠ ص.
 - ملاحظة: Cloudflare كان بيقدّم robots.txt خاص بيه قبل كده؛ ملفنا في public/robots.txt بيغلب دلوقتي (اتأكدنا: ١٠١ بايت و«تم استرجاعه» عند جوجل).
 - ملفات .html في public بتتحول ٣٠٧ على Cloudflare Assets (html_handling) — عشان كده ملف إثبات جوجل ماشتغلش واستخدمنا العلامة الوصفية.
+- ١:٢٤ م: حسابات طلاب بدون بريد (كود طالب ٦ أرقام) + تقدّم الدروس + لوحة «طلابي» للمعلم + تسجيل خروج. الخادم: src/extras/zzstudents.js (كل مساراته تحت /api/st/…). الجداول: عمود users.code + جدول lesson_progress (اتعملوا بـwrangler d1 execute). العميل: public/students.js (MK_ROUTES hook + injectLessonDone/injectNoorBar/injectReadAloud) وpublic/students.css.
+- ١:٢٤ م: شريط آية النور في الرئيسية (‏/api/quran-ayah/24/35، تشغيل بضغطة) + سطر الشعار بقى ثابت متمركز بدل الماركيه + زرار «اسمع الصفحة» في الحديث/التفسير/التوحيد (صوت الجهاز عبر Web Speech API).
+- **متبقٍ**: صوت سلمى الحقيقي محتاج `tools speak` (main فقط): أجهّز نصوص، main يولّد MP3 في public/audio/voice/، وبعدها الزرار يفضّل الملف ويرجع لصوت الجهاز. وكذلك المراحل: المتصدرين والتحديات، التحفيظ، تقرير ولي الأمر.
+- **حذّر**: currentUser في القاعدة مش بيرجّع عمود code — أي كود بيقرأ الكود لازم يقرأه من D1 (كان بيولّد كود جديد كل مرة).
+- حسابان تجريبيان للاختبار: «طالب تجربة» 352380 و«طالب تاني» 483143 و«سارة أحمد» 866187 — يتشالوا قبل الإطلاق.

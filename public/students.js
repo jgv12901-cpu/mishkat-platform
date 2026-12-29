@@ -1,0 +1,379 @@
+// ===== صفحات الطالب والمعلم: تسجيل بكود، تقدّمي، طلابي =====
+(function () {
+  function h(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function fmtDate(iso) {
+    if (!iso) return "";
+    try {
+      const d = new Date(iso);
+      return d.toLocaleDateString("ar-EG", { day: "numeric", month: "short" });
+    } catch (e) { return ""; }
+  }
+  const SUBJ_AR = { arabic: "اللغة العربية", math: "الرياضيات", science: "العلوم", islamic: "التربية الإسلامية", social: "الاجتماعيات", english: "الإنجليزية", computer: "الحاسب", art: "الفنون", qudurat: "القدرات" };
+
+  // ---------- تسجيل جديد ----------
+  async function signupPage() {
+    const app = document.getElementById("app");
+    let grades = [];
+    try {
+      const cat = await getCatalog();
+      grades = cat.grades || [];
+    } catch (e) {}
+    app.innerHTML = `
+      <h1>حساب طالب جديد</h1>
+      <p class="small">اسمك وصفّك وكلمة سر — وهنطلعلك «كود الطالب» اللي تدخل بيه في أي وقت من أي جهاز. مفيش بريد ولا تفعيل.</p>
+      <form class="box st-form" id="stsignup">
+        <label>الاسم</label>
+        <input name="name" required minlength="3" placeholder="مثال: أحمد محمد" />
+        <label>الصف</label>
+        <select name="grade" required>
+          <option value="">اختر الصف</option>
+          ${grades.map((g) => `<option value="${h(g.id)}">${h(g.name)}</option>`).join("")}
+        </select>
+        <label>كلمة السر</label>
+        <input name="password" type="password" required minlength="4" autocomplete="new-password" placeholder="٤ حروف أو أرقام على الأقل" />
+        <div id="sterr"></div>
+        <p><button class="btn lime" type="submit" style="width:100%">إنشاء الحساب</button></p>
+        <p class="small">عندك حساب؟ <a href="#/login">تسجيل الدخول</a></p>
+      </form>`;
+    document.getElementById("stsignup").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const f = ev.target;
+      const err = document.getElementById("sterr");
+      err.innerHTML = "";
+      try {
+        const res = await api("/st/signup", {
+          method: "POST",
+          body: JSON.stringify({ name: f.name.value, grade: f.grade.value, password: f.password.value })
+        });
+        ME = res.user;
+        await boot();
+        showCodeCard(res.code, res.user.name);
+      } catch (e) {
+        err.innerHTML = `<div class="err">${h(e.message)}</div>`;
+      }
+    });
+  }
+
+  function showCodeCard(code, name) {
+    const app = document.getElementById("app");
+    app.innerHTML = `
+      <div class="card st-code-card">
+        <h1>أهلًا ${h(name)} 👋</h1>
+        <p class="small">ده كود الطالب بتاعك. احفظه أو صوّره — بتدخل بيه من أي جهاز.</p>
+        <div class="st-code" id="stcode">${h(code)}</div>
+        <p class="small">كلمة السر اللي اخترتها + الكود ده = الدخول.</p>
+        <div class="st-actions">
+          <a class="btn lime" href="#/progress">ابدأ وتابع تقدّمك</a>
+          <a class="btn ghost" href="#/">الرئيسية</a>
+        </div>
+      </div>`;
+  }
+
+  // ---------- دخول ----------
+  async function loginPageV2() {
+    const app = document.getElementById("app");
+    app.innerHTML = `
+      <h1>تسجيل الدخول</h1>
+      <form class="box st-form" id="stlogin">
+        <label>كود الطالب أو البريد الإلكتروني</label>
+        <input name="who" required inputmode="numeric" autocomplete="username" placeholder="مثال: 482913" />
+        <label>كلمة السر</label>
+        <input name="password" type="password" required autocomplete="current-password" />
+        <div id="lerr"></div>
+        <p><button class="btn" type="submit" style="width:100%">دخول</button></p>
+        <p class="small">لسه ماعندكش حساب؟ <a href="#/register">أنشئ حساب طالب في ٣٠ ثانية</a></p>
+      </form>`;
+    document.getElementById("stlogin").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const f = ev.target;
+      const err = document.getElementById("lerr");
+      err.innerHTML = "";
+      try {
+        const res = await api("/st/signin", {
+          method: "POST",
+          body: JSON.stringify({ who: f.who.value, password: f.password.value })
+        });
+        ME = res.user;
+        await boot();
+        location.hash = ME.role === "teacher" ? "#/students" : "#/progress";
+      } catch (e) {
+        err.innerHTML = `<div class="err">${h(e.message)}</div>`;
+      }
+    });
+  }
+
+  // ---------- تقدّمي ----------
+  async function progressPage() {
+    const app = document.getElementById("app");
+    if (!ME) {
+      app.innerHTML = `<div class="card"><h2>سجّل الدخول أولًا</h2><p class="small">تقدّمك ودرجاتك بتتحفظ على حسابك.</p><a class="btn" href="#/login">تسجيل الدخول</a> <a class="btn ghost" href="#/register">حساب جديد</a></div>`;
+      return;
+    }
+    app.innerHTML = `<p class="small">جارٍ تحميل تقدّمك…</p>`;
+    let d;
+    try { d = await api("/st/me"); } catch (e) {
+      app.innerHTML = `<div class="err">${h(e.message)}</div>`;
+      return;
+    }
+    const s = d.stats || {};
+    const subjectRows = Object.keys(d.bySubject || {}).map((k) => `<li><span>${h(SUBJ_AR[k] || k)}</span><b>${d.bySubject[k]}</b></li>`).join("");
+    app.innerHTML = `
+      <h1>تقدّمي</h1>
+      <div class="st-hero">
+        <div class="st-hero-name">
+          <b>${h(d.user.name)}</b>
+          <span class="small">كود الطالب: <b class="st-code-inline">${h(d.code || "—")}</b></span>
+        </div>
+        <div class="st-points"><b>${d.points}</b><span>نقطة</span></div>
+      </div>
+      <div class="st-stats">
+        <div class="st-stat"><b>${s.lessons || 0}</b><span>درس خلصته</span></div>
+        <div class="st-stat"><b>${s.attempts || 0}</b><span>تدريب</span></div>
+        <div class="st-stat"><b>${s.avg == null ? "—" : s.avg + "%"}</b><span>متوسط درجاتك</span></div>
+      </div>
+      ${subjectRows ? `<div class="card"><h2>دروسك حسب المادة</h2><ul class="st-list">${subjectRows}</ul></div>` : ""}
+      <div class="card">
+        <div class="section-title"><h2>آخر دروسك</h2><a class="small" href="#/grades">ذاكر درس جديد ←</a></div>
+        ${d.lessons.length ? `<ul class="st-list">${d.lessons.slice(0, 12).map((l) => `<li><a href="#/lesson/${h(l.id)}">${h(l.title)}</a><span class="small">${h(fmtDate(l.at))}</span></li>`).join("")}</ul>` : `<p class="small">لسه ماعلّمتش أي درس إنك خلصته. افتح درس من «المواد والصفوف» وفي آخره اضغط «خلصت الدرس».</p>`}
+      </div>
+      <div class="card">
+        <div class="section-title"><h2>آخر تدريباتك</h2><a class="small" href="#/quizzes">تدريب جديد ←</a></div>
+        ${d.attempts.length ? `<ul class="st-list">${d.attempts.slice(0, 12).map((a) => `<li><a href="#/attempt/${h(a.id)}">${h(a.quizTitle)}</a><b class="st-score">${a.score}/${a.total}</b></li>`).join("")}</ul>` : `<p class="small">لسه ماعملتش أي تدريب. جرّب تدريبًا قصيرًا وهتلاقي نتيجتك هنا.</p>`}
+      </div>
+      <div class="st-actions">
+        <a class="btn ghost" href="#/leaderboard">لوحة المتصدرين</a>
+        <a class="btn ghost" href="#/hifz">تحفيظ القرآن</a>
+      </div>
+      <p class="st-logout"><a class="btn ghost" href="#/logout">تسجيل الخروج</a></p>`;
+  }
+
+  // ---------- المعلم: طلابي ----------
+  async function teacherStudentsPage() {
+    const app = document.getElementById("app");
+    if (!ME || ME.role !== "teacher") {
+      app.innerHTML = `<div class="card"><h2>هذه الصفحة للمعلم</h2><a class="btn" href="#/login">تسجيل الدخول</a></div>`;
+      return;
+    }
+    app.innerHTML = `<p class="small">جارٍ تحميل الطلاب…</p>`;
+    let d;
+    try { d = await api("/st/teacher/students"); } catch (e) {
+      app.innerHTML = `<div class="err">${h(e.message)}</div>`;
+      return;
+    }
+    const rows = d.students || [];
+    app.innerHTML = `
+      <h1>طلابي</h1>
+      <p class="small">${d.count} طالبًا — الدرجات والتقدّم بيتحدّثوا لوحدهم مع كل تدريب وكل درس بيخلصه.</p>
+      <p class="st-logout"><a class="btn ghost" href="#/logout">تسجيل الخروج</a></p>
+      ${rows.length ? `<div class="st-table">
+        <div class="st-tr st-th"><span>الطالب</span><span>الصف</span><span>دروس</span><span>تدريبات</span><span>متوسط</span><span>نقاط</span></div>
+        ${rows.map((s) => `<a class="st-tr" href="#/student/${h(s.id)}">
+          <span class="st-name">${h(s.name)}${s.code ? `<i class="st-mini-code">${h(s.code)}</i>` : ""}</span>
+          <span>${h(s.gradeName || "")}</span>
+          <span>${s.lessons}</span>
+          <span>${s.attempts}</span>
+          <span>${s.avg == null ? "—" : s.avg + "%"}</span>
+          <span class="st-score">${s.points}</span>
+        </a>`).join("")}
+      </div>` : `<div class="card"><p class="small">لسه مفيش طلاب مسجّلين. ابعتلهم رابط المنصة ويعملوا حساب بكود في ٣٠ ثانية.</p></div>`}`;
+  }
+
+  // ---------- المعلم: طالب واحد ----------
+  async function studentDetailPage(id) {
+    const app = document.getElementById("app");
+    if (!ME || ME.role !== "teacher") {
+      app.innerHTML = `<div class="card"><h2>هذه الصفحة للمعلم</h2><a class="btn" href="#/login">تسجيل الدخول</a></div>`;
+      return;
+    }
+    app.innerHTML = `<p class="small">جارٍ التحميل…</p>`;
+    let d;
+    try { d = await api("/st/teacher/student/" + encodeURIComponent(id)); } catch (e) {
+      app.innerHTML = `<div class="err">${h(e.message)}</div>`;
+      return;
+    }
+    const st = d.student, s = d.stats;
+    app.innerHTML = `
+      <a class="small" href="#/students">← كل الطلاب</a>
+      <h1>${h(st.name)}</h1>
+      <p class="small">${h(st.gradeName || "")} · كود الطالب: <b>${h(st.code || "—")}</b></p>
+      <div class="st-stats">
+        <div class="st-stat"><b>${s.lessons}</b><span>درس</span></div>
+        <div class="st-stat"><b>${s.attempts}</b><span>تدريب</span></div>
+        <div class="st-stat"><b>${s.avg == null ? "—" : s.avg + "%"}</b><span>المتوسط</span></div>
+        <div class="st-stat"><b>${s.points}</b><span>نقطة</span></div>
+      </div>
+      <div class="card"><h2>الدروس اللي خلّصها</h2>
+        ${d.lessons.length ? `<ul class="st-list">${d.lessons.map((l) => `<li><a href="#/lesson/${h(l.id)}">${h(l.title)}</a><span class="small">${h(fmtDate(l.at))}</span></li>`).join("")}</ul>` : `<p class="small">لسه ماعلّمش أي درس.</p>`}
+      </div>
+      <div class="card"><h2>التدريبات ودرجاتها</h2>
+        ${d.attempts.length ? `<ul class="st-list">${d.attempts.map((a) => `<li><span>${h(a.quizTitle)}</span><b class="st-score">${a.score}/${a.total}</b></li>`).join("")}</ul>` : `<p class="small">لسه ماعملش تدريبات.</p>`}
+      </div>`;
+  }
+
+  // ---------- زر «خلصت الدرس» داخل صفحة الدرس ----------
+  function injectLessonDone() {
+    const hash = location.hash || "";
+    const m = hash.match(/^#\/lesson\/([\w-]+)/);
+    if (!m || !ME || ME.role === "teacher") return;
+    const app = document.getElementById("app");
+    if (!app || document.getElementById("stLessonDone")) return;
+    const id = m[1];
+    const box = document.createElement("div");
+    box.id = "stLessonDone";
+    box.className = "st-lesson-done";
+    box.innerHTML = `<button class="btn lime" type="button" id="stDoneBtn">علّم الدرس كمكتمل ✓</button><span class="small">بيتحفظ في تقدّمك على حسابك.</span>`;
+    const target = app.querySelector(".lesson-body, .lesson, .card") || app;
+    target.insertAdjacentElement("afterbegin", box);
+    const btn = box.querySelector("#stDoneBtn");
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      btn.textContent = "بيتحفظ…";
+      try {
+        await api("/st/lesson-done", { method: "POST", body: JSON.stringify({ lessonId: id }) });
+        btn.textContent = "الدرس محفوظ في تقدّمك ✓";
+        btn.classList.remove("lime");
+        btn.classList.add("ghost");
+      } catch (e) {
+        btn.disabled = false;
+        btn.textContent = "جرّب تاني";
+      }
+    });
+  }
+
+  // ---------- تسجيل الخروج ----------
+  async function logoutPage() {
+    try { await api("/logout", { method: "POST" }); } catch (e) {}
+    ME = null;
+    try { await boot(); } catch (e) {}
+    location.hash = "#/";
+  }
+
+  window.MK_ROUTES = window.MK_ROUTES || {};
+  window.MK_ROUTES.logout = logoutPage;
+  window.MK_ROUTES.register = signupPage;
+  window.MK_ROUTES.login = loginPageV2;
+  window.MK_ROUTES.progress = progressPage;
+  window.MK_ROUTES.students = teacherStudentsPage;
+  window.MK_ROUTES.student = (parts) => studentDetailPage(parts[1]);
+  // ---------- اسمع الصفحة: الحديث والتفسير والتوحيد ----------
+  var raState = { on: false };
+  function raText() {
+    const app = document.getElementById("app");
+    if (!app) return "";
+    const clone = app.cloneNode(true);
+    clone.querySelectorAll("button,a,nav,svg,script").forEach((el) => el.remove());
+    return (clone.innerText || "").replace(/\n{3,}/g, "\n\n").trim().slice(0, 6000);
+  }
+  function raStop() {
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    raState.on = false;
+    const b = document.getElementById("stRead");
+    if (b) {
+      b.classList.remove("playing");
+      b.querySelector(".st-read-t").textContent = "اسمع الصفحة";
+    }
+  }
+  function injectReadAloud() {
+    const hash = location.hash || "";
+    if (!/^#\/(hadith|tafsir|tawhid)/.test(hash)) { if (raState.on) raStop(); return; }
+    const app = document.getElementById("app");
+    if (!app || document.getElementById("stRead")) return;
+    if (!("speechSynthesis" in window)) return;
+    const btn = document.createElement("button");
+    btn.id = "stRead";
+    btn.type = "button";
+    btn.className = "st-read-btn";
+    btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M18.8 6.2a8 8 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="st-read-t">اسمع الصفحة</span>';
+    document.body.appendChild(btn);
+    btn.addEventListener("click", function () {
+      if (raState.on) { raStop(); return; }
+      const txt = raText();
+      if (!txt) return;
+      const synth = window.speechSynthesis;
+      synth.cancel();
+      const chunks = txt.match(/[\s\S]{1,180}(?=\s|$)/g) || [txt];
+      let i = 0;
+      const speakChunk = function () {
+        if (i >= chunks.length) { raStop(); return; }
+        const u = new SpeechSynthesisUtterance(chunks[i++]);
+        u.lang = "ar-SA";
+        u.rate = 0.95;
+        const voices = synth.getVoices().filter((v) => /ar/i.test(v.lang));
+        if (voices.length) u.voice = voices[0];
+        u.onend = speakChunk;
+        u.onerror = function () { raStop(); };
+        synth.speak(u);
+      };
+      raState.on = true;
+      btn.classList.add("playing");
+      btn.querySelector(".st-read-t").textContent = "إيقاف القراءة";
+      speakChunk();
+    });
+  }
+
+  // ---------- شريط آية النور في الرئيسية ----------
+  var noorAudio = null;
+  function injectNoorBar() {
+    if (location.hash && location.hash !== "#/" && location.hash !== "#") return;
+    const app = document.getElementById("app");
+    if (!app || document.getElementById("noorBar")) return;
+    const hero = app.querySelector(".hero");
+    if (!hero) return;
+    const bar = document.createElement("div");
+    bar.id = "noorBar";
+    bar.className = "noor-bar";
+    bar.innerHTML = '<button class="noor-play" id="noorPlay" type="button" aria-label="شغّل آية النور"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></button>' +
+      '<span class="noor-txt"><b>آية النور</b><span>﴿اللَّهُ نُورُ السَّمَاوَاتِ وَالْأَرْضِ ۚ مَثَلُ نُورِهِ كَمِشْكَاةٍ﴾</span></span>' +
+      '<span class="noor-time" id="noorTime"></span>';
+    hero.insertBefore(bar, hero.firstChild);
+    const btn = bar.querySelector("#noorPlay");
+    const time = bar.querySelector("#noorTime");
+    btn.addEventListener("click", function () {
+      if (!noorAudio) {
+        noorAudio = new Audio("/api/quran-ayah/24/35");
+        noorAudio.preload = "none";
+        const mmss = function (v) {
+          const m = Math.floor(v / 60), ss = Math.floor(v % 60);
+          return m + ":" + String(ss).padStart(2, "0");
+        };
+        noorAudio.addEventListener("timeupdate", function () {
+          if (time && noorAudio.duration) time.textContent = mmss(noorAudio.currentTime) + " / " + mmss(noorAudio.duration);
+        });
+        noorAudio.addEventListener("ended", function () {
+          bar.classList.remove("playing");
+          btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
+          if (time) time.textContent = "";
+        });
+      }
+      if (noorAudio.paused) {
+        noorAudio.play().then(function () {
+          bar.classList.add("playing");
+          btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg>';
+        }).catch(function () {});
+      } else {
+        noorAudio.pause();
+        bar.classList.remove("playing");
+        btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
+      }
+    });
+  }
+
+  // بعض صفحات الدرس بتعيد الرسم بعد جلب بيانات إضافية، فبنعيد الحقن بعد الرسم
+  // الرسم بيتم بعد جلب الكتالوج (بياخد ثواني على شبكة بطيئة)، فبنpoll بدل توقيت ثابت
+  function pollInject() {
+    let n = 0;
+    const t = setInterval(() => {
+      n++;
+      injectLessonDone();
+      injectNoorBar();
+      injectReadAloud();
+      if (n > 30) clearInterval(t);
+    }, 700);
+  }
+  window.addEventListener("hashchange", pollInject);
+  if (document.readyState === "complete") pollInject();
+  else window.addEventListener("load", pollInject);
+  window.MK_STUDENTS = { injectLessonDone, injectNoorBar, showCodeCard };
+})();

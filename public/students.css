@@ -1,0 +1,112 @@
+/* صفحات الطالب والمعلم */
+.st-form label { display: block; margin: 10px 0 4px; font-weight: 700; font-size: 14px; }
+.st-form input, .st-form select { width: 100%; }
+.st-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+
+.st-code-card { text-align: center; }
+.st-code {
+  font-family: "SF Mono", ui-monospace, monospace;
+  font-size: 42px;
+  letter-spacing: 8px;
+  font-weight: 800;
+  color: #8A6D1F;
+  background: #fffdf6;
+  border: 2px dashed #C9A227;
+  border-radius: 16px;
+  padding: 14px 8px;
+  margin: 14px 0;
+  direction: ltr;
+}
+
+.st-hero {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: linear-gradient(135deg, #1f1a10, #332a15);
+  color: #f6edcf; border-radius: 18px; padding: 16px 18px; margin: 8px 0 14px;
+}
+.st-hero-name { display: flex; flex-direction: column; gap: 4px; }
+.st-hero-name b { font-size: 20px; }
+.st-hero-name .small { color: #d8cfa9; }
+.st-code-inline { color: #f2d372; letter-spacing: 2px; }
+.st-points { text-align: center; background: rgba(201,162,39,.18); border: 1px solid #C9A227; border-radius: 14px; padding: 8px 14px; }
+.st-points b { display: block; font-size: 24px; color: #f2d372; }
+.st-points span { font-size: 12px; color: #d8cfa9; }
+
+.st-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 14px; }
+.st-stat { background: #fffdf6; border: 1px solid #E6DCC6; border-radius: 14px; padding: 12px 6px; text-align: center; }
+.st-stat b { display: block; font-size: 20px; color: #1f1a10; }
+.st-stat span { font-size: 12px; color: #6b6350; }
+
+.st-list { list-style: none; margin: 6px 0 0; padding: 0; }
+.st-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 2px; border-bottom: 1px solid #F0E9D6; font-size: 14px; }
+.st-list li:last-child { border-bottom: 0; }
+.st-list a { color: #1f1a10; text-decoration: none; }
+.st-score { color: #8A6D1F; font-weight: 800; }
+
+.st-table { display: flex; flex-direction: column; gap: 6px; }
+.st-tr { display: grid; grid-template-columns: 1.6fr .9fr .5fr .6fr .6fr .6fr; gap: 6px; align-items: center; padding: 10px 12px; background: #fffdf6; border: 1px solid #E6DCC6; border-radius: 12px; color: #1f1a10; text-decoration: none; font-size: 13px; }
+.st-tr.st-th { background: transparent; border: 0; font-weight: 800; color: #6b6350; padding: 0 12px; }
+.st-name { display: flex; flex-direction: column; font-weight: 700; }
+.st-mini-code { font-style: normal; font-size: 11px; color: #8A6D1F; letter-spacing: 1px; }
+
+.st-lesson-done { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #fffdf6; border: 1px solid #E6DCC6; border-radius: 14px; padding: 10px 12px; margin: 0 0 12px; }
+
+@media (max-width: 520px) {
+  .st-tr { grid-template-columns: 1.5fr .8fr .45fr .55fr .55fr .55fr; font-size: 12px; padding: 9px 8px; }
+  .st-code { font-size: 34px; letter-spacing: 6px; }
+  .st-stats { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* شريط آية النور في الرئيسية */
+.noor-bar {
+  display: flex; align-items: center; gap: 10px;
+  background: linear-gradient(120deg, rgba(31,26,16,.92), rgba(51,42,21,.92));
+  border: 1px solid rgba(201,162,39,.55);
+  border-radius: 999px; padding: 6px 12px 6px 8px; margin: 0 0 12px;
+  color: #f6edcf; max-width: 460px;
+}
+.noor-play {
+  flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%;
+  border: 1px solid #C9A227; background: rgba(201,162,39,.16); color: #f2d372;
+  display: grid; place-items: center; cursor: pointer; padding: 0;
+}
+.noor-play svg { width: 16px; height: 16px; }
+.noor-bar.playing .noor-play { background: #C9A227; color: #1f1a10; }
+.noor-txt { display: flex; flex-direction: column; line-height: 1.35; min-width: 0; }
+.noor-txt b { font-size: 13px; color: #f2d372; }
+.noor-txt span { font-size: 12px; color: #ded4b4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.noor-time { font-size: 11px; color: #b8ad8c; margin-inline-start: auto; direction: ltr; }
+@media (max-width: 480px) {
+  .noor-bar { max-width: 100%; }
+  .noor-txt span { font-size: 11px; }
+}
+
+.st-logout { margin: 18px 0 8px; }
+.st-logout .btn { width: 100%; }
+
+/* زرار اسمع الصفحة (الحديث/التفسير/التوحيد) */
+.st-read-btn {
+  position: fixed; inset-inline-start: 14px; bottom: 84px; z-index: 60;
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 14px; border-radius: 999px; cursor: pointer;
+  background: linear-gradient(120deg, #1f1a10, #332a15); color: #f2d372;
+  border: 1px solid #C9A227; box-shadow: 0 6px 18px rgba(31,26,16,.28);
+  font-size: 13px; font-weight: 700;
+}
+.st-read-btn svg { width: 18px; height: 18px; }
+.st-read-btn.playing { background: #C9A227; color: #1f1a10; }
+
+/* شعار الرئيسية: يظهر كامل في سطر واحد متمركز بدل الشريط المتحرك المقطوع */
+.hero h1.hero-marquee {
+  overflow: visible; white-space: normal; background: transparent; border: 0;
+  padding: 0; margin: 2px 0 8px; text-align: center; font-size: 17px; line-height: 1.7;
+}
+.hero h1.hero-marquee .hero-marquee-track {
+  animation: none !important; transform: none !important; display: block; width: auto;
+}
+.hero h1.hero-marquee .hero-marquee-track > span {
+  white-space: normal; padding-inline: 0; display: block; font-weight: 800;
+}
+.hero h1.hero-marquee .hero-marquee-track > span:last-child { display: none; }
+@media (max-width: 480px) {
+  .hero h1.hero-marquee { font-size: 15px; line-height: 1.75; }
+}

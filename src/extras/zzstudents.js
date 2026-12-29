@@ -1,0 +1,219 @@
+// ===== حسابات الطلاب والتقدّم (تسجيل بدون بريد + كود طالب + متابعة المعلم) =====
+// القاعدة الحالية كانت بتسجّل بالبريد، والطلب إن التسجيل يبقى بسيط: اسم + صف + كلمة سر.
+// فبقى لكل طالب «كود طالب» من ٦ أرقام هو اللي بيدخل بيه، والبريد القديم شغّال زي ما هو.
+
+const ST_CODE_TRY = 12;
+
+function stEmail(code) { return code + "@mishkat.local"; }
+function stCode() {
+  let n = "";
+  for (let i = 0; i < 6; i++) n += String(Math.floor(Math.random() * 10));
+  return n;
+}
+async function stNewCode(env) {
+  for (let i = 0; i < ST_CODE_TRY; i++) {
+    const c = stCode();
+    const row = await env.DB.prepare("SELECT id FROM users WHERE code = ?").bind(c).first();
+    if (!row) return c;
+  }
+  return null;
+}
+function stUser(u) {
+  return { id: u.id, name: u.name, grade: u.grade, role: u.role, code: u.code || null };
+}
+async function stSession(env, userId) {
+  const token = randomHex(32);
+  const expires = new Date(Date.now() + SESSION_TTL * 1000).toISOString();
+  await env.DB.prepare("INSERT INTO sessions (id, user_id, created_at, expires_at) VALUES (?,?,?,?)")
+    .bind(token, userId, new Date().toISOString(), expires).run();
+  return sessionCookie(token, SESSION_TTL);
+}
+async function stEnsureCode(env, u) {
+  // ملاحظة: currentUser مش بيرجّع عمود code، فلازم نقرأه من الداتابيز قبل ما نولّد جديد
+  const row0 = await env.DB.prepare("SELECT code FROM users WHERE id = ?").bind(u.id).first();
+  if (row0 && row0.code) return row0.code;
+  const c = await stNewCode(env);
+  if (!c) return null;
+  await env.DB.prepare("UPDATE users SET code = ? WHERE id = ?").bind(c, u.id).run();
+  return c;
+}
+function stPoints(scoreSum, lessonCount) {
+  return Number(scoreSum || 0) * 10 + Number(lessonCount || 0) * 5;
+}
+
+async function stMe(env, user) {
+  const code = user.role === "student" ? await stEnsureCode(env, user) : (user.code || null);
+  const attempts = await env.DB.prepare(
+    "SELECT id, quiz_id, score, total, created_at FROM attempts WHERE user_id = ? ORDER BY created_at DESC LIMIT 60"
+  ).bind(user.id).all();
+  const prog = await env.DB.prepare(
+    "SELECT lesson_id, created_at FROM lesson_progress WHERE user_id = ? ORDER BY created_at DESC"
+  ).bind(user.id).all();
+  const rows = attempts.results || [];
+  const lessons = prog.results || [];
+  const scoreSum = rows.reduce((a, r) => a + (r.score || 0), 0);
+  const totalSum = rows.reduce((a, r) => a + (r.total || 0), 0);
+  const bySubject = {};
+  for (const r of lessons) {
+    const l = LESSON_BY_ID[r.lesson_id];
+    const key = l ? (l.subject || "other") : "other";
+    bySubject[key] = (bySubject[key] || 0) + 1;
+  }
+  return {
+    user: stUser(Object.assign({}, user, { code })),
+    code,
+    points: stPoints(scoreSum, lessons.length),
+    stats: {
+      lessons: lessons.length,
+      attempts: rows.length,
+      scoreSum,
+      totalSum,
+      avg: totalSum ? Math.round((scoreSum / totalSum) * 100) : null
+    },
+    lessons: lessons.map((r) => {
+      const l = LESSON_BY_ID[r.lesson_id] || {};
+      return { id: r.lesson_id, title: l.title || r.lesson_id, grade: l.grade || "", subject: l.subject || "", at: r.created_at };
+    }),
+    bySubject,
+    attempts: rows.map((a) => ({
+      id: a.id, quizId: a.quiz_id, score: a.score, total: a.total, at: a.created_at,
+      quizTitle: (QUIZ_BY_ID[a.quiz_id] || {}).title || a.quiz_id
+    }))
+  };
+}
+
+async function stApi(req, env, url) {
+  const path = url.pathname.replace(/^\/api\/st/, "") || "/";
+  const method = req.method;
+
+  // تسجيل طالب جديد: اسم + صف + كلمة سر (من غير بريد)
+  if (path === "/signup" && method === "POST") {
+    const body = await req.json().catch(() => ({}));
+    const name = String(body.name || "").trim().slice(0, 60);
+    const password = String(body.password || "");
+    const grade = String(body.grade || "");
+    if (name.length < 3) return json({ error: "اكتب الاسم كاملًا (٣ حروف على الأقل)" }, 400);
+    if (password.length < 4) return json({ error: "كلمة السر ٤ حروف أو أرقام على الأقل" }, 400);
+    if (!GRADE_NAME[grade]) return json({ error: "اختر الصف" }, 400);
+    const code = await stNewCode(env);
+    if (!code) return json({ error: "تعذّر توليد كود، جرّب تاني" }, 500);
+    const salt = randomHex(16);
+    const hash = await hashPassword(password, salt);
+    const id = "u_" + randomHex(8);
+    await env.DB.prepare(
+      "INSERT INTO users (id, name, email, grade, role, salt, hash, created_at, code) VALUES (?,?,?,?,?,?,?,?,?)"
+    ).bind(id, name, stEmail(code), grade, "student", salt, hash, new Date().toISOString(), code).run();
+    const cookie = await stSession(env, id);
+    return json({ user: { id, name, grade, role: "student", code }, code }, 200, { "set-cookie": cookie });
+  }
+
+  // دخول بكود الطالب أو البريد
+  if (path === "/signin" && method === "POST") {
+    const body = await req.json().catch(() => ({}));
+    const who = String(body.who || "").trim();
+    const password = String(body.password || "");
+    if (!who || !password) return json({ error: "اكتب الكود وكلمة السر" }, 401);
+    let row = null;
+    if (/^\d{6}$/.test(who)) row = await env.DB.prepare("SELECT * FROM users WHERE code = ?").bind(who).first();
+    if (!row) row = await env.DB.prepare("SELECT * FROM users WHERE email = ?").bind(who.toLowerCase()).first();
+    if (!row) return json({ error: "الكود أو كلمة السر غير صحيحة" }, 401);
+    const hash = await hashPassword(password, row.salt);
+    if (hash !== row.hash) return json({ error: "الكود أو كلمة السر غير صحيحة" }, 401);
+    const cookie = await stSession(env, row.id);
+    const code = row.role === "student" ? await stEnsureCode(env, row) : (row.code || null);
+    return json({ user: stUser(Object.assign({}, row, { code })) }, 200, { "set-cookie": cookie });
+  }
+
+  if (path === "/me" && method === "GET") {
+    const user = await currentUser(req, env);
+    if (!user) return json({ error: "سجّل الدخول أولًا" }, 401);
+    return json(await stMe(env, user));
+  }
+
+  // الطالب بيعلّم درسًا إنه خلصه
+  if (path === "/lesson-done" && method === "POST") {
+    const user = await currentUser(req, env);
+    if (!user) return json({ error: "سجّل الدخول أولًا" }, 401);
+    const body = await req.json().catch(() => ({}));
+    const lessonId = String(body.lessonId || "").trim();
+    if (!LESSON_BY_ID[lessonId]) return json({ error: "الدرس غير موجود" }, 404);
+    await env.DB.prepare(
+      "INSERT OR IGNORE INTO lesson_progress (user_id, lesson_id, created_at) VALUES (?,?,?)"
+    ).bind(user.id, lessonId, new Date().toISOString()).run();
+    return json({ ok: true, lessonId });
+  }
+
+  // لوحة المعلم: كل الطلاب بدرجاتهم وتقدّمهم
+  if (path === "/teacher/students" && method === "GET") {
+    const user = await currentUser(req, env);
+    if (!user || user.role !== "teacher") return json({ error: "غير مسموح" }, 403);
+    const rows = await env.DB.prepare(
+      "SELECT u.id, u.name, u.grade, u.code, u.created_at, " +
+      "(SELECT COUNT(*) FROM attempts a WHERE a.user_id = u.id) AS tries, " +
+      "(SELECT COALESCE(SUM(a.score),0) FROM attempts a WHERE a.user_id = u.id) AS score_sum, " +
+      "(SELECT COALESCE(SUM(a.total),0) FROM attempts a WHERE a.user_id = u.id) AS total_sum, " +
+      "(SELECT COUNT(*) FROM lesson_progress p WHERE p.user_id = u.id) AS lessons, " +
+      "(SELECT MAX(a.created_at) FROM attempts a WHERE a.user_id = u.id) AS last_at " +
+      "FROM users u WHERE u.role = 'student' ORDER BY last_at DESC, u.created_at DESC LIMIT 300"
+    ).all();
+    const list = (rows.results || []).map((s) => ({
+      id: s.id, name: s.name, grade: s.grade, gradeName: GRADE_NAME[s.grade] || "",
+      code: s.code || null, attempts: s.tries, lessons: s.lessons,
+      avg: s.total_sum ? Math.round((s.score_sum / s.total_sum) * 100) : null,
+      points: stPoints(s.score_sum, s.lessons),
+      lastAt: s.last_at || null, createdAt: s.created_at
+    }));
+    return json({ count: list.length, students: list });
+  }
+
+  const md = path.match(/^\/teacher\/student\/([\w-]+)$/);
+  if (md && method === "GET") {
+    const user = await currentUser(req, env);
+    if (!user || user.role !== "teacher") return json({ error: "غير مسموح" }, 403);
+    const st = await env.DB.prepare("SELECT id, name, grade, code, created_at FROM users WHERE id = ? AND role = 'student'").bind(md[1]).first();
+    if (!st) return json({ error: "الطالب غير موجود" }, 404);
+    const attempts = await env.DB.prepare(
+      "SELECT id, quiz_id, score, total, created_at FROM attempts WHERE user_id = ? ORDER BY created_at DESC LIMIT 100"
+    ).bind(st.id).all();
+    const prog = await env.DB.prepare(
+      "SELECT lesson_id, created_at FROM lesson_progress WHERE user_id = ? ORDER BY created_at DESC LIMIT 200"
+    ).bind(st.id).all();
+    const rows = attempts.results || [];
+    const scoreSum = rows.reduce((a, r) => a + (r.score || 0), 0);
+    const totalSum = rows.reduce((a, r) => a + (r.total || 0), 0);
+    return json({
+      student: { id: st.id, name: st.name, grade: st.grade, gradeName: GRADE_NAME[st.grade] || "", code: st.code, createdAt: st.created_at },
+      stats: {
+        attempts: rows.length,
+        avg: totalSum ? Math.round((scoreSum / totalSum) * 100) : null,
+        lessons: (prog.results || []).length,
+        points: stPoints(scoreSum, (prog.results || []).length)
+      },
+      attempts: rows.map((a) => ({
+        id: a.id, quizId: a.quiz_id, score: a.score, total: a.total, at: a.created_at,
+        quizTitle: (QUIZ_BY_ID[a.quiz_id] || {}).title || a.quiz_id
+      })),
+      lessons: (prog.results || []).map((r) => {
+        const l = LESSON_BY_ID[r.lesson_id] || {};
+        return { id: r.lesson_id, title: l.title || r.lesson_id, grade: l.grade || "", subject: l.subject || "", at: r.created_at };
+      })
+    });
+  }
+
+  return null;
+}
+
+var __stOrigFetch = worker_default.fetch;
+worker_default.fetch = async function (req, env, ctx) {
+  const url = new URL(req.url);
+  if (url.pathname === "/api/st" || url.pathname.startsWith("/api/st/")) {
+    try {
+      const res = await stApi(req, env, url);
+      if (res) return res;
+      return json({ error: "المسار غير موجود" }, 404);
+    } catch (e) {
+      return json({ error: "حدث خطأ في الخادم", detail: String((e && e.message) || e) }, 500);
+    }
+  }
+  return __stOrigFetch(req, env, ctx);
+};

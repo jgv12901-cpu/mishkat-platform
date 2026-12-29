@@ -145,6 +145,11 @@ function navItems() {
   ];
   if (ME) items.push([ME.role === "teacher" ? "#/inbox" : "#/contact", ME.role === "teacher" ? "الرسائل" : "تواصل مع المعلم", "send"]);
   if (ME) items.push(["#/me", ME.role === "teacher" ? "لوحة المعلم" : "نتائجي", ME.role === "teacher" ? "chart" : "user"]);
+  if (ME && ME.role === "teacher") items.push(["#/students", "طلابي", "user"]);
+  if (ME && ME.role !== "teacher") items.push(["#/progress", "تقدّمي", "chart"]);
+  if (ME && ME.role !== "teacher") items.push(["#/leaderboard", "المتصدرين", "trophy"]);
+  if (ME && ME.role !== "teacher") items.push(["#/hifz", "تحفيظ القرآن", "quran"]);
+  if (ME) items.push(["#/logout", "تسجيل الخروج", "login"]);
   if (ME && ME.role === "teacher") items.push(["#/content", "إضافة محتوى", "book"]);
   if (ME && ME.role === "teacher") items.push(["#/review", "مراجعة أسئلة المساعد", "bot"]);
   items.push(["#/quran", "القرآن الكريم", "quran"]);
@@ -503,6 +508,7 @@ async function route() {
   if (fab) fab.hidden = parts[0] === "quran";
   app.innerHTML = `<p class="small">جارٍ التحميل…</p>`;
   try {
+    if (window.MK_ROUTES && window.MK_ROUTES[parts[0]]) return window.MK_ROUTES[parts[0]](parts);
     if (parts.length === 0) { setTimeout(playDailyAyah, 350); return home(); }
     if (parts[0] === "grades") return grades();
     if (parts[0] === "grade") return gradePage(parts[1]);
@@ -556,6 +562,7 @@ async function route() {
     app.innerHTML = `<div class="err">${esc(e.message)}</div>`;
   } finally {
     try { app.setAttribute("data-ready", "1"); } catch (e) {}
+    try { if (window.MK_STUDENTS) { window.MK_STUDENTS.injectLessonDone(); window.MK_STUDENTS.injectNoorBar(); } } catch (e) {}
   }
 }
 
@@ -2946,7 +2953,7 @@ async function handleInstallClick() {
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js?v=8").catch(() => {});
+    navigator.serviceWorker.register("/sw.js?v=9").catch(() => {});
   });
 }
 
