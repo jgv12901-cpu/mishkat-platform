@@ -13,8 +13,8 @@ function __libMeta(row) {
     note: row.note || "",
     size: row.size || 0,
     fileId: row.file_id,
-    url: "/api/library/pdf/" + row.n,
-    dl: "/api/library/pdf/" + row.n + "?dl=1",
+    url: "/books/" + row.n + ".pdf",
+    dl: "/books/" + row.n + ".pdf",
   };
 }
 
