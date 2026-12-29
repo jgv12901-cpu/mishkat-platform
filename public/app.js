@@ -39,6 +39,8 @@ const ICONS = {
   kids: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3.3 0 5.5 2.4 5.5 5.2 0 2-1 3.2-2 4.3-.7.8-1 1.5-1 2.5h-5c0-1-.3-1.7-1-2.5-1-1.1-2-2.3-2-4.3C6.5 5.4 8.7 3 12 3Z"/><path d="M10 18h4"/><path d="M10.5 21h3"/></svg>',
   pause: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>',
   play: '<svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M9.2 5.6c0-.9 1-1.4 1.7-.9l8.2 5.8c.7.5.7 1.5 0 2l-8.2 5.8c-.7.5-1.7 0-1.7-.9z"/></svg>',
+  note: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h7l5 5v13H6z"/><path d="M13 3v5h5"/><path d="M9 13.2h6M9 16.6h4"/></svg>',
+  shelf: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.6h4.1v13H4zM9.4 5.6h4.1v13H9.4z"/><path d="m15.2 6.4 4 1.1-3.3 11.9-4-1.1"/></svg>',
   mute: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12L7.5 14.5H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></svg>'
 };
 const ico = (k) => ICONS[k] || "";
@@ -564,7 +566,22 @@ async function home() {
   const cat = await getCatalog();
   const totalLessons = cat.grades.reduce((n, g) => n + g.subjects.reduce((m, s) => m + s.lessons, 0), 0);
   const totalQuizzes = cat.grades.reduce((n, g) => n + g.subjects.reduce((m, s) => m + s.quizzes, 0), 0);
+  const secChips = [
+    ["#/grades", "المواد والصفوف", ico("book")],
+    ["#/quizzes", "التدريبات", ico("quiz")],
+    ["#/qudurat", "القدرات", ico("star")],
+    ["#/qudurat", "المذكرات", ico("note")],
+    ["#/games", "الألعاب", ico("pad")],
+    ["#/quran", "القرآن الكريم", ico("quran")],
+    ["#/hadith", "الحديث الشريف", '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.6h9.2c1.6 0 2.8 1.2 2.8 2.8v12H7.8C6.3 19.4 5 18.1 5 16.6Z"/><path d="M5 16.6c0-1.5 1.3-2.8 2.8-2.8H17"/><path d="M8.4 8.2h5.2M8.4 11h5.2"/></svg>'],
+    ["#/tawhid", "التوحيد", '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.6 4.6a8.2 8.2 0 1 0 0 14.8 8.6 8.6 0 0 1 0-14.8Z"/><path d="M19.4 12.6l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3Z"/></svg>'],
+    ["#/tafsir", "التفسير", '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 5.4c2.4-.9 5-.9 7.5.6 2.5-1.5 5.1-1.5 7.5-.6v11.8c-2.4-.9-5-.9-7.5.6-2.5-1.5-5.1-1.5-7.5-.6Z"/><path d="M8.6 8.6h2.6M8.6 11.4h2.6M14 8.6h2.6M14 11.4h2.6"/></svg>'],
+    ["#/assistant", "المساعد الدراسي", ico("bot")],
+    ["#/library", "المكتبة", ico("shelf")],
+    ["#/slides", "العروض", ico("present")],
+  ].map(([href, label, svg]) => `<a class="sec-chip" href="${href}"><span class="sec-chip-ico">${svg}</span><span class="sec-chip-t">${label}</span></a>`).join("");
   const tail = `
+    <section class="sec-grid" aria-label="أقسام المنصة">${secChips}</section>
     <div class="stats home-stats">
       <div class="stat home-stat">${ico("book")}<b>${totalLessons}</b><span>درسًا مشروحًا</span></div>
       <div class="stat home-stat">${ico("quiz")}<b>${totalQuizzes}</b><span>تدريبًا مصحَّحًا</span></div>
@@ -586,7 +603,6 @@ async function home() {
           <a class="btn lime" href="#/grades">${ico("book")}<span>ابدأ بالمذاكرة</span></a>
           <a class="btn ghost" href="#/quizzes">${ico("quiz")}<span>جرّب تدريبًا</span></a>
           <a class="btn ghost" href="#/assistant">${ico("bot")}<span>اسأل المساعد</span></a>
-          <a class="btn ghost" href="#/quran">${ico("quran")}<span>القرآن الكريم</span></a>
         </div>
       </div>
       <img class="hero-logo" src="/logo.jpg" alt="شعار منصة مشكاة" />
