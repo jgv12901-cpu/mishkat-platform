@@ -185,8 +185,13 @@ async function checkBuild() {
     const txt = await res.text();
     const m = /app\.js\?v=(\d+)/.exec(txt);
     if (m && BUILD_TAG && m[1] !== BUILD_TAG) {
+      // مفيش إعادة تحميل والصوت شغال — بنستنى لحد ما يقف
+      if (typeof mkAnyAudioPlaying === "function" && mkAnyAudioPlaying()) { setTimeout(checkBuild, 60000); return; }
       try { if (typeof Sound !== "undefined" && Sound.whoosh) Sound.whoosh(); } catch (e) {}
-      setTimeout(() => location.reload(), 220);
+      setTimeout(() => {
+        if (typeof mkAnyAudioPlaying === "function" && mkAnyAudioPlaying()) { setTimeout(checkBuild, 60000); return; }
+        location.reload();
+      }, 220);
     }
   } catch (e) {}
 }
@@ -477,7 +482,9 @@ const AUDIO_BUBBLE = (() => {
     const now = (location.hash || "#/").replace(/\?.*$/, "");
     const watchHref = isLesson ? "#/watch/" + QP.n.slice(7) : "";
     const same = (here && now === here) || (watchHref && now === watchHref);
-    const show = playing && !same;
+    // الفقاعة تفضل طول ما فيه مقطع محمّل — واقف أو خلّص — لحد ما المستخدم يقفلها
+    const show = has && !same;
+    try { document.body.classList.toggle("mk-bubble-on", show); } catch (e) {}
     if (!show) { if (box) box.classList.remove("on"); return; }
     build();
     paint();
@@ -498,6 +505,33 @@ function autoNextOn() {
 }
 window.__AUTO_NEXT = autoNextOn;
 window.__QP = QP;
+
+// ===== صوت واحد بس في نفس الوقت: أي تشغيل بيوقف اللي قبله =====
+const MK_AUDIOS = new Set();
+function mkRegisterAudio(el) {
+  if (!el || el.__mkSolo) return el;
+  el.__mkSolo = true;
+  MK_AUDIOS.add(el);
+  el.addEventListener("play", () => { try { mkStopOthers(el); } catch (e) {} });
+  return el;
+}
+function mkStopOthers(keep) {
+  MK_AUDIOS.forEach((a) => {
+    if (a === keep) return;
+    try { if (!a.paused) a.pause(); } catch (e) {}
+  });
+  try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+}
+function mkAnyAudioPlaying() {
+  let on = false;
+  MK_AUDIOS.forEach((a) => { try { if (!a.paused && !a.ended) on = true; } catch (e) {} });
+  try { if (window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) on = true; } catch (e) {}
+  return on;
+}
+window.mkRegisterAudio = mkRegisterAudio;
+window.mkStopOthers = mkStopOthers;
+window.mkAnyAudioPlaying = mkAnyAudioPlaying;
+mkRegisterAudio(QP.el);
 // لو خلصت السورة، نكمل اللي بعدها تلقائيًا (لو التشغيل التلقائي مفعّل)
 QP.el.addEventListener("ended", function () {
   if (!autoNextOn()) return;
@@ -640,7 +674,8 @@ function updateMini() {
   else if (key.indexOf("lesson:") === 0) ownerVisible = hash.indexOf("#/lesson/" + key.slice(7)) === 0;
   else if (key.indexOf("qisas:") === 0) ownerVisible = hash.indexOf("#/qisas/" + key.slice(6)) === 0;
   // الفقاعة تفضل موجودة طول ما فيه تلاوة مفتوحة — حتى لو وقّفها أو قفل صفحة السورة
-  const show = !!key && !ownerVisible;
+  // المشغل المصغّر اتشال: فقاعة الصوت هي التحكم الوحيد — مفيش اتنين مع بعض
+  const show = false;
   m.hidden = !show;
   document.body.classList.toggle("has-mini", show);
   document.body.classList.toggle("has-mini-dock", show && m.classList.contains("docked"));
@@ -3441,7 +3476,26 @@ async function libTextPage(b) {
       ${b.note ? `<p class="small">${esc(b.note)}</p>` : ""}
       <p class="small">المصدر: <a href="https://ar.wikisource.org/wiki/${encodeURIComponent((b.source || "").replace(/^ar\.wikisource\.org\/wiki\//, "").replace(/ /g, "_"))}" target="_blank" rel="noopener">ويكي مصدر</a> · الترخيص: ${esc(b.license || "CC BY-SA 4.0")}</p>
     </div>
-    <article class="card ft-reader">${paras.map((t) => `<p>${esc(t)}</p>`).join("")}</article>`;
+    <article class="card ft-reader" id="ftReader"></article>
+    <div style="display:flex;gap:10px;justify-content:center;margin:14px 0">
+      <button class="btn" id="ftMore" type="button" hidden>اعرض المزيد</button>
+    </div>
+    <p class="small" id="ftCount" style="text-align:center"></p>`;
+  const reader = document.getElementById("ftReader");
+  const more = document.getElementById("ftMore");
+  const counter = document.getElementById("ftCount");
+  const STEP = 200;
+  let shown = 0;
+  function renderChunk() {
+    const slice = paras.slice(shown, shown + STEP);
+    if (!slice.length) { if (more) more.hidden = true; return; }
+    reader.insertAdjacentHTML("beforeend", slice.map((t) => `<p>${esc(t)}</p>`).join(""));
+    shown += slice.length;
+    if (counter) counter.textContent = "ظهر " + shown + " من " + paras.length + " مقطعًا";
+    if (more) more.hidden = shown >= paras.length;
+  }
+  renderChunk();
+  if (more) more.addEventListener("click", renderChunk);
 }
 
 async function libBookPage(n) {
@@ -3857,6 +3911,8 @@ function bindLogout() {
 
 
 function addSpeak(el, text) {
+  // زرار "اسمع الرد بصوت الجهاز" اتشال
+  return;
   if (!el || el.querySelector(".speak")) return;
   if (!("speechSynthesis" in window)) return;
   const body = text || el.dataset.text || el.textContent || "";
@@ -3909,6 +3965,8 @@ function arVoice(synth) {
 }
 
 function speakText(text, btn) {
+  // صوت الجهاز (speechSynthesis) مرفوض: مفيش قراءة بصوت المتصفح
+  return;
   const synth = window.speechSynthesis;
   if (!synth) return;
   if (btn && btn.dataset.on === "1") {
@@ -3950,47 +4008,64 @@ function speakText(text, btn) {
 }
 
 function aiVoiceOn() {
-  try { return localStorage.getItem("mk_ai_voice") !== "0"; } catch (e) { return true; }
+  // الوضع التلقائي لصوت الجهاز اتشال
+  return false;
 }
 function setAiVoice(on) {
   try { localStorage.setItem("mk_ai_voice", on ? "1" : "0"); } catch (e) {}
 }
 
 
-const AZHAR_SUBJECTS = [
-  ["القرآن الكريم والتفسير", "تلاوة وحفظ وتفسير آيات المنهج"],
-  ["الحديث الشريف", "متون وأحاديث بأسانيد مبسّطة"],
-  ["التوحيد", "أصول الاعتقاد بأسلوب مبسّط"],
-  ["الفقه", "العبادات والمعاملات بأدلتها"],
-  ["السيرة النبوية", "مراحل الدعوة وأحداث السيرة"],
-  ["النحو", "قواعد الإعراب والتركيب"],
-  ["الصرف", "بنية الكلمة واشتقاقها"],
-  ["البلاغة", "البيان والبديع والمعاني"],
-  ["الأدب والنصوص", "نصوص شعرية ونثرية وتحليلها"],
-  ["العروض والقافية", "أوزان الشعر وبحوره"],
-  ["الإنشاء والتعبير", "كتابة موضوعات وتلخيص"],
-  ["التاريخ الإسلامي", "دول وعهود وأحداث"],
-  ["الجغرافيا", "الأقاليم والمناخ والسكان"],
-  ["اللغة الإنجليزية", "قواعد ومحادثة وقراءة"],
-  ["الرياضيات", "جبر وهندسة وإحصاء"],
-  ["العلوم", "أحياء وكيمياء وفيزياء"],
+const AZHAR_STAGES = [
+  ["az-p", "المرحلة الابتدائية الأزهرية"],
+  ["az-i", "المرحلة الإعدادية الأزهرية"],
+  ["az-s", "المرحلة الثانوية الأزهرية"],
 ];
+const AZHAR_GENERAL = {
+  "az-p1": "g1", "az-p2": "g2", "az-p3": "g3", "az-p4": "g4", "az-p5": "g5", "az-p6": "g6",
+  "az-i1": "g7", "az-i2": "g8", "az-i3": "g9",
+  "az-s1": "g10", "az-s2": "g11", "az-s3": "g12",
+};
 
 async function azharPage() {
+  const cat = await getCatalog();
+  const azGrades = (cat.grades || []).filter((g) => g.id.indexOf("az-") === 0);
+  const subjectsOf = (g) => (g.subjects || []).filter((x) => x.lessons > 0);
+  const totalLessons = azGrades.reduce((n, g) => n + subjectsOf(g).reduce((m, x) => m + x.lessons, 0), 0);
+
+  const stageBlock = AZHAR_STAGES.map(([sid, sname]) => {
+    const gs = azGrades.filter((g) => g.id.indexOf(sid) === 0);
+    if (!gs.length) return "";
+    return `
+      <div class="section-title"><h2>${esc(sname)}</h2><span class="small">${gs.length} صفوف</span></div>
+      ${gs.map((g) => {
+        const subs = subjectsOf(g);
+        const gen = AZHAR_GENERAL[g.id];
+        const genGrade = gen ? (cat.grades || []).find((x) => x.id === gen) : null;
+        return `<div class="card">
+          <div class="card-head">${ico("book")}<span class="pill">${esc(g.name)}</span>
+            ${subs.length ? `<span class="small">${subs.length} مادة</span>` : `<span class="pill">قريبًا</span>`}</div>
+          ${subs.length ? `<div class="grid" style="margin-top:10px">
+            ${subs.map((x) => `<a class="sec-tile" href="#/subject/${esc(g.id)}/${esc(x.id)}">
+              <span class="sec-icon">${ico("book")}</span>
+              <strong>${esc(x.name)}</strong>
+              <small>${x.lessons} درسًا · ${x.quizzes} تدريبًا</small>
+            </a>`).join("")}
+          </div>` : `<p class="small">دروس هذه المرحلة تُضاف تباعًا.</p>`}
+          ${genGrade ? `<p class="small" style="margin:10px 0 0">المواد الثقافية (الرياضيات والعلوم والدراسات واللغات) تُدرَّس في المعاهد الأزهرية بمنهج المرحلة العامة: <a href="#/grade/${esc(gen)}">${esc(genGrade.name)}</a></p>` : ""}
+        </div>`;
+      }).join("")}`;
+  }).join("");
+
   app.innerHTML = `
-    ${pgHero("باب الأزهر", "منهج الأزهر الشريف بمواده الدراسية كاملة، يُضاف درسًا درسًا وبتدريبات مصحَّحة.", "book")}
-    <div class="card">
-      <b>المواد الدراسية</b>
-      <p class="small">القسم جاهز، والدروس تُنشر تباعًا. كل مادة تُفتح بمجرد وصول دروسها المعتمدة.</p>
+    ${pgHero("باب الأزهر", "مواد المعاهد الأزهرية كما تُدرَّس في مصر: المواد الشرعية والعربية والثقافية، في المراحل الابتدائية والإعدادية والثانوية.", "book")}
+    <div class="stats home-stats">
+      <div class="stat home-stat">${ico("book")}<b>${totalLessons}</b><span>درسًا منشورًا</span></div>
+      <div class="stat home-stat">${ico("user")}<b>${azGrades.length}</b><span>صفًا أزهريًا</span></div>
+      <div class="stat home-stat">${ico("quiz")}<b>${azGrades.reduce((n, g) => n + subjectsOf(g).reduce((m, x) => m + x.quizzes, 0), 0)}</b><span>تدريبًا</span></div>
     </div>
-    <div class="grid">
-      ${AZHAR_SUBJECTS.map((x, i) => `
-        <article class="card">
-          <div class="card-head">${ico("book")}<span class="pill">قريبًا</span></div>
-          <h3>${esc(x[0])}</h3>
-          <div class="meta">${esc(x[1])}</div>
-        </article>`).join("")}
-    </div>`;
+    <div class="card"><p class="small" style="margin:0">المحتوى يُعرض بلا نسبة إلى مذهب أو إمام: الحكم يُذكر كما هو، والخلاف إن وُجد يُذكر أنه خلاف بين أهل العلم دون تسمية أتباع.</p></div>
+    ${stageBlock}`;
 }
 
 async function assistant() {

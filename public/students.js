@@ -1,5 +1,10 @@
 // ===== صفحات الطالب والمعلم: تسجيل بكود، تقدّمي، طالبي =====
 (function () {
+  // أي مشغل صوت بيتسجل عندنا: صوت واحد بس في نفس الوقت
+  function mkReg(a) {
+    try { if (window.mkRegisterAudio) window.mkRegisterAudio(a); } catch (e) {}
+    return a;
+  }
   function h(s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
@@ -589,7 +594,7 @@
   }
   function tfPlayNext() {
     if (tfIdx >= tfQueue.length) { tfStop(); return; }
-    tfAudio = new Audio("/audio/voice/" + tfQueue[tfIdx] + ".mp3");
+    tfAudio = mkReg(new Audio("/audio/voice/" + tfQueue[tfIdx] + ".mp3"));
     tfIdx++;
     tfAudio.addEventListener("ended", tfPlayNext);
     tfAudio.play().catch(function () { tfStop(); });
@@ -1269,7 +1274,7 @@
     // الفقاعة تظهر دائمًا في وقت الأذان، حتى لو المتصفح منع تشغيل الصوت تلقائيًا
     try { prBubble(key); } catch (e) {}
     try {
-      if (!prState.audio) prState.audio = new Audio("/audio/adhan.mp3");
+      if (!prState.audio) prState.audio = mkReg(new Audio("/audio/adhan.mp3"));
       prState.audio.muted = false;
       prState.audio.currentTime = 0;
       const pr = prState.audio.play();
@@ -1295,7 +1300,7 @@
   }
   function prUnlock() {
     try {
-      if (!prState.audio) prState.audio = new Audio("/audio/adhan.mp3");
+      if (!prState.audio) prState.audio = mkReg(new Audio("/audio/adhan.mp3"));
       prState.audio.muted = true;
       const p = prState.audio.play();
       if (p && p.then) p.then(() => { prState.audio.pause(); prState.audio.currentTime = 0; prState.audio.muted = false; }).catch(() => { prState.audio.muted = false; });
@@ -1436,7 +1441,7 @@
           let vi = 0;
           const playNext = () => {
             if (vi >= files.length) { stopVoice(); return; }
-            voiceAudio = new Audio(files[vi]);
+            voiceAudio = mkReg(new Audio(files[vi]));
             vi++;
             voiceAudio.addEventListener("ended", playNext);
             voiceAudio.play().catch(() => stopVoice());
@@ -1444,16 +1449,8 @@
           btn.classList.add("playing");
           playNext();
         } else {
-          const txt = (art.querySelector("p") || {}).innerText || "";
-          if (!txt || !window.speechSynthesis) return;
-          const u = new SpeechSynthesisUtterance(txt.slice(0, 1200));
-          u.lang = "ar-SA";
-          u.rate = 0.95;
-          const vs = window.speechSynthesis.getVoices().filter((v) => /ar/i.test(v.lang));
-          if (vs.length) u.voice = vs[0];
-          u.onend = () => stopVoice();
-          btn.classList.add("playing");
-          window.speechSynthesis.speak(u);
+          // مفيش ملف مسجّل = مفيش صوت هنا خالص
+          stopVoice();
         }
       });
       art.appendChild(btn);
@@ -1479,6 +1476,8 @@
     }
   }
   function injectReadAloud() {
+    // "اسمع الصفحة" بصوت الجهاز اتشال بالكامل
+    return;
     const hash = location.hash || "";
     if (!/^#\/(hadith|tafsir|tawhid)/.test(hash)) { if (raState.on) raStop(); return; }
     const app = document.getElementById("app");
@@ -1535,7 +1534,7 @@
     const time = bar.querySelector("#noorTime");
     btn.addEventListener("click", function () {
       if (!noorAudio) {
-        noorAudio = new Audio("/api/quran-ayah/24/35");
+        noorAudio = mkReg(new Audio("/api/quran-ayah/24/35"));
         window.__NOOR_BAR = noorAudio;
         noorAudio.preload = "none";
         const mmss = function (v) {
