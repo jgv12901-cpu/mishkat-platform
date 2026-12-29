@@ -1189,3 +1189,41 @@ body.has-mini-dock{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
 .audio-bubble .ab-close{ font-size:11px; color:#cbbf9e; background:transparent; border:1px solid rgba(201,162,39,.45); border-radius:9px; padding:6px 8px; white-space:nowrap }
 .audio-bubble .ab-bar{ position:absolute; inset-inline:12px; bottom:5px; height:3px; background:rgba(201,162,39,.22); border-radius:3px; overflow:hidden }
 .audio-bubble .ab-bar i{ display:block; height:100%; width:0; background:#E4C878; transition:width .3s linear }
+
+/* الشرح المرئي */
+.watch{ margin-top:10px }
+.watch-stage{ position:relative; aspect-ratio:9/13; max-height:64vh; border-radius:20px; overflow:hidden;
+  background:radial-gradient(120% 80% at 50% 0%, #2a2316 0%, #14110c 62%); border:1px solid rgba(201,162,39,.55);
+  box-shadow:0 14px 34px rgba(0,0,0,.5); display:flex; flex-direction:column; justify-content:center; padding:20px 18px 56px }
+.watch-brand{ position:absolute; top:12px; inset-inline-start:12px; display:flex; align-items:center; gap:8px; opacity:.85 }
+.watch-brand img{ width:26px; height:26px; border-radius:8px; border:1px solid rgba(201,162,39,.6) }
+.watch-brand span{ font-size:12px; color:#E4C878; font-weight:700 }
+.watch-scene{ color:#F0E2B8 }
+.watch-scene .ws-in{ animation:wsIn .5s ease both }
+@keyframes wsIn{ from{ opacity:0; transform:translateY(10px) } to{ opacity:1; transform:none } }
+.watch-scene .ws-k{ display:inline-block; font-size:11px; color:#14110c; background:#E4C878; border-radius:8px; padding:3px 8px; margin-bottom:10px }
+.watch-scene h2{ margin:0 0 10px; font-size:22px; line-height:1.35; color:#F5E7C0 }
+.watch-scene p{ margin:0; font-size:15px; line-height:1.85; color:#d8cba8 }
+.watch-scene ul{ list-style:none; margin:12px 0 0; padding:0; display:grid; gap:8px }
+.watch-scene li{ background:rgba(201,162,39,.10); border:1px solid rgba(201,162,39,.35); border-radius:12px; padding:9px 11px;
+  font-size:13px; color:#F0E2B8; animation:wsIn .45s ease both }
+.watch-scene li b{ display:block; font-size:13.5px }
+.watch-scene li span{ display:block; font-size:12px; color:#cbbf9e; margin-top:3px }
+.watch-caption{ position:absolute; inset-inline:12px; bottom:34px; font-size:12px; line-height:1.6; color:#cbbf9e;
+  background:rgba(15,13,9,.72); border-radius:10px; padding:7px 10px; max-height:56px; overflow:hidden }
+.watch-dots{ position:absolute; inset-inline:12px; bottom:14px; display:flex; gap:5px }
+.watch-dots i{ flex:1 1 auto; height:3px; border-radius:3px; background:rgba(201,162,39,.25) }
+.watch-dots i.on{ background:#E4C878 }
+.watch-big{ position:absolute; inset:0; margin:auto; width:min(78%,260px); height:52px; border-radius:14px; border:1px solid #C9A227;
+  background:linear-gradient(180deg,#E4C878,#C9A227); color:#14110c; font-family:inherit; font-weight:800; font-size:15px;
+  display:flex; align-items:center; justify-content:center; gap:8px }
+.watch-big svg{ width:20px; height:20px }
+.watch-big.gone{ display:none }
+.watch-bar{ display:flex; align-items:center; gap:8px; margin-top:10px }
+.watch-bar .wbtn{ width:40px; height:40px; border-radius:12px; border:1px solid rgba(201,162,39,.5); background:#1c1810; color:#F0E2B8; font-size:18px; display:grid; place-items:center; padding:0 }
+.watch-bar .wbtn.main{ background:#2a2316; border-color:#C9A227 }
+.watch-bar .wbtn svg{ width:18px; height:18px }
+.watch-bar .wtime{ font-size:12px; color:#cbbf9e; white-space:nowrap }
+.watch-bar .wprog{ flex:1 1 auto; height:4px; background:rgba(201,162,39,.22); border-radius:4px; overflow:hidden }
+.watch-bar .wprog i{ display:block; height:100%; width:0; background:#E4C878 }
+.lesson-audio{ display:flex; gap:10px; flex-wrap:wrap }
