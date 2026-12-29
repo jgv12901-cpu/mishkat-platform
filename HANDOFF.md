@@ -295,3 +295,6 @@ node build.mjs && node --check dist/worker.mjs && ./node_modules/.bin/wrangler d
 - ٢:٢٩ م: **نظام الصداقة** (friendships): جدول friendships (a<b فريد) + /api/st/friends (GET)، /friends/request، /friends/respond. «حسابي» بقى بيعرض أصدقاء الصداقة (مش محادثات) + قسم «طلبات صداقة» بقبول/رفض، ودليل الأعضاء فيه زرار «صداقة +» لكل عضو. متحقَّق بالـcurl (طلب → قبول → الطرفين صاروا أصدقاء → profile friends=1).
   • **تحذير متكرر**: أي دالة مساعدة معرّفة بعد stProfile (زي dmTables/frTables) مش بتظهر له في الباندل — «X is not defined». الحل: كرر الـDDL داخل stProfile في try/catch، أو عرّف الدالة قبل stProfile.
 - صوت: ١٢٧ ملف (زاد الفلق والناس ١أ/١ب).
+- ٢:٣١ م: **هوية الأيقونات**: كل الأيقونات بني/ذهبي بلمعة متحركة. في style.css: متغيرات --mk-gold/--mk-brown، `.ico` بلون ذهبي + mkIcoGlow، و`:after` لمعة (mkIcoShine) على .sec-chip-ico/.grade-medal/.qn-tool/.home-btn/.menu-btn/.sound-toggle/.hdr-av. يحترم prefers-reduced-motion. متحقَّق على ٣٩٠px.
+- **مطلوب**: هوية/غلاف لكل صفحة قديمة (دروس، تدريبات، قدرات، ألعاب، مكتبة) — صفحة صفحة.
+- صوت: ١٢٧ ملف.

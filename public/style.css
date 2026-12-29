@@ -1048,3 +1048,37 @@ body.has-mini-dock{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
 .quran-rec-go{font-size:13px;font-weight:700;color:var(--gold-deep);flex:none}
 .rec-count{font-size:12.5px;color:var(--muted);padding:0 2px 8px}
 .rec-empty{padding:18px 10px;text-align:center;color:var(--muted);font-size:14px}
+
+/* ===== هوية الأيقونات: بني وذهبي + لمعة متحركة داخل الإطار ===== */
+:root{
+  --mk-gold:#C9A227; --mk-gold-lt:#F2D372; --mk-brown:#5B4426;
+}
+.ico{color:var(--mk-gold)}
+@keyframes mkIcoGlow{
+  0%,100%{filter:drop-shadow(0 0 1px rgba(201,162,39,.35))}
+  50%{filter:drop-shadow(0 0 6px rgba(242,211,114,.85))}
+}
+@keyframes mkIcoShine{
+  0%{transform:translateX(-140%) rotate(8deg)}
+  55%{transform:translateX(140%) rotate(8deg)}
+  100%{transform:translateX(140%) rotate(8deg)}
+}
+.sec-chip-ico,.grade-medal,.qn-tool,.home-btn,.menu-btn,.sound-toggle,.hdr-av,.st-voice-btn,.quran-pill-ico,.btn .ico{
+  position:relative;overflow:hidden;
+}
+.sec-chip-ico,.grade-medal,.qn-tool,.home-btn,.menu-btn,.sound-toggle,.hdr-av{
+  background-image:linear-gradient(140deg,rgba(201,162,39,.20),rgba(91,68,38,.10));
+  border:1px solid rgba(201,162,39,.55);
+  color:var(--mk-gold);
+}
+.sec-chip-ico::after,.grade-medal::after,.qn-tool::after,.home-btn::after,.menu-btn::after,.sound-toggle::after,.hdr-av::after{
+  content:"";position:absolute;top:-40%;bottom:-40%;left:0;width:45%;pointer-events:none;
+  background:linear-gradient(100deg,transparent 0%,rgba(255,255,255,.55) 50%,transparent 100%);
+  animation:mkIcoShine 4.2s ease-in-out infinite;
+}
+.sec-chip-ico .ico,.qn-tool .ico,.home-btn .ico,.menu-btn .ico,.sound-toggle .ico,.grade-medal-ico .ico{position:relative;z-index:1;animation:mkIcoGlow 3.6s ease-in-out infinite}
+.sec-chip:hover .sec-chip-ico::after,.qn-tool:hover::after,.home-btn:hover::after,.menu-btn:hover::after{animation-duration:1.1s}
+@media (prefers-reduced-motion:reduce){
+  .sec-chip-ico::after,.grade-medal::after,.qn-tool::after,.home-btn::after,.menu-btn::after,.sound-toggle::after,.hdr-av::after{animation:none;opacity:0}
+  .ico{animation:none!important}
+}
