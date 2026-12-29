@@ -1082,3 +1082,15 @@ body.has-mini-dock{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
   .sec-chip-ico::after,.grade-medal::after,.qn-tool::after,.home-btn::after,.menu-btn::after,.sound-toggle::after,.hdr-av::after{animation:none;opacity:0}
   .ico{animation:none!important}
 }
+
+/* إطار المنصة: بني والداير من بره ذهبي (طلب أ/ حمادة) */
+html{background:#2b2114}
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:9998;
+  border:7px solid #2b2114;
+  border-radius:20px;
+  box-shadow:inset 0 0 0 2px rgba(201,162,39,.65), inset 0 0 22px rgba(201,162,39,.18);
+}
+@media (max-width:520px){
+  body::after{border-width:5px;border-radius:16px}
+}
