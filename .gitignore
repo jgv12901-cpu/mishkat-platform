@@ -10,3 +10,4 @@ bundle_v2.json
 public/audio/
 /base/pristine_original.js
 /worker_bundle.js
+.gh_token
