@@ -72,3 +72,6 @@
   .qn-surah{font-size:27px}
   .qn-card{padding:16px 13px 14px;border-radius:22px}
 }
+
+.qn-medal .face.logo{padding:0;overflow:hidden;background:#141210}
+.qn-medal .face.logo img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}

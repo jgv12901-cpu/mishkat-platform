@@ -193,6 +193,160 @@ function setActive() {
   renderNav(kidPath ? "#/grades" : h.startsWith("#/lesson") ? "#/grades" : h.startsWith("#/quiz") ? "#/quizzes" : base === "#/" ? "#/" : base);
 }
 
+
+// ===== مشغل القرآن الدائم: الصوت بيكمل وهو بيتنقل في المنصة =====
+const QP = (() => {
+  const el = new Audio();
+  el.preload = "metadata";
+  el.setAttribute("playsinline", "");
+  let current = null;
+  let title = "";
+  let actx = null;
+  let analyser = null;
+  let fdata = null;
+  const subs = new Set();
+  const emit = () => { subs.forEach((f) => { try { f(); } catch (e) {} }); };
+  ["play", "pause", "playing", "ended"].forEach((ev) => el.addEventListener(ev, emit));
+  const NAMES = {};
+  window.__QNAMES = NAMES;
+  let namesLoaded = false;
+  const loadNames = () => {
+    if (namesLoaded) return;
+    namesLoaded = true;
+    fetch("/quran/index.json").then((r) => r.json()).then((d) => {
+      (d.surahs || []).forEach((x) => { NAMES[x.n] = x.name; });
+    }).catch(() => {});
+  };
+  const setMeta = () => {
+    try {
+      loadNames();
+      if (!("mediaSession" in navigator)) return;
+      if (window.MediaMetadata) {
+        navigator.mediaSession.metadata = new window.MediaMetadata({
+          title: "سورة " + (title || ""),
+          artist: "محمد صديق المنشاوي",
+          album: "المصحف المرتل · حفص عن عاصم",
+          artwork: [
+            { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+            { src: "/icon-192.png", sizes: "192x192", type: "image/png" }
+          ]
+        });
+      }
+      const set = (k, f) => { try { navigator.mediaSession.setActionHandler(k, f); } catch (e) {} };
+      set("play", () => { const pr = el.play(); if (pr && pr.catch) pr.catch(() => {}); });
+      set("pause", () => el.pause());
+      set("nexttrack", () => api.go((current || 1) + 1));
+      set("previoustrack", () => api.go((current || 1) - 1));
+      set("seekbackward", () => { el.currentTime = Math.max(0, el.currentTime - 15); });
+      set("seekforward", () => { el.currentTime = Math.min(el.duration || 0, el.currentTime + 15); });
+      navigator.mediaSession.playbackState = el.paused ? "paused" : "playing";
+    } catch (e) {}
+  };
+  const syncState = () => {
+    try {
+      if ("mediaSession" in navigator) navigator.mediaSession.playbackState = el.paused ? "paused" : "playing";
+    } catch (e) {}
+  };
+  el.addEventListener("play", syncState);
+  el.addEventListener("pause", syncState);
+  const api = {
+    el,
+    get n() { return current; },
+    get title() { return title; },
+    open(n, name) {
+      if (current !== n) {
+        current = n;
+        title = name || "";
+        el.src = "/api/quran-audio/" + n + "?v=2";
+        el.load();
+        setMeta();
+      }
+      return el;
+    },
+    go(n) {
+      if (!(n >= 1 && n <= 114)) return;
+      const names = window.__QNAMES || {};
+      api.open(n, names[n] || "");
+      const pr = el.play();
+      if (pr && pr.catch) pr.catch(() => {});
+    },
+    close() {
+      try { el.pause(); } catch (e) {}
+      current = null;
+      title = "";
+      try { el.removeAttribute("src"); el.load(); } catch (e) {}
+      emit();
+    },
+    sub(f) { subs.add(f); return () => subs.delete(f); },
+    ensureGraph() {
+      if (actx) {
+        if (actx.state === "suspended") actx.resume().catch(() => {});
+        return analyser;
+      }
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        actx = new AC();
+        const src = actx.createMediaElementSource(el);
+        analyser = actx.createAnalyser();
+        analyser.fftSize = 128;
+        analyser.smoothingTimeConstant = 0.8;
+        src.connect(analyser);
+        analyser.connect(actx.destination);
+        fdata = new Uint8Array(analyser.frequencyBinCount);
+        if (actx.state === "suspended") actx.resume().catch(() => {});
+      } catch (e) {
+        analyser = null;
+        actx = null;
+        fdata = null;
+      }
+      return analyser;
+    },
+    analyser() { return analyser; },
+    fdata() { return fdata; },
+    setMeta: setMeta
+  };
+  return api;
+})();
+window.__QP = QP;
+
+function ensureMini() {
+  let m = document.getElementById("miniPlayer");
+  if (m) return m;
+  m = document.createElement("div");
+  m.id = "miniPlayer";
+  m.className = "mini-player";
+  m.hidden = true;
+  m.innerHTML = '<button class="mp-btn" id="mpToggle" type="button" aria-label="تشغيل">' + ico("play") + '</button>'
+    + '<div class="mp-meta"><b id="mpTitle"></b><span>القرآن الكريم · تلاوة</span></div>'
+    + '<a class="mp-open" id="mpOpen" href="#/quran">افتح</a>'
+    + '<button class="mp-close" id="mpClose" type="button" aria-label="إغلاق المشغل">✕</button>';
+  document.body.appendChild(m);
+  m.querySelector("#mpToggle").addEventListener("click", () => {
+    if (QP.el.paused) { const pr = QP.el.play(); if (pr && pr.catch) pr.catch(() => {}); }
+    else QP.el.pause();
+  });
+  m.querySelector("#mpClose").addEventListener("click", () => { QP.close(); updateMini(); });
+  return m;
+}
+
+function updateMini() {
+  const m = ensureMini();
+  const onSurah = /^#\/quran\/\d+/.test(location.hash || "");
+  const show = !!QP.n && !QP.el.paused && !onSurah;
+  m.hidden = !show;
+  document.body.classList.toggle("has-mini", show);
+  const fab = document.getElementById("quranFab");
+  if (fab && show) fab.hidden = true;
+  if (!show) return;
+  const t = m.querySelector("#mpTitle");
+  const b = m.querySelector("#mpToggle");
+  const a = m.querySelector("#mpOpen");
+  if (t) t.textContent = QP.title ? "سورة " + QP.title : "القرآن الكريم";
+  if (a) a.setAttribute("href", "#/quran/" + QP.n);
+  if (b) b.innerHTML = ico("pause");
+}
+
 async function route() {
   const h = (location.hash || "#/").replace(/^#/, "");
   const parts = h.split("/").filter(Boolean);
@@ -284,7 +438,6 @@ async function home() {
     <section class="hero">
       <div>
         <div class="hero-pills">
-          <span class="pill gold">منصة مشكاة التعليمية</span>
           <a class="pill gold quran-pill" href="#/quran"><svg class="quran-pill-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.4C10.2 5.1 7.8 4.5 5 4.5v12.4c2.8 0 5.2.6 7 1.9 1.8-1.3 4.2-1.9 7-1.9V4.5c-2.8 0-5.2.6-7 1.9Z"/><path d="M12 6.4v12.4"/><path d="M7.4 8.1h2.3M7.4 10.5h2.3M14.3 8.1h2.3M14.3 10.5h2.3"/></svg><span>القرآن الكريم</span></a>
         </div>
         <h1 class="hero-marquee" aria-label="تعلّم، تدرّب، وشاهد نتيجتك فورًا"><span class="hero-marquee-track" aria-hidden="true"><span>تعلّم، تدرّب، وشاهد نتيجتك فورًا</span><span>تعلّم، تدرّب، وشاهد نتيجتك فورًا</span></span></h1>
@@ -772,16 +925,12 @@ async function surahPage(n) {
       <a href="#/quran">كل السور</a>
     </div>
     <section class="qn-card">
-      <div class="qn-medal"><div class="face">المنشاوي</div></div>
+      <div class="qn-medal"><div class="face logo"><img src="/logo.jpg" alt="شعار منصة مشكاة" /></div></div>
       <h1 class="qn-surah">سورة ${esc(surahName(s.name))}</h1>
       <div class="qn-meta"><b>${esc(s.place)}</b> ◆ ${s.count} ${ayahWord(s.count)}</div>
       <div class="qn-reciter">${esc(reciter.name || "محمد صديق المنشاوي")} ترتيل</div>
       <div class="qn-sub">حفص عن عاصم ◆ مصر ◆ المصحف المرتل</div>
-      <svg class="qn-wave" viewBox="0 0 320 44" preserveAspectRatio="none" aria-hidden="true">
-        <defs><linearGradient id="qwg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#D9B85C" stop-opacity=".12"/><stop offset=".5" stop-color="#C9A227"/><stop offset="1" stop-color="#D9B85C" stop-opacity=".12"/></linearGradient></defs>
-        <path d="M0 30 C20 30 26 22 40 22 C56 22 58 34 74 34 C92 34 96 12 116 12 C136 12 140 30 158 30 C176 30 182 20 198 20 C216 20 220 34 238 34 C256 34 262 16 280 16 C296 16 300 28 320 28" fill="none" stroke="url(#qwg)" stroke-width="1.6" stroke-linecap="round"/>
-      </svg>
-      <audio id="qa" preload="metadata" playsinline src="${esc(proxied)}"></audio>
+      <canvas class="qn-wave" id="qwave" aria-hidden="true"></canvas>
       <div class="qn-play">
         <button id="qplay" type="button" aria-label="تشغيل">${ico("play")}</button>
         <span class="t" id="qcur">0:00</span>
@@ -807,7 +956,7 @@ async function surahPage(n) {
       ${n < 114 ? `<a class="btn ghost" href="#/quran/${n + 1}">التالية ←</a>` : `<span></span>`}
     </div>
   `;
-  const audio = document.getElementById("qa");
+  const audio = QP.open(n, surahName(s.name));
   const cur = document.getElementById("qcur");
   const dur = document.getElementById("qdur");
   const fill = document.getElementById("qfill");
@@ -874,6 +1023,7 @@ async function surahPage(n) {
   audio.addEventListener("play", () => {
     playBtn.innerHTML = ico("pause");
     playBtn.setAttribute("aria-label", "إيقاف مؤقت");
+    updateMini();
   });
   audio.addEventListener("playing", () => {
     clearWatch();
@@ -883,6 +1033,7 @@ async function surahPage(n) {
   audio.addEventListener("pause", () => {
     playBtn.innerHTML = ico("play");
     playBtn.setAttribute("aria-label", "تشغيل");
+    updateMini();
   });
   audio.addEventListener("error", () => {
     if (!usedFallback) {
@@ -947,6 +1098,105 @@ async function surahPage(n) {
     ev.currentTarget.textContent = "مؤقت ١٥ دقيقة";
     setMsg("هيوقف التشغيل بعد ١٥ دقيقة.");
   });
+  // ===== الموجة الصوتية: بتتحرك مع الصوت وتقف لما يتوقف =====
+  const waveEl = document.getElementById("qwave");
+  const wctx = waveEl ? waveEl.getContext("2d") : null;
+  const BARS = 56;
+  let analyser = null;
+  let actx = null;
+  let fdata = null;
+  let raf = null;
+  let tphase = 0;
+  const fitWave = () => {
+    const r = waveEl.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(2, Math.round(r.width * dpr));
+    const h = Math.max(2, Math.round(r.height * dpr));
+    if (waveEl.width !== w) waveEl.width = w;
+    if (waveEl.height !== h) waveEl.height = h;
+    wctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { w: r.width, h: r.height };
+  };
+  const idleLevels = () => {
+    const out = [];
+    for (let i = 0; i < BARS; i++) {
+      const t = i / (BARS - 1);
+      out.push(0.07 + 0.3 * Math.exp(-Math.pow((t - 0.5) / 0.17, 2)));
+    }
+    return out;
+  };
+  const paintWave = (levels) => {
+    if (!wctx) return;
+    const { w, h } = fitWave();
+    wctx.clearRect(0, 0, w, h);
+    const mid = h / 2;
+    const gap = 2;
+    const bw = Math.max(1.5, (w - gap * (BARS - 1)) / BARS);
+    const grad = wctx.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0, "rgba(217,184,92,.22)");
+    grad.addColorStop(0.5, "#C9A227");
+    grad.addColorStop(1, "rgba(217,184,92,.22)");
+    wctx.fillStyle = grad;
+    for (let i = 0; i < BARS; i++) {
+      const v = Math.max(0.04, levels[i] || 0);
+      const bh = Math.max(2, v * (h - 4));
+      const x = i * (bw + gap);
+      const y = mid - bh / 2;
+      const rr = Math.min(bw / 2, 2.5);
+      wctx.beginPath();
+      if (wctx.roundRect) wctx.roundRect(x, y, bw, bh, rr);
+      else wctx.rect(x, y, bw, bh);
+      wctx.fill();
+    }
+  };
+  const liveLevels = () => {
+    const out = new Array(BARS);
+    if (analyser && fdata) {
+      analyser.getByteFrequencyData(fdata);
+      const bins = fdata.length;
+      for (let i = 0; i < BARS; i++) {
+        const m = Math.abs(i - (BARS - 1) / 2);
+        const a = Math.floor((m / BARS) * bins * 1.15);
+        const b = Math.max(a + 1, Math.floor(((m + 1) / BARS) * bins * 1.15));
+        let sum = 0;
+        for (let k = a; k < b; k++) sum += fdata[k];
+        out[i] = Math.min(1, (sum / (b - a) / 255) * 2.1);
+      }
+    } else {
+      for (let i = 0; i < BARS; i++) {
+        const t = i / (BARS - 1);
+        out[i] = 0.1 + 0.55 * Math.abs(Math.sin(tphase + t * 7.5)) * Math.exp(-Math.pow((t - 0.5) / 0.5, 2));
+      }
+    }
+    return out;
+  };
+  const loopWave = () => {
+    if (raf) return;
+    const step = () => {
+      if (audio.paused) { raf = null; return; }
+      tphase += 0.11;
+      paintWave(liveLevels());
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+  };
+  const stopWave = () => {
+    if (raf) { cancelAnimationFrame(raf); raf = null; }
+    paintWave(idleLevels());
+  };
+  const ensureAudioGraph = () => {
+    QP.ensureGraph();
+    analyser = QP.analyser();
+    fdata = QP.fdata();
+  };
+  if (waveEl && wctx) {
+    paintWave(idleLevels());
+    window.addEventListener("resize", () => { if (audio.paused) paintWave(idleLevels()); });
+    audio.addEventListener("playing", () => { ensureAudioGraph(); loopWave(); });
+    audio.addEventListener("play", () => { ensureAudioGraph(); loopWave(); });
+    audio.addEventListener("pause", stopWave);
+    audio.addEventListener("ended", stopWave);
+  }
   const hideBtn = document.getElementById("qhide");
   if (hideBtn) {
     hideBtn.addEventListener("click", () => {
@@ -957,6 +1207,16 @@ async function surahPage(n) {
         if (on) a.addEventListener("click", () => a.classList.remove("hide"), { once: true });
       });
     });
+  }
+  if (audio.readyState >= 1 && isFinite(audio.duration)) {
+    dur.textContent = fmtTime(audio.duration);
+    if (audio.duration) fill.style.width = ((audio.currentTime / audio.duration) * 100).toFixed(2) + "%";
+  }
+  if (!audio.paused) {
+    playBtn.innerHTML = ico("pause");
+    playBtn.setAttribute("aria-label", "إيقاف مؤقت");
+    ensureAudioGraph();
+    loopWave();
   }
   if (audio.readyState === 0) setMsg(DEFAULT_MSG);
 }
@@ -2098,6 +2358,7 @@ window.addEventListener("hashchange", () => {
   setDrawer(false);
   renderNav();
   route();
+  updateMini();
 });
 
 // تحديث ذاتي: لو نسخة الملفات على السيرفر أحدث، الصفحة تعيد تحميل نفسها

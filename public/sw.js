@@ -1,6 +1,6 @@
 // عامل الخدمة — يخزّن للعمل دون اتصال، لكن الشبكة أولًا حتى لا تظهر نسخة قديمة بعد كل تحديث
-const CACHE = "mishkat-v6";
-const SHELL = ["/", "/index.html", "/manifest.json", "/logo.jpg", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
+const CACHE = "mishkat-v7";
+const SHELL = ["/manifest.json", "/logo.jpg", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -26,7 +26,10 @@ self.addEventListener("fetch", (e) => {
   if (req.mode === "navigate") {
     e.respondWith(
       fetch(req, { cache: "no-store" }).catch(() =>
-        caches.match("/index.html").then((r) => r || caches.match("/"))
+        new Response(
+          '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مشكاة</title><body style="font-family:Tahoma,Arial,sans-serif;background:#14110c;color:#F0E2B8;text-align:center;padding:40px 20px"><h2>مفيش اتصال بالإنترنت</h2><p style="color:#cbbf9e">افتح المنصة تاني لما الشبكة ترجع.</p><button onclick="location.reload()" style="margin-top:16px;padding:12px 22px;border-radius:12px;border:1px solid #C9A227;background:#221d12;color:#F0E2B8;font-family:inherit;font-size:16px">جرّب تاني</button></body></html>',
+          { headers: { "content-type": "text/html; charset=utf-8" } }
+        )
       )
     );
     return;
