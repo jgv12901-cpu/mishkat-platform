@@ -1170,7 +1170,7 @@ body.has-mini-dock{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
 
 /* فقاعة الصوت العائمة — تظهر عند الخروج من صفحة الصوت وهو يعمل */
 .audio-bubble{
-  position:fixed; inset-inline:10px; bottom:calc(74px + env(safe-area-inset-bottom)); z-index:9000;
+  position:fixed; inset-inline:10px; bottom:calc(74px + env(safe-area-inset-bottom)); z-index:9400;
   display:none; align-items:center; gap:10px; padding:10px 12px 12px;
   background:linear-gradient(180deg,#231d12,#14110c);
   border:1px solid #C9A227; border-radius:16px;
@@ -1353,3 +1353,6 @@ body.has-mini-dock{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
 .mk-orb-spin{transform-origin:50px 50px;animation:mkOrbSpin 9s linear infinite}
 @keyframes mkOrbSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.mk-orb-spin{animation:none}}
+
+/* الكرة العائمة تختفي وقت ظهور فقاعة الصوت عشان ما تغطيهاش */
+body:has(.audio-bubble.on) .mk-orb{opacity:0;pointer-events:none;transition:opacity .2s ease}
