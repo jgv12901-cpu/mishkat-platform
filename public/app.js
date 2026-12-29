@@ -2040,12 +2040,11 @@ async function quizzesPage() {
     </div>
     <div class="grid">
       ${data.quizzes.map((q) => `
-        <article class="card">
-          <div class="card-head">${ico("quiz")}<span class="pill">${esc(q.kicker)}</span></div>
-          <h3>${esc(q.title)}</h3>
-          <div class="meta">${q.count} أسئلة · ${esc(q.intro)}</div>
-          <a class="more" href="#/quiz/${q.id}">ابدأ التدريب ←</a>
-        </article>`).join("")}
+        <a class="sec-tile note-tile" href="#/quiz/${q.id}">
+          <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
+          <strong>${esc(q.title)}</strong>
+          <small>${q.count} أسئلة</small>
+        </a>`).join("")}
     </div>`;
 }
 
@@ -2085,12 +2084,11 @@ async function quduratPage() {
     <div class="section-title"><h2>سلاسل التدريب</h2><span class="small">${allSeries.length} سلاسل · ١٠ أسئلة في المجموعة</span></div>
     <div class="grid">
       ${allSeries.map((x) => `
-        <article class="card">
-          <div class="card-head">${ico("quiz")}<span class="pill">قدرات · ${esc(SEC_NAME[x.sec] || "")}</span></div>
-          <h3>${esc(SEC_NAME[x.sec] || x.sec)}</h3>
-          <div class="meta">${x.qs} سؤالًا · ${x.sets} مجموعات · ١٠ أسئلة في المجموعة</div>
-          <a class="more" href="#/quiz/${x.first}">ابدأ المجموعة الأولى ←</a>
-        </article>`).join("")}
+        <a class="sec-tile note-tile" href="#/quiz/${x.first}">
+          <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
+          <strong>${esc(SEC_NAME[x.sec] || x.sec)}</strong>
+          <small>${x.qs} سؤالًا · ${x.sets} مجموعات</small>
+        </a>`).join("")}
     </div>
     <div class="section-title"><h2>بنوك اللفظي</h2><span class="small">${verbalPlain.length} بنكًا</span></div>
     <div class="grid">

@@ -1128,10 +1128,10 @@
     app.innerHTML = `
       ${pgHero("قصص من القرآن", "قصص الأنبياء والصالحين كما جاءت في القرآن الكريم، مصاغة بأسلوب ميسر مع بيان الدرس المستفاد.", "quran")}
       <div class="qs-grid">${list.map((st) => `
-        <a class="qs-card${(((window.QISAS_AUDIO || {})[st.id] || []).length) ? " has-audio" : ""}" href="#/qisas/${h(st.id)}">
-          <b>${h(st.t)}</b>
-          <span>${h(st.refs)}</span>
-          ${(((window.QISAS_AUDIO || {})[st.id] || []).length) ? `<em class="qs-badge">صوت</em>` : ""}
+        <a class="sec-tile note-tile qs-tile${(((window.QISAS_AUDIO || {})[st.id] || []).length) ? " has-audio" : ""}" href="#/qisas/${h(st.id)}">
+          <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
+          <strong>${h(st.t)}</strong>
+          <small>${(((window.QISAS_AUDIO || {})[st.id] || []).length) ? "صوت · قصة" : "قصة"}</small>
         </a>`).join("")}</div>
       <p class="small">هذه القصص صياغة تعليمية مستندة إلى آيات القرآن الكريم، ولا تُغني عن الرجوع إلى كتب التفسير المعتمدة.</p>`;
   }

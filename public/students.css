@@ -444,3 +444,8 @@
 .note-tile .note-tile-ico{width:48px;height:48px;border-radius:15px;background:radial-gradient(circle at 50% 40%,rgba(201,162,39,.28),rgba(201,162,39,.06));border:1px solid rgba(201,162,39,.65);box-shadow:0 0 14px rgba(201,162,39,.35),inset 0 0 10px rgba(201,162,39,.18);overflow:hidden}
 .note-tile strong{color:#f3e3b6;font-size:12.5px}
 .note-tile small{color:#cbb98a;font-size:10px}
+
+.qs-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(min-width:720px){.qs-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}}
+.qs-tile{aspect-ratio:1/1;position:relative}
+.qs-tile.has-audio::after{content:"";position:absolute;top:8px;inset-inline-start:8px;width:7px;height:7px;border-radius:50%;background:#c9a227;box-shadow:0 0 8px rgba(201,162,39,.9)}
