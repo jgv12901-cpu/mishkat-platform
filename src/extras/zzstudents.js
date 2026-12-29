@@ -80,6 +80,37 @@ async function stProfile(env, me) {
   };
 }
 
+var __tokReady = false;
+async function stTokenCol(env) {
+  if (__tokReady) return;
+  try { await env.DB.prepare("ALTER TABLE users ADD COLUMN report_token TEXT").run(); } catch (e) {}
+  __tokReady = true;
+}
+async function stReportToken(env, user) {
+  await stTokenCol(env);
+  const row = await env.DB.prepare("SELECT report_token FROM users WHERE id = ?").bind(user.id).first();
+  if (row && row.report_token) return row.report_token;
+  const token = randomHex(16);
+  await env.DB.prepare("UPDATE users SET report_token = ? WHERE id = ?").bind(token, user.id).run();
+  return token;
+}
+var __AR_DIGITS = ["٠","١","٢","٣","٤","٥","٦","٧","٨","٩"];
+function stArNum(n) {
+  return String(n).split("").map(function (d) { return __AR_DIGITS[Number(d)] || d; }).join("");
+}
+// اسم الدخول = الاسم الظاهر، ولو مكرر نضيف رقمًا عربيًا في آخره (محمد أحمد ٢)
+async function stUniqueName(env, name) {
+  let candidate = name;
+  let k = 1;
+  while (k < 200) {
+    const row = await env.DB.prepare("SELECT id FROM users WHERE name = ?").bind(candidate).first();
+    if (!row) return candidate;
+    k++;
+    candidate = name + " " + stArNum(k);
+  }
+  return name + " " + randomHex(2);
+}
+
 async function stMe(env, user) {
   const code = user.role === "student" ? await stEnsureCode(env, user) : (user.code || null);
   const attempts = await env.DB.prepare(
@@ -178,6 +209,14 @@ async function stApi(req, env, url) {
     return json({ ok: true, avatar: av });
   }
 
+  // رابط تقرير ولي الأمر (رمز سري طويل بدل الكود)
+  if (path === "/report-link" && method === "GET") {
+    const me = await currentUser(req, env);
+    if (!me) return json({ error: "يجب تسجيل الدخول أولًا" }, 401);
+    const token = await stReportToken(env, me);
+    return json({ token, path: "/#/report/" + token });
+  }
+
   // مسارات التواصل بين الأعضاء (شات بطلب وقبول) — تحتاج تسجيل دخول
   if (path.indexOf("/dm") === 0) {
     const me = await currentUser(req, env);
@@ -195,6 +234,7 @@ async function stApi(req, env, url) {
     if (name.length < 3) return json({ error: "اكتب الاسم كاملًا (٣ حروف على الأقل)" }, 400);
     if (password.length < 4) return json({ error: "كلمة السر ٤ حروف أو أرقام على الأقل" }, 400);
     if (!GRADE_NAME[grade]) return json({ error: "اختر الصف" }, 400);
+    const displayName = await stUniqueName(env, name);
     const code = await stNewCode(env);
     if (!code) return json({ error: "تعذّر توليد كود، جرّب تاني" }, 500);
     const salt = randomHex(16);
@@ -202,9 +242,9 @@ async function stApi(req, env, url) {
     const id = "u_" + randomHex(8);
     await env.DB.prepare(
       "INSERT INTO users (id, name, email, grade, role, salt, hash, created_at, code) VALUES (?,?,?,?,?,?,?,?,?)"
-    ).bind(id, name, stEmail(code), grade, "student", salt, hash, new Date().toISOString(), code).run();
+    ).bind(id, displayName, stEmail(code), grade, "student", salt, hash, new Date().toISOString(), code).run();
     const cookie = await stSession(env, id);
-    return json({ user: { id, name, grade, role: "student", code }, code }, 200, { "set-cookie": cookie });
+    return json({ user: { id, name: displayName, grade, role: "student", code }, code, loginName: displayName }, 200, { "set-cookie": cookie });
   }
 
   // دخول بكود الطالب أو البريد
@@ -212,9 +252,10 @@ async function stApi(req, env, url) {
     const body = await req.json().catch(() => ({}));
     const who = String(body.who || "").trim();
     const password = String(body.password || "");
-    if (!who || !password) return json({ error: "اكتب الكود وكلمة السر" }, 401);
+    if (!who || !password) return json({ error: "اكتب الاسم وكلمة السر" }, 401);
     let row = null;
     if (/^\d{6}$/.test(who)) row = await env.DB.prepare("SELECT * FROM users WHERE code = ?").bind(who).first();
+    if (!row) row = await env.DB.prepare("SELECT * FROM users WHERE name = ?").bind(who).first();
     if (!row) row = await env.DB.prepare("SELECT * FROM users WHERE email = ?").bind(who.toLowerCase()).first();
     if (!row) return json({ error: "الكود أو كلمة السر غير صحيحة" }, 401);
     const hash = await hashPassword(password, row.salt);
@@ -281,10 +322,11 @@ async function stApi(req, env, url) {
   }
 
   // تقرير أسبوعي لولي الأمر — بيتفتح بكود الطالب (من غير كلمة سر)
-  const mr = path.match(/^\/report\/(\d{6})$/);
+  const mr = path.match(/^\/report\/([A-Za-z0-9_-]{12,64})$/);
   if (mr && method === "GET") {
-    const st = await env.DB.prepare("SELECT id, name, grade FROM users WHERE code = ? AND role = 'student'").bind(mr[1]).first();
-    if (!st) return json({ error: "مفيش طالب بالكود ده" }, 404);
+    await stTokenCol(env);
+    const st = await env.DB.prepare("SELECT id, name, grade FROM users WHERE report_token = ? AND role = 'student'").bind(mr[1]).first();
+    if (!st) return json({ error: "رابط التقرير غير صحيح" }, 404);
     const since = new Date(Date.now() - 7 * 86400000).toISOString();
     const attempts = await env.DB.prepare(
       "SELECT quiz_id, score, total, created_at FROM attempts WHERE user_id = ? AND created_at >= ? ORDER BY created_at DESC LIMIT 100"
@@ -367,13 +409,14 @@ async function stApi(req, env, url) {
     const user = await currentUser(req, env);
     if (!user) return json({ error: "سجّل الدخول أولًا" }, 401);
     const body = await req.json().catch(() => ({}));
-    const code = String(body.code || "").trim();
+    const who = String(body.name || body.code || "").trim();
     const quizId = String(body.quizId || "").trim();
-    if (!/^\d{6}$/.test(code)) return json({ error: "اكتب كود صاحبك (٦ أرقام)" }, 400);
+    if (!who) return json({ error: "اكتب اسم صاحبك" }, 400);
     if (!QUIZ_BY_ID[quizId]) return json({ error: "التدريب غير موجود" }, 404);
-    const other = await env.DB.prepare("SELECT id, name FROM users WHERE code = ? AND role = 'student'").bind(code).first();
-    if (!other) return json({ error: "مفيش طالب بالكود ده" }, 404);
-    if (other.id === user.id) return json({ error: "مش هتحدى نفسك 🙂" }, 400);
+    let other = await env.DB.prepare("SELECT id, name FROM users WHERE name = ? AND role = 'student'").bind(who).first();
+    if (!other && /^\d{6}$/.test(who)) other = await env.DB.prepare("SELECT id, name FROM users WHERE code = ? AND role = 'student'").bind(who).first();
+    if (!other) return json({ error: "لا يوجد طالب بهذا الاسم" }, 404);
+    if (other.id === user.id) return json({ error: "لا يمكن أن تتحدى نفسك" }, 400);
     const mine = await env.DB.prepare("SELECT score, total FROM attempts WHERE user_id = ? AND quiz_id = ? ORDER BY score DESC LIMIT 1").bind(user.id, quizId).first();
     if (!mine) return json({ error: "لازم تعمل التدريب ده الأول، وبعدها تتحدى بنتيجتك" }, 400);
     const id = "ch_" + randomHex(8);

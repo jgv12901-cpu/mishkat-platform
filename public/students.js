@@ -26,7 +26,7 @@
         <a class="on" href="#/register" role="tab" aria-selected="true">حساب جديد</a>
       </div>
       <h1>حساب طالب جديد</h1>
-      <p class="small">اسمك وصفّك وكلمة سر — وهنطلعلك «كود الطالب» اللي تدخل بيه في أي وقت من أي جهاز. مفيش بريد ولا تفعيل.</p>
+      <p class="small">اسمك وصفّك وكلمة سر. تدخل بعدها باسمك وكلمة السر من أي جهاز — دون بريد ولا تفعيل.</p>
       <form class="box st-form" id="stsignup">
         <label>الاسم</label>
         <input name="name" required minlength="3" placeholder="مثال: أحمد محمد" />
@@ -64,10 +64,10 @@
     const app = document.getElementById("app");
     app.innerHTML = `
       <div class="card st-code-card">
-        <h1>أهلًا ${h(name)} 👋</h1>
-        <p class="small">ده كود الطالب بتاعك. احفظه أو صوّره — بتدخل بيه من أي جهاز.</p>
-        <div class="st-code" id="stcode">${h(code)}</div>
-        <p class="small">كلمة السر اللي اخترتها + الكود ده = الدخول.</p>
+        <h1>أهلًا ${h(name)}</h1>
+        <p class="small">تم إنشاء حسابك. اسم الدخول الخاص بك هو: <b>${h(name)}</b> — تذكّره مع كلمة السر.</p>
+        <div class="st-code" id="stcode">${h(name)}</div>
+        <p class="small">تسجيل الدخول: الاسم السابق مع كلمة السر التي اخترتها.</p>
         <div class="st-actions">
           <a class="btn lime" href="#/progress">ابدأ وتابع تقدّمك</a>
           <a class="btn ghost" href="#/">الرئيسية</a>
@@ -85,8 +85,8 @@
       </div>
       <h1>تسجيل الدخول</h1>
       <form class="box st-form" id="stlogin">
-        <label>كود الطالب أو البريد الإلكتروني</label>
-        <input name="who" required inputmode="numeric" autocomplete="username" placeholder="مثال: 482913" />
+        <label>الاسم</label>
+        <input name="who" required autocomplete="username" placeholder="اسمك كما سجّلت" />
         <label>كلمة السر</label>
         <input name="password" type="password" required autocomplete="current-password" />
         <div id="lerr"></div>
@@ -401,10 +401,10 @@
       ${ME && ME.role !== "teacher" ? `
       <div class="card">
         <h2>تحدَّ صاحبك</h2>
-        <p class="small">اختار تدريب عملته، واكتب كود صاحبك، وهيوصلُه التحدي بنتيجتك.</p>
+        <p class="small">اختر تدريبًا أنجزته، واكتب اسم صديقك، وسيصله التحدي بنتيجتك.</p>
         <form class="st-form" id="chform">
-          <label>كود صاحبك</label>
-          <input name="code" inputmode="numeric" maxlength="6" placeholder="مثال: 482913" required />
+          <label>اسم صاحبك</label>
+          <input name="code" placeholder="اسم صديقك كما يظهر في المنصة" required />
           <label>التدريب</label>
           <select name="quizId" required>
             <option value="">اختر تدريبًا</option>
@@ -682,7 +682,7 @@
 
       <h2 style="margin-top:18px">ابدأ محادثة جديدة</h2>
       <div class="st-set" style="padding:12px">
-        <input class="dm-search" id="dmQ" type="search" placeholder="اكتب اسم العضو أو رقم الطالب" />
+        <input class="dm-search" id="dmQ" type="search" placeholder="اكتب اسم العضو" />
         <div id="dmResults" class="dm-results"></div>
       </div>`;
 
@@ -701,7 +701,7 @@
           const box = document.getElementById("dmResults");
           box.innerHTML = (d.results || []).length
             ? d.results.map((u) => `<div class="dm-res"><div class="dm-av">${dmAvatar(u.name)}</div>
-                <div class="dm-row-t"><b>${h(u.name)}</b><span>${u.role === "teacher" ? "معلم" : "طالب"}${u.code ? " · كود " + h(u.code) : ""}</span></div>
+                <div class="dm-row-t"><b>${h(u.name)}</b><span>${u.role === "teacher" ? "معلم" : "طالب"}</span></div>
                 <button class="st-set-btn" data-ask="${h(u.id)}" type="button">طلب محادثة</button></div>`).join("")
             : `<p class="small">لا توجد نتائج.</p>`;
           box.querySelectorAll("[data-ask]").forEach((b) => b.addEventListener("click", () => dmRequest(b.getAttribute("data-ask"), b)));
@@ -846,7 +846,7 @@
         <div class="pf-head">
         <button class="pf-av-btn" id="pfAv" type="button" aria-label="تغيير الصورة">${avatarHTML(u.avatar, 96, u.name)}<span class="pf-av-edit">تغيير</span></button>
         <h1 class="pf-name">${h(u.name)}</h1>
-        <p class="small">${u.role === "teacher" ? "معلم المنصة" : "طالب"}${u.code ? " · رقمك " + h(u.code) : ""}</p>
+        <p class="small">${u.role === "teacher" ? "معلم المنصة" : "طالب"}${u.gradeName ? " · " + h(u.gradeName) : ""}</p>
         <div class="pf-points">${d.points || 0} نقطة</div>
         </div>
       </section>
@@ -871,7 +871,9 @@
         <a class="btn ghost" href="#/progress">تقدّمي</a>
         <a class="btn ghost" href="#/hifz">تحفيظي</a>
         <a class="btn ghost" href="#/settings">الإعدادات</a>
+        <button class="btn ghost" id="pfReport" type="button">رابط تقرير ولي الأمر</button>
       </div>
+      <div id="pfReportBox"></div>
 
       <div id="pfPicker" class="pf-picker" hidden>
         <h2>اختر صورتك</h2>
@@ -879,6 +881,27 @@
         <div class="pf-grid">${AVATARS.map((a) => `<button class="pf-pick" type="button" data-av="${a.id}" title="${h(a.t)}">${avatarHTML(a.id, 64, u.name)}</button>`).join("")}</div>
       </div>`;
 
+    const rp = document.getElementById("pfReport");
+    if (rp) rp.addEventListener("click", async function () {
+      const box = document.getElementById("pfReportBox");
+      box.innerHTML = `<p class="small">جارٍ إنشاء الرابط…</p>`;
+      try {
+        const r = await fetch("/api/st/report-link", { credentials: "include" });
+        const res = await r.json();
+        if (!r.ok) throw new Error(res.error || "تعذر إنشاء الرابط");
+        const full = location.origin + "/" + res.path;
+        box.innerHTML = `<div class="st-set" style="padding:12px"><p class="small">رابط خاص لولي الأمر — من يملكه يرى التقرير الأسبوعي فقط.</p>
+          <input class="dm-search" id="pfReportUrl" readonly value="${h(full)}" />
+          <p><button class="btn" id="pfCopy" type="button">نسخ الرابط</button></p></div>`;
+        const cp = document.getElementById("pfCopy");
+        if (cp) cp.addEventListener("click", function () {
+          const inp = document.getElementById("pfReportUrl");
+          inp.select();
+          try { document.execCommand("copy"); cp.textContent = "تم النسخ"; } catch (e) {}
+          if (navigator.clipboard) navigator.clipboard.writeText(inp.value).catch(function () {});
+        });
+      } catch (e) { box.innerHTML = `<div class="err">${h(e.message)}</div>`; }
+    });
     const btn = document.getElementById("pfAv");
     const picker = document.getElementById("pfPicker");
     if (btn) btn.addEventListener("click", () => { picker.hidden = !picker.hidden; if (!picker.hidden) picker.scrollIntoView({ behavior: "smooth", block: "start" }); });
