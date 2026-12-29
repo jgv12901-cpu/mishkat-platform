@@ -1,5 +1,5 @@
 // عامل الخدمة — يخزّن للعمل دون اتصال، لكن الشبكة أولًا حتى لا تظهر نسخة قديمة بعد كل تحديث
-const CACHE = "mishkat-v62";
+const CACHE = "mishkat-v64";
 const SHELL = ["/manifest.json", "/logo.jpg", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {

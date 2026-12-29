@@ -473,6 +473,7 @@
   // ---------- الإعدادات: كل حاجة في مكان واحد ----------
   function stMuted() { return localStorage.getItem("mk_muted") === "1"; }
   function stAdhanOff() { return localStorage.getItem("mk_adhan_off") === "1"; }
+  function stAutoNextOn() { return localStorage.getItem("mk_auto_next") !== "0"; }
   function settingsPage() {
     const app = document.getElementById("app");
     const muted = stMuted();
@@ -494,6 +495,10 @@
         <div class="st-set-row">
           <div class="st-set-txt"><b>الأذان</b><span>يُؤذَّن في وقته وفق توقيت جهازك، دون أي شريط على الشاشة</span></div>
           <button class="st-set-btn ${adhanOff ? "" : "on"}" id="setAdhan" type="button">${adhanOff ? "متوقف" : "مفعّل"}</button>
+        </div>
+        <div class="st-set-row">
+          <div class="st-set-txt"><b>التشغيل التلقائي للمسارات</b><span>عند انتهاء السورة يبدأ التي بعدها تلقائيًا، وعند انتهاء جزء من القصة يبدأ الجزء التالي، ويستمر بلا توقف</span></div>
+          <button class="st-set-btn ${stAutoNextOn() ? "on" : ""}" id="setAutoNext" type="button">${stAutoNextOn() ? "مفعّل" : "متوقف"}</button>
         </div>
         <div class="st-set-row">
           <div class="st-set-txt"><b>تثبيت المنصة على الجهاز</b><span>تُفتح من الشاشة الرئيسية كتطبيق</span></div>
@@ -549,6 +554,14 @@
       ab.textContent = off ? "مفعّل" : "متوقف";
       ab.classList.toggle("on", off);
       if (off) prUnlock();
+    });
+    const an = document.getElementById("setAutoNext");
+    if (an) an.addEventListener("click", function () {
+      const on = stAutoNextOn();
+      if (on) localStorage.setItem("mk_auto_next", "0"); else localStorage.removeItem("mk_auto_next");
+      an.textContent = on ? "متوقف" : "مفعّل";
+      an.classList.toggle("on", !on);
+      if (typeof Sound !== "undefined") Sound.tap();
     });
     const ib = document.getElementById("setInstall");
     if (ib) ib.addEventListener("click", function () {
@@ -1080,6 +1093,13 @@
           paint();
         });
         QPX.sub(paint);
+        if (window.__QSA_AUTOSTART === st.id) {
+          window.__QSA_AUTOSTART = null;
+          QPX.openTrack("qisas:" + st.id, qsParts[0], "قصة " + st.t, "منصة مشكاة", "#/qisas/" + st.id);
+          const pr0 = QPX.el.play();
+          if (pr0 && pr0.catch) pr0.catch(() => {});
+          paint();
+        }
         if (!window.__QSABOUND) {
           window.__QSABOUND = true;
           QPX.el.addEventListener("ended", () => {
@@ -1091,6 +1111,14 @@
               QPX.el.load();
               const pr = QPX.el.play();
               if (pr && pr.catch) pr.catch(() => {});
+            } else if (typeof window.__AUTO_NEXT === "function" && window.__AUTO_NEXT()) {
+              const list = qisasList();
+              const at = list.findIndex((x) => x.id === q.id);
+              const nx = at >= 0 ? list[at + 1] : null;
+              if (nx && ((window.QISAS_AUDIO || {})[nx.id] || []).length) {
+                window.__QSA_AUTOSTART = nx.id;
+                location.hash = "#/qisas/" + nx.id;
+              }
             }
           });
         }

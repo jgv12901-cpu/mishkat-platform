@@ -421,7 +421,20 @@ const QP = (() => {
   };
   return api;
 })();
+// التشغيل التلقائي للمسارات: يكمل العنصر اللي بعده لوحده
+function autoNextOn() {
+  try { return localStorage.getItem("mk_auto_next") !== "0"; } catch (e) { return true; }
+}
+window.__AUTO_NEXT = autoNextOn;
 window.__QP = QP;
+// لو خلصت السورة، نكمل اللي بعدها تلقائيًا (لو التشغيل التلقائي مفعّل)
+QP.el.addEventListener("ended", function () {
+  if (!autoNextOn()) return;
+  var k = QP.key || "";
+  if (k.indexOf("quran:") !== 0) return;
+  var n = Number(k.slice(6).split("|")[0]);
+  if (n >= 1 && n < 114) QP.go(n + 1);
+});
 
 function ensureMini() {
   let m = document.getElementById("miniPlayer");
