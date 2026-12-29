@@ -359,14 +359,45 @@
     try { qs = (await api("/quizzes")).quizzes || []; } catch (e) { qs = []; }
     const top = d.top || [];
     const medal = (r) => (r === 1 ? "\u{1F947}" : r === 2 ? "\u{1F948}" : r === 3 ? "\u{1F949}" : r);
+    const podium = top.slice(0, 3);
+    const rest = top.slice(3, 10);
+    const maxPts = top.length ? Math.max.apply(null, top.map((x) => x.points)) : 1;
+    const myPts = (top.find((x) => ME && x.id === ME.id) || {}).points || 0;
+    const myPct = maxPts ? Math.round((myPts / maxPts) * 100) : 0;
+    const order = [1, 0, 2]; // الثاني - الأول - الثالث
     app.innerHTML = `
       <h1>لوحة المتصدرين</h1>
-      <p class="small">النقاط: ١٠ لكل إجابة صحيحة + ٥ لكل درس تخلّصه. بتتحدّث لوحدها.</p>
-      ${d.myRank ? `<p class="small">ترتيبك: <b>${d.myRank}</b></p>` : ""}
-      ${top.length ? `<div class="st-table">
-        <div class="st-tr st-th"><span>#</span><span>الطالب</span><span>الصف</span><span>دروس</span><span>نقاط</span></div>
-        ${top.map((s) => `<div class="st-tr"><span class="st-rank">${medal(s.rank)}</span><span class="st-name">${h(s.name)}</span><span>${h(s.gradeName)}</span><span>${s.lessons}</span><span class="st-score">${s.points}</span></div>`).join("")}
-      </div>` : `<div class="card"><p class="small">لسه مفيش نقاط. أول ما الطالب يعملوا تدريبات ويخلّصوا دروس، هتلاقي الترتيب هنا.</p></div>`}
+      <p class="small">النقاط: ١٠ لكل إجابة صحيحة و٥ لكل درس يُنجز. تُحدَّث تلقائيًا.</p>
+      ${top.length ? `
+      <section class="lb-hero">
+        <div class="lb-glow"></div>
+        <div class="lb-podium">
+          ${order.filter((i) => podium[i]).map((i) => {
+            const s = podium[i];
+            const place = s.rank;
+            return `<div class="lb-pod lb-pod-${place}">
+              <div class="lb-pod-av">${avatarHTML(s.avatar, place === 1 ? 74 : 60, s.name)}${place === 1 ? '<span class="lb-crown">◆</span>' : ""}</div>
+              <b class="lb-pod-n">${h(s.name)}</b>
+              <span class="lb-pod-p">${s.points} نقطة</span>
+              <div class="lb-pod-base"><span>${place}</span></div>
+            </div>`;
+          }).join("")}
+        </div>
+        ${ME && ME.role !== "teacher" ? `<div class="lb-me">
+          <div class="lb-me-ring" style="--p:${myPct}"><b>${d.myRank ? d.myRank : "—"}</b><span>ترتيبي</span></div>
+          <div class="lb-me-t"><b>${myPts} نقطة</b><span>${d.myRank ? "أنت في المركز " + d.myRank + " من " + top.length : "لم تُسجَّل نقاطك بعد — ابدأ تدريبًا"}</span></div>
+        </div>` : ""}
+      </section>
+
+      ${rest.length ? `<section class="lb-chart">
+        <div class="lb-chart-h"><b>أفضل عشرة</b><span>بالنقاط</span></div>
+        ${rest.map((s) => `<div class="lb-bar-row">
+          <span class="lb-bar-rank">${s.rank}</span>
+          <div class="lb-bar-t"><b>${h(s.name)}</b><div class="lb-bar"><i style="width:${Math.max(6, Math.round((s.points / maxPts) * 100))}%"></i></div></div>
+          <span class="lb-bar-p">${s.points}</span>
+        </div>`).join("")}
+      </section>` : ""}
+      ` : `<div class="card"><p class="small">لم تُسجَّل نقاط بعد. تظهر لوحة المتصدرين بعد أول تدريب وأول درس يُنجز.</p></div>`}
       ${ME && ME.role !== "teacher" ? `
       <div class="card">
         <h2>تحدَّ صاحبك</h2>

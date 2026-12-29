@@ -332,13 +332,13 @@ async function stApi(req, env, url) {
   // لوحة المتصدرين: النقاط = ١٠ لكل إجابة صحيحة + ٥ لكل درس مكتمل
   if (path === "/leaderboard" && method === "GET") {
     const rows = await env.DB.prepare(
-      "SELECT u.id, u.name, u.grade, " +
+      "SELECT u.id, u.name, u.grade, u.avatar, " +
       "(SELECT COALESCE(SUM(a.score),0) FROM attempts a WHERE a.user_id = u.id) AS score_sum, " +
       "(SELECT COUNT(*) FROM lesson_progress p WHERE p.user_id = u.id) AS lessons " +
       "FROM users u WHERE u.role = 'student'"
     ).all();
     const list = (rows.results || []).map((r) => ({
-      id: r.id, name: r.name, gradeName: GRADE_NAME[r.grade] || "",
+      id: r.id, name: r.name, avatar: r.avatar || null, gradeName: GRADE_NAME[r.grade] || "",
       lessons: r.lessons, points: stPoints(r.score_sum, r.lessons)
     })).filter((x) => x.points > 0).sort((a, b) => b.points - a.points).slice(0, 50)
       .map((x, i) => Object.assign(x, { rank: i + 1 }));
