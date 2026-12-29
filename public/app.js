@@ -3936,15 +3936,9 @@ function speakText(text, btn) {
 }
 
 async function assistant() {
-  if (!ME) {
-    app.innerHTML = `<div class="card"><h2>المساعد الدراسي</h2>
-      <p class="small">المساعد يجيب أسئلتك في أي مادة دراسية بالعربية. سجّل الدخول لاستخدامه.</p>
-      <a class="btn" href="#/login">تسجيل الدخول</a> <a class="btn ghost" href="#/register">حساب جديد</a></div>`;
-    return;
-  }
   const lessonId = (location.hash.split("?lesson=")[1] || "").trim();
   app.innerHTML = `
-    <h1>المساعد الدراسي</h1>
+    <h1>مشكاة — المساعد الدراسي</h1>
     <p class="small">اسأل في أي مادة دراسية، ويجيبك المساعد بالعربية: من محتوى المنصة لما يكون متاح، ومن المنهج العام عندما لا تكون المادة منشورة بعد.</p>
     <div class="ai-voice">
       <button id="voiceToggle" class="voice-toggle ${voiceOn() ? "on" : ""}" type="button" aria-pressed="${voiceOn() ? "true" : "false"}">
@@ -3953,10 +3947,10 @@ async function assistant() {
       <span class="small">الرد بيظهر مكتوب دايمًا. تسمعه بصوت لما تضغط 🔊 جانب الرد — أو شغّل التشغيل التلقائي من هنا.</span>
     </div>
     <div class="chat" id="chat">
-      <div class="msg bot">أهلًا ${esc(ME.name)}! أنا مشكاة، مساعدك في كل المواد. اسألني في العربي، الرياضيات، العلوم، الدين، الاجتماعيات، الإنجليزي، أو القدرات.</div>
+      <div class="msg bot">أهلًا ${esc(ME && ME.name ? ME.name : "بك")}! أنا مشكاة، مساعدك في كل المواد. اسألني في العربي، الرياضيات، العلوم، الدين، الاجتماعيات، الإنجليزي، أو القدرات.</div>
     </div>
     <form class="chat-input" id="aiform">
-      <textarea id="q" placeholder="اسأل في أي مادة…"></textarea>
+      <textarea id="q" placeholder="اكتب سؤالك في أي مادة…"></textarea>
       <button class="btn lime" type="submit">${ico("send")}<span>أرسل</span></button>
     </form>
     <div id="aierr"></div>
