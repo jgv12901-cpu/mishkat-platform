@@ -301,3 +301,4 @@ node build.mjs && node --check dist/worker.mjs && ./node_modules/.bin/wrangler d
 - ٢:٣٢ م: صوت ١٣١ ملف — **التفسير كامل** (الفاتحة ١أ/١ب/٢، الناس ١أ/١ب/٢أ/٢ب + ٩ سور). باقي: التوحيد ٥ (a/b) + ٣ تقسيمات حديث.
 - ٢:٣٤ م: **إطار المنصة**: body::after إطار بني 7px (5px موبايل) + خط ذهبي داخلي ولمعة (style.css آخر الملف). html background #2b2114.
 - صوت ١٣٣: tawhid-001-a/b اتركبوا.
+- ٢:٣٤ م: صوت ١٣٥ (tawhid-002-a/b). **قائمة الفصحى**: /workspace/narration/msa-strings.txt فيها ١٨٠ نص عربي من app.js — دي مدخلات مسح الفصحى (الخطوة الجاية مع هوية الصفحات).
