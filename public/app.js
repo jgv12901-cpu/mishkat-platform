@@ -39,6 +39,11 @@ const ICONS = {
   kids: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3.3 0 5.5 2.4 5.5 5.2 0 2-1 3.2-2 4.3-.7.8-1 1.5-1 2.5h-5c0-1-.3-1.7-1-2.5-1-1.1-2-2.3-2-4.3C6.5 5.4 8.7 3 12 3Z"/><path d="M10 18h4"/><path d="M10.5 21h3"/></svg>',
   pause: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>',
   play: '<svg class="ico" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M9.2 5.6c0-.9 1-1.4 1.7-.9l8.2 5.8c.7.5.7 1.5 0 2l-8.2 5.8c-.7.5-1.7 0-1.7-.9z"/></svg>',
+  pen: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.2L16.6 4.4a2.2 2.2 0 0 1 3.1 3.1L8.2 18.8z"/><path d="M14.4 6.6l3 3"/></svg>',
+  globe: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c2.6 2.6 2.6 14.4 0 17M12 3.5c-2.6 2.6-2.6 14.4 0 17"/></svg>',
+  mosque: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.8 19.6v-5.4c0-2.7 2.7-3.9 7.2-6.9 4.5 3 7.2 4.2 7.2 6.9v5.4"/><path d="M3.2 19.6h17.6"/><path d="M10.4 19.6v-3.4a1.6 1.6 0 0 1 3.2 0v3.4"/><path d="M12 3.1a1.7 1.7 0 1 0 1.6 2.5A2 2 0 0 1 12 3.1Z"/></svg>',
+  lang: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.5h9M8 4.5v2M9.8 6.5c0 4.6-2.6 8.2-6.3 10"/><path d="M5.6 10.4c1.4 2.6 3.5 4.4 6.4 5.4"/><path d="M13 20l3.6-9 3.6 9"/><path d="M14.4 17h4.4"/></svg>',
+  code: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12.5" rx="2.2"/><path d="M9 20.5h6M12 17v3.5"/><path d="M9.4 8.6 7 10.8l2.4 2.2M14.6 8.6 17 10.8l-2.4 2.2"/></svg>',
   note: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h7l5 5v13H6z"/><path d="M13 3v5h5"/><path d="M9 13.2h6M9 16.6h4"/></svg>',
   shelf: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.6h4.1v13H4zM9.4 5.6h4.1v13H9.4z"/><path d="m15.2 6.4 4 1.1-3.3 11.9-4-1.1"/></svg>',
   mute: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12L7.5 14.5H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></svg>'
@@ -192,7 +197,7 @@ function setActive() {
   const h = location.hash || "#/";
   const base = "#/" + h.replace(/^#\//, "").split("/")[0];
   const kidPath = h.startsWith("#/kids") || (h.startsWith("#/lesson/") && /^#\/lesson\/g[1-6]-/.test(h)) || (h.startsWith("#/quiz/") && /^#\/quiz\/c[1-6]-/.test(h));
-  renderNav(kidPath ? "#/grades" : h.startsWith("#/lesson") ? "#/grades" : h.startsWith("#/quiz") ? "#/quizzes" : base === "#/" ? "#/" : base);
+  renderNav(kidPath ? "#/grades" : h.startsWith("#/lesson") ? "#/grades" : h.startsWith("#/grade/") ? "#/grades" : h.startsWith("#/quiz") ? "#/quizzes" : base === "#/" ? "#/" : base);
 }
 
 
@@ -500,6 +505,7 @@ async function route() {
   try {
     if (parts.length === 0) { setTimeout(playDailyAyah, 350); return home(); }
     if (parts[0] === "grades") return grades();
+    if (parts[0] === "grade") return gradePage(parts[1]);
     if (parts[0] === "kids") return parts[1] ? kidsGrade(parts[1]) : kidsPage();
     if (parts[0] === "lesson") return lesson(parts[1]);
     if (parts[0] === "quizzes") return quizzesPage();
@@ -698,24 +704,52 @@ async function kidsGrade(gid) {
   `;
 }
 
+const SUBJ_ICON = { arabic: "pen", math: "calc", science: "flask", islamic: "mosque", social: "globe", english: "lang", digital: "code", qudurat: "star", tahsili: "cap" };
+const subjIcon = (id) => ico(SUBJ_ICON[id] || "book");
+const GRADE_STAGE = (id) => (/^g[1-6]$/.test(id) ? "kids" : /^g[7-9]$/.test(id) ? "book" : "cap");
+const AR_NUM = ["٠","١","٢","٣","٤","٥","٦","٧","٨","٩"];
+const arDigits = (n) => String(n).split("").map((d) => AR_NUM[+d] || d).join("");
+
 async function grades() {
   const cat = await getCatalog();
+  const cards = cat.grades.map((g) => {
+    const lessons = g.subjects.reduce((n, x) => n + x.lessons, 0);
+    const quizzes = g.subjects.reduce((n, x) => n + x.quizzes, 0);
+    const num = /^g(\d+)$/.exec(g.id);
+    const medal = num ? arDigits(num[1]) : "";
+    return `<a class="grade-card" href="#/grade/${esc(g.id)}">
+      <span class="grade-medal">${medal}<span class="grade-medal-ico">${ico(GRADE_STAGE(g.id))}</span></span>
+      <span class="grade-name">${esc(g.name)}</span>
+      <span class="grade-meta">${arDigits(g.subjects.length)} مواد · ${arDigits(lessons)} درسًا · ${arDigits(quizzes)} تدريبًا</span>
+    </a>`;
+  }).join("");
   app.innerHTML = `
     <h1>الصفوف والمواد</h1>
     <p class="small">المنصة مرتبة حسب الصف ثم المادة، ومعدّة لتشمل كل المواد والصفوف. المحتوى يتوسع باستمرار وتُضاف إليه دروس وتدريبات جديدة.</p>
-    ${cat.grades.map((g) => `
-      <div class="section-title"><h2>${esc(g.name)}</h2></div>
-      <div class="grid">
-        ${g.subjects.map((s) => `
-          <article class="card">
-            <div class="card-head">${ico("book")}<h3 style="margin:0">${esc(s.name)}</h3></div>
-            <div class="meta">${arCount(s.lessons, {one:"درس", two:"درسان", few:"دروس", many:"درسًا"})} · ${arCount(s.quizzes, {one:"تدريب", two:"تدريبان", few:"تدريبات", many:"تدريبًا"})}</div>
-            ${s.lessonList.length
-              ? `<a class="more" href="#/lesson/${s.lessonList[0].id}">ابدأ: ${esc(s.lessonList[0].title)} ←</a>`
-              : `<span class="pill dim" style="margin-top:10px;display:inline-block">قريبًا</span>`}
-          </article>`).join("")}
-      </div>`).join("")}
-  `;
+    <div class="grade-grid">${cards}</div>`;
+}
+
+async function gradePage(gid) {
+  const cat = await getCatalog();
+  const g = cat.grades.find((x) => x.id === gid);
+  if (!g) { app.innerHTML = `<div class="err">الصف غير موجود.</div>`; return; }
+  const cards = g.subjects.map((s) => {
+    const has = s.lessons || s.quizzes;
+    const first = s.lessonList && s.lessonList.length ? s.lessonList[0] : null;
+    return `<article class="subj-card${has ? "" : " is-empty"}">
+      <span class="subj-ico">${subjIcon(s.id)}</span>
+      <h3>${esc(s.name)}</h3>
+      <div class="meta">${arCount(s.lessons, {one:"درس", two:"درسان", few:"دروس", many:"درسًا"})} · ${arCount(s.quizzes, {one:"تدريب", two:"تدريبان", few:"تدريبات", many:"تدريبًا"})}</div>
+      ${first
+        ? `<a class="more" href="#/lesson/${esc(first.id)}">ابدأ: ${esc(first.title)} ←</a>`
+        : s.quizzes ? `<a class="more" href="#/quizzes">ابدأ التدريب ←</a>` : `<span class="pill dim" style="margin-top:10px;display:inline-block">قريبًا</span>`}
+    </article>`;
+  }).join("");
+  app.innerHTML = `
+    <a class="small" href="#/grades">← كل الصفوف</a>
+    <h1>${esc(g.name)}</h1>
+    <p class="small">${arDigits(g.subjects.length)} مواد — اختار المادة اللي عايز تذاكرها.</p>
+    <div class="subj-grid">${cards}</div>`;
 }
 
 
