@@ -842,7 +842,8 @@ const TTS = (() => {
   }
   return { init, mount, stop, toggle };
 })();
-try { TTS.init(); } catch (e) {}
+// أ/ حمادة طلب إلغاء صوت المتصفح: كل شيء بصوت مسجّل. الكود باقٍ معطّلًا.
+try { if (false) TTS.init(); } catch (e) {}
 
 async function route() {
   const h = (location.hash || "#/").replace(/^#/, "");
@@ -938,7 +939,7 @@ async function route() {
     try { if (window.MK_STUDENTS) { window.MK_STUDENTS.injectLessonDone(); window.MK_STUDENTS.injectNoorBar(); } } catch (e) {}
     try { AUDIO_BUBBLE.sync(); } catch (e) {}
     try { MINIWATCH.sync(); } catch (e) {}
-    try { TTS.mount(); } catch (e) {}
+    try { if (false) TTS.mount(); } catch (e) {}
   }
 }
 
