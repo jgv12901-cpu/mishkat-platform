@@ -439,6 +439,237 @@
     location.hash = "#/";
   }
 
+  // ---------- الإعدادات: كل حاجة في مكان واحد ----------
+  function stMuted() { return localStorage.getItem("mk_muted") === "1"; }
+  function stAdhanOff() { return localStorage.getItem("mk_adhan_off") === "1"; }
+  function settingsPage() {
+    const app = document.getElementById("app");
+    const muted = stMuted();
+    const adhanOff = stAdhanOff();
+    const me = typeof ME !== "undefined" ? ME : null;
+    app.innerHTML = `
+      <h1>الإعدادات</h1>
+      <p class="small">كل حاجة تخصّ المنصة على جهازك: الصوت، الأذان، التثبيت، والحساب.</p>
+
+      <div class="st-set">
+        <div class="st-set-row">
+          <div class="st-set-txt"><b>أصوات المنصة</b><span>أصوات الأزرار والتنبيهات داخل المنصة</span></div>
+          <button class="st-set-btn ${muted ? "" : "on"}" id="setSound" type="button">${muted ? "متوقفة" : "شغّالة"}</button>
+        </div>
+        <div class="st-set-row">
+          <div class="st-set-txt"><b>الأذان</b><span>يشتغل في وقته على توقيت جهازك — من غير أي شريط على الشاشة</span></div>
+          <button class="st-set-btn ${adhanOff ? "" : "on"}" id="setAdhan" type="button">${adhanOff ? "متوقف" : "شغّال"}</button>
+        </div>
+        <div class="st-set-row">
+          <div class="st-set-txt"><b>تثبيت المنصة على الجهاز</b><span>تفتح من الشاشة الرئيسية زي أي تطبيق</span></div>
+          <button class="st-set-btn" id="setInstall" type="button">تثبيت</button>
+        </div>
+      </div>
+
+      <h2 style="margin-top:22px">الحساب</h2>
+      <div class="st-set">
+        ${me ? `
+        <div class="st-set-row">
+          <div class="st-set-txt"><b>${h(me.name)}</b><span>${me.role === "teacher" ? "معلم" : "طالب"}${me.code ? " · كودك " + h(me.code) : ""}</span></div>
+          <a class="st-set-btn" href="#/password">كلمة السر</a>
+        </div>
+        <div class="st-set-row">
+          <div class="st-set-txt"><b>تسجيل الخروج</b><span>هتفضل مسجّل دخول على الجهاز ده لحد ما تخرج بنفسك</span></div>
+          <a class="st-set-btn" href="#/logout">خروج</a>
+        </div>` : `
+        <div class="st-set-row">
+          <div class="st-set-txt"><b>تسجيل الدخول أو حساب جديد</b><span>حساب الطالب بكود، وتقدّمك بيتحفظ</span></div>
+          <a class="st-set-btn on" href="#/login">دخول</a>
+        </div>`}
+      </div>
+
+      <h2 style="margin-top:22px">عن المنصة</h2>
+      <div class="st-set">
+        <div class="st-set-row">
+          <div class="st-set-txt"><b>مشكاة</b><span>منصة تعليمية — إدارة أ/ حمادة جمعة</span></div>
+          <a class="st-set-btn" href="#/">الرئيسية</a>
+        </div>
+      </div>`;
+
+    const sb = document.getElementById("setSound");
+    if (sb) sb.addEventListener("click", function () {
+      const isMuted = stMuted();
+      localStorage.setItem("mk_muted", isMuted ? "0" : "1");
+      const now = !isMuted;
+      sb.textContent = now ? "متوقفة" : "شغّالة";
+      sb.classList.toggle("on", !now);
+      if (typeof Sound !== "undefined" && Sound.tap) Sound.tap();
+    });
+    const ab = document.getElementById("setAdhan");
+    if (ab) ab.addEventListener("click", function () {
+      const off = stAdhanOff();
+      if (off) localStorage.removeItem("mk_adhan_off"); else localStorage.setItem("mk_adhan_off", "1");
+      ab.textContent = off ? "شغّال" : "متوقف";
+      ab.classList.toggle("on", off);
+      if (off) prUnlock();
+    });
+    const ib = document.getElementById("setInstall");
+    if (ib) ib.addEventListener("click", function () {
+      const real = document.getElementById("installBtn");
+      if (real && !real.hidden) { real.click(); return; }
+      ib.textContent = "افتحها من قائمة المتصفح";
+      const tip = document.createElement("p");
+      tip.className = "small";
+      tip.textContent = "على الآيفون: زرار المشاركة في سفاري ← «إضافة إلى الشاشة الرئيسية». وعلى أندرويد: قائمة كروم ← «تثبيت التطبيق».";
+      ib.parentNode.parentNode.appendChild(tip);
+    });
+  }
+
+
+  // ---------- المحادثات: طلب وقبول/رفض ----------
+  function dmTime(iso) {
+    try {
+      const d = new Date(iso);
+      return d.toLocaleString("ar-EG", { hour: "numeric", minute: "2-digit", day: "numeric", month: "short" });
+    } catch (e) { return ""; }
+  }
+  function dmAvatar(name) { return h((name || "؟").trim().slice(0, 1)); }
+
+  async function messagesPage(parts) {
+    const app = document.getElementById("app");
+    if (!ME) {
+      app.innerHTML = `<div class="card"><h2>سجّل الدخول أولًا</h2><p class="small">المحادثات بين الأعضاء بتحتاج حساب.</p><a class="btn" href="#/login">تسجيل الدخول</a> <a class="btn ghost" href="#/register">حساب جديد</a></div>`;
+      return;
+    }
+    if (parts && parts[1]) return dmThreadPage(parts[1]);
+
+    app.innerHTML = `<h1>المحادثات</h1><p class="small">مفيش رسالة بتوصل حد قبل ما يقبل الطلب.</p><p class="small" id="dmLoad">جارٍ التحميل…</p><div id="dmBody"></div>`;
+    let data;
+    try {
+      const r = await fetch("/api/st/dm", { credentials: "include" });
+      data = await r.json();
+      if (!r.ok) throw new Error(data.error || "خطأ");
+    } catch (e) {
+      document.getElementById("dmBody").innerHTML = `<div class="err">${h(e.message)}</div>`;
+      return;
+    }
+    const ld = document.getElementById("dmLoad"); if (ld) ld.remove();
+    const body = document.getElementById("dmBody");
+    const reqs = data.requests || [];
+    const contacts = data.contacts || [];
+    const sent = data.sent || [];
+    body.innerHTML = `
+      ${reqs.length ? `<h2>طلبات مستنية موافقتك</h2><div class="dm-reqs">${reqs.map((r) => `
+        <div class="dm-req">
+          <div class="dm-av">${dmAvatar(r.peer.name)}</div>
+          <div class="dm-req-t"><b>${h(r.peer.name)}</b><span>عايز يتواصل معاك</span></div>
+          <div class="dm-req-a">
+            <button class="st-set-btn on" data-accept="${h(r.contactId)}" type="button">قبول</button>
+            <button class="st-set-btn" data-decline="${h(r.contactId)}" type="button">رفض</button>
+          </div>
+        </div>`).join("")}</div>` : ""}
+
+      <h2 style="margin-top:18px">محادثاتي</h2>
+      ${contacts.length ? `<div class="st-set">${contacts.map((c) => `
+        <a class="dm-row" href="#/messages/${h(c.peer.id)}">
+          <div class="dm-av">${dmAvatar(c.peer.name)}</div>
+          <div class="dm-row-t"><b>${h(c.peer.name)}${c.peer.role === "teacher" ? " · معلم" : ""}</b><span>${h((c.last && c.last.body) || "ابدأ الكلام")}</span></div>
+          ${c.unread ? `<span class="dm-badge">${c.unread}</span>` : ""}
+        </a>`).join("")}</div>` : `<p class="small">لسه مفيش محادثات مقبولة.</p>`}
+
+      ${sent.length ? `<h2 style="margin-top:18px">طلبات بعتّها</h2><div class="st-set">${sent.map((c) => `
+        <div class="dm-row"><div class="dm-av">${dmAvatar(c.peer.name)}</div>
+          <div class="dm-row-t"><b>${h(c.peer.name)}</b><span>مستني موافقته</span></div></div>`).join("")}</div>` : ""}
+
+      <h2 style="margin-top:18px">ابدأ محادثة</h2>
+      <div class="st-set" style="padding:12px">
+        <input class="dm-search" id="dmQ" type="search" placeholder="اكتب اسم العضو أو كود الطالب" />
+        <div id="dmResults" class="dm-results"></div>
+      </div>`;
+
+    body.querySelectorAll("[data-accept]").forEach((b) => b.addEventListener("click", () => dmRespond(b.getAttribute("data-accept"), "accept")));
+    body.querySelectorAll("[data-decline]").forEach((b) => b.addEventListener("click", () => dmRespond(b.getAttribute("data-decline"), "decline")));
+    const q = document.getElementById("dmQ");
+    let tmr = null;
+    q.addEventListener("input", () => {
+      clearTimeout(tmr);
+      const v = q.value.trim();
+      if (v.length < 2) { document.getElementById("dmResults").innerHTML = ""; return; }
+      tmr = setTimeout(async () => {
+        try {
+          const r = await fetch("/api/st/dm/search?q=" + encodeURIComponent(v), { credentials: "include" });
+          const d = await r.json();
+          const box = document.getElementById("dmResults");
+          box.innerHTML = (d.results || []).length
+            ? d.results.map((u) => `<div class="dm-res"><div class="dm-av">${dmAvatar(u.name)}</div>
+                <div class="dm-row-t"><b>${h(u.name)}</b><span>${u.role === "teacher" ? "معلم" : "طالب"}${u.code ? " · كود " + h(u.code) : ""}</span></div>
+                <button class="st-set-btn" data-ask="${h(u.id)}" type="button">طلب محادثة</button></div>`).join("")
+            : `<p class="small">مفيش نتايج.</p>`;
+          box.querySelectorAll("[data-ask]").forEach((b) => b.addEventListener("click", () => dmRequest(b.getAttribute("data-ask"), b)));
+        } catch (e) {}
+      }, 350);
+    });
+  }
+
+  async function dmRespond(contactId, action) {
+    try {
+      const r = await fetch("/api/st/dm/respond", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ contactId, action }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "خطأ");
+      messagesPage();
+    } catch (e) { alert(e.message); }
+  }
+  async function dmRequest(peerId, btn) {
+    try {
+      if (btn) { btn.disabled = true; btn.textContent = "…"; }
+      const r = await fetch("/api/st/dm/request", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ peerId }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "خطأ");
+      if (btn) btn.textContent = d.status === "accepted" ? "المحادثة مفتوحة ✓" : "الطلب اتبعت ✓";
+      if (d.status === "accepted") setTimeout(() => { location.hash = "#/messages/" + peerId; }, 700);
+    } catch (e) { alert(e.message); if (btn) { btn.disabled = false; btn.textContent = "طلب محادثة"; } }
+  }
+
+  async function dmThreadPage(peerId) {
+    const app = document.getElementById("app");
+    app.innerHTML = `<a class="small" href="#/messages">← كل المحادثات</a><h1 id="dmPeer">…</h1><div id="dmMsgs" class="dm-thread"></div>
+      <form class="dm-send" id="dmForm"><input id="dmInput" type="text" placeholder="اكتب رسالتك" maxlength="1000" autocomplete="off" /><button class="btn lime" type="submit">إرسال</button></form>`;
+    let lastCount = 0;
+    async function load() {
+      try {
+        const r = await fetch("/api/st/dm/thread/" + encodeURIComponent(peerId), { credentials: "include" });
+        const d = await r.json();
+        if (!r.ok) {
+          document.getElementById("dmMsgs").innerHTML = `<div class="card"><p class="small">${h(d.error || "المحادثة مش مفتوحة")}</p><a class="btn" href="#/messages">رجوع للمحادثات</a></div>`;
+          const f = document.getElementById("dmForm"); if (f) f.remove();
+          return;
+        }
+        const peerEl = document.getElementById("dmPeer");
+        if (peerEl && d.peer) peerEl.textContent = d.peer.name;
+        const msgs = d.messages || [];
+        if (msgs.length !== lastCount) {
+          lastCount = msgs.length;
+          const box = document.getElementById("dmMsgs");
+          box.innerHTML = msgs.length ? msgs.map((m) => `<div class="dm-b ${m.mine ? "mine" : ""}">${h(m.body)}<span>${dmTime(m.at)}</span></div>`).join("") : `<p class="small">ابدأ الكلام — أول رسالة بتفتح المحادثة.</p>`;
+          box.scrollTop = box.scrollHeight;
+        }
+      } catch (e) {}
+    }
+    await load();
+    const form = document.getElementById("dmForm");
+    if (form) form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const inp = document.getElementById("dmInput");
+      const body = inp.value.trim();
+      if (!body) return;
+      inp.value = "";
+      try {
+        const r = await fetch("/api/st/dm/send", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ peerId, body }) });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || "خطأ");
+        lastCount = 0;
+        await load();
+      } catch (e) { alert(e.message); }
+    });
+    const iv = setInterval(load, 6000);
+    window.addEventListener("hashchange", function once() { clearInterval(iv); window.removeEventListener("hashchange", once); });
+  }
+
   window.MK_ROUTES = window.MK_ROUTES || {};
   window.MK_ROUTES.logout = logoutPage;
   window.MK_ROUTES.password = passwordPage;
@@ -449,6 +680,8 @@
   window.MK_ROUTES.register = signupPage;
   window.MK_ROUTES.login = loginPageV2;
   window.MK_ROUTES.progress = progressPage;
+  window.MK_ROUTES.settings = settingsPage;
+  window.MK_ROUTES.messages = messagesPage;
   window.MK_ROUTES.students = teacherStudentsPage;
   window.MK_ROUTES.student = (parts) => studentDetailPage(parts[1]);
   // ---------- مواقيت الصلاة والأذان ----------
@@ -730,6 +963,7 @@
     btn.addEventListener("click", function () {
       if (!noorAudio) {
         noorAudio = new Audio("/api/quran-ayah/24/35");
+        window.__NOOR_BAR = noorAudio;
         noorAudio.preload = "none";
         const mmss = function (v) {
           const m = Math.floor(v / 60), ss = Math.floor(v % 60);
@@ -766,6 +1000,21 @@
     const b = document.getElementById("logoutBtn");
     if (b) b.hidden = !logged;
   }
+  // آية النور تخصّ الرئيسية بس: أول ما تتحرك منها الصوت يقف
+  function stopNoorBar() {
+    var bar = document.getElementById("noorBar");
+    var btn = bar ? bar.querySelector("#noorPlay") : null;
+    var time = bar ? bar.querySelector("#noorTime") : null;
+    if (noorAudio && !noorAudio.paused) { try { noorAudio.pause(); noorAudio.currentTime = 0; } catch (e) {} }
+    if (bar) bar.classList.remove("playing");
+    if (btn) btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
+    if (time) time.textContent = "";
+    if (window.__NOOR_CLIP && !window.__NOOR_CLIP.paused) { try { window.__NOOR_CLIP.pause(); } catch (e) {} }
+  }
+  window.addEventListener("hashchange", function () {
+    if (location.hash && location.hash !== "#/" && location.hash !== "#") stopNoorBar();
+  });
+
   function pollInject() {
     let n = 0;
     const t = setInterval(() => {

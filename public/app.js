@@ -46,6 +46,7 @@ const ICONS = {
   code: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12.5" rx="2.2"/><path d="M9 20.5h6M12 17v3.5"/><path d="M9.4 8.6 7 10.8l2.4 2.2M14.6 8.6 17 10.8l-2.4 2.2"/></svg>',
   note: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h7l5 5v13H6z"/><path d="M13 3v5h5"/><path d="M9 13.2h6M9 16.6h4"/></svg>',
   shelf: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.6h4.1v13H4zM9.4 5.6h4.1v13H9.4z"/><path d="m15.2 6.4 4 1.1-3.3 11.9-4-1.1"/></svg>',
+  gear: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M19.2 13.6a7.7 7.7 0 0 0 0-3.2l1.9-1.3-1.9-3.3-2.2.9a7.6 7.6 0 0 0-2.8-1.6L13.8 2.5h-3.6l-.4 2.6a7.6 7.6 0 0 0-2.8 1.6l-2.2-.9L2.9 9.1l1.9 1.3a7.7 7.7 0 0 0 0 3.2l-1.9 1.3 1.9 3.3 2.2-.9a7.6 7.6 0 0 0 2.8 1.6l.4 2.6h3.6l.4-2.6a7.6 7.6 0 0 0 2.8-1.6l2.2.9 1.9-3.3z"/></svg>',
   mute: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12L7.5 14.5H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></svg>'
 };
 const ico = (k) => ICONS[k] || "";
@@ -156,6 +157,8 @@ function navItems() {
   if (!ME) items.push(["#/login", "تسجيل الدخول", "login"]);
   items.push(["#/creations", "إبداعاتي", "palette"]);
   items.push(["#/research", "البحث العلمي", "cap"]);
+  if (ME) items.push(["#/messages", "المحادثات", "send"]);
+  items.push(["#/settings", "الإعدادات", "gear"]);
   return items;
 }
 
@@ -366,6 +369,19 @@ function ensureMini() {
   let dragged = false;
   let sx = 0, sy = 0, ox = 0, oy = 0;
   let dragging = false;
+  let docked = (() => { try { return localStorage.getItem("mk_qb_dock") === "1"; } catch (e) { return false; } })();
+  const setDock = (on) => {
+    docked = !!on;
+    m.classList.toggle("docked", docked);
+    try { localStorage.setItem("mk_qb_dock", docked ? "1" : "0"); } catch (e) {}
+    if (docked) {
+      m.style.left = ""; m.style.top = ""; m.style.right = ""; m.style.bottom = "";
+      panel.hidden = false;
+    } else {
+      panel.hidden = true;
+    }
+    document.body.classList.toggle("has-mini-dock", docked && !m.hidden);
+  };
 
   const clamp = (x, y) => {
     const w = 58, pad = 6;
@@ -384,6 +400,7 @@ function ensureMini() {
   };
   const saved = (() => { try { return JSON.parse(localStorage.getItem("mk_qb_pos") || "null"); } catch (e) { return null; } })();
   if (saved && typeof saved.x === "number") place(saved.x, saved.y);
+  if (docked) setDock(true);
 
   head.addEventListener("pointerdown", (ev) => {
     dragged = false;
@@ -404,11 +421,37 @@ function ensureMini() {
     m.classList.remove("drag");
     if (dragged) {
       const r = m.getBoundingClientRect();
-      try { localStorage.setItem("mk_qb_pos", JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top) })); } catch (e) {}
-    } else {
+      // سحب لتحت خالص = الفقاعة تتركن في آخر الصفحة (شريط صغير)
+      if (r.top + r.height / 2 > window.innerHeight - 140) {
+        setDock(true);
+      } else {
+        setDock(false);
+        try { localStorage.setItem("mk_qb_pos", JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top) })); } catch (e) {}
+      }
+    } else if (!docked) {
       panel.hidden = !panel.hidden;
     }
   };
+
+  // والشريط المركون: اسحبه لفوق يرجع فقاعة عايمة تاني
+  let undrag = false, ux0 = 0, uy0 = 0;
+  m.addEventListener("pointerdown", (ev) => {
+    if (!docked || ev.target.closest("#mpToggle,#mpClose")) return;
+    undrag = true; ux0 = ev.clientX; uy0 = ev.clientY;
+    try { m.setPointerCapture(ev.pointerId); } catch (e) {}
+  });
+  m.addEventListener("pointermove", (ev) => {
+    if (!undrag) return;
+    const dy = ev.clientY - uy0;
+    if (dy < -45) {
+      undrag = false;
+      setDock(false);
+      place(ev.clientX - 29, ev.clientY - 29);
+    }
+  });
+  const undockEnd = () => { undrag = false; };
+  m.addEventListener("pointerup", undockEnd);
+  m.addEventListener("pointercancel", undockEnd);
   head.addEventListener("pointerup", finish);
   head.addEventListener("pointercancel", () => { dragging = false; m.classList.remove("drag"); });
 
@@ -421,6 +464,7 @@ function ensureMini() {
     const r = m.getBoundingClientRect();
     if (m.style.left) place(r.left, r.top);
   });
+  try { QP.sub(() => updateMini()); } catch (e) {}
   return m;
 }
 
@@ -431,9 +475,11 @@ function updateMini() {
   let ownerVisible = false;
   if (key.indexOf("quran:") === 0) ownerVisible = /^#\/quran\/\d+/.test(hash);
   else if (key.indexOf("lesson:") === 0) ownerVisible = hash.indexOf("#/lesson/" + key.slice(7)) === 0;
-  const show = !!key && !QP.el.paused && !ownerVisible;
+  // الفقاعة تفضل موجودة طول ما فيه تلاوة مفتوحة — حتى لو وقّفها أو قفل صفحة السورة
+  const show = !!key && !ownerVisible;
   m.hidden = !show;
   document.body.classList.toggle("has-mini", show);
+  document.body.classList.toggle("has-mini-dock", show && m.classList.contains("docked"));
   if (!show) {
     const p = m.querySelector("#mpPanel");
     if (p) p.hidden = true;
@@ -444,7 +490,7 @@ function updateMini() {
   const a = m.querySelector("#mpOpen");
   if (t) t.textContent = QP.title || "مشكاة";
   if (a) a.setAttribute("href", QP.href || "#/");
-  if (b) b.innerHTML = ico("pause");
+  if (b) b.innerHTML = QP.el.paused ? ico("play") : ico("pause");
 }
 
 // ===== شاشة البداية: آية النور مرة واحدة في اليوم =====
@@ -464,6 +510,13 @@ function playDailyAyah() {
   au.style.display = "none";
   document.body.appendChild(au);
   AYAH = au;
+  window.__NOOR_CLIP = au;
+  window.addEventListener("hashchange", () => {
+    if (!AYAH || AYAH !== au) return;
+    if (location.hash && location.hash !== "#/" && location.hash !== "#") {
+      try { au.pause(); au.currentTime = 0; } catch (e) {}
+    }
+  });
   const mark = () => { try { localStorage.setItem("mk_ayah_day", splashDayKey()); } catch (e) {} };
   const cleanup = () => { try { au.remove(); } catch (e) {} if (AYAH === au) AYAH = null; };
   au.addEventListener("ended", () => { mark(); cleanup(); });

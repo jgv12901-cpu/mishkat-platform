@@ -938,6 +938,24 @@ body.has-mini{padding-bottom:0}
 .qb-x{width:30px;height:30px;border-radius:50%;border:0;background:transparent;color:#cdc1a2;font-size:15px;cursor:pointer;flex:0 0 auto;line-height:1}
 @media(max-width:420px){.qb-panel{width:196px}}
 
+/* الفقاعة مركونة في آخر الصفحة (بعد ما تتشد لتحت) */
+.q-bubble.docked{right:auto;left:50%;top:auto;bottom:0;transform:translateX(-50%);
+  width:min(360px,94vw);height:auto;display:flex;align-items:center;gap:8px;
+  padding:7px 9px calc(7px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,#1b2333,#0e1420);border:1px solid rgba(217,184,92,.5);
+  border-radius:16px 16px 0 0;box-shadow:0 -10px 26px rgba(0,0,0,.45)}
+.q-bubble.docked .qb-head{width:36px;height:36px;flex:0 0 auto;border-width:1px;box-shadow:none}
+.q-bubble.docked .qb-panel{position:static;width:auto;flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;box-shadow:none;border-radius:0}
+.q-bubble.docked .qb-info{margin:0;min-width:0;flex:1 1 auto}
+.q-bubble.docked .qb-info b{font-size:13px}
+.q-bubble.docked .qb-info span{display:none}
+.q-bubble.docked .qb-row{gap:6px;flex:0 0 auto}
+.q-bubble.docked .qb-open{display:none}
+.q-bubble.docked .qb-btn{width:34px;height:34px}
+.q-bubble.docked .qb-x{width:26px;height:26px}
+.q-bubble.docked[hidden]{display:none!important}
+body.has-mini-dock{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+
 /* شاشة البداية — آية النور */
 .splash-gate{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:26px 20px calc(26px + env(safe-area-inset-bottom));background:radial-gradient(120% 120% at 50% 0%,#2a2416 0%,#14110c 55%,#000 100%);opacity:1;transition:opacity .3s ease}
 .splash-gate.out{opacity:0}

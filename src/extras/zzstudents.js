@@ -88,6 +88,13 @@ async function stMe(env, user) {
 async function stApi(req, env, url) {
   const path = url.pathname.replace(/^\/api\/st/, "") || "/";
   const method = req.method;
+  // مسارات التواصل بين الأعضاء (شات بطلب وقبول) — تحتاج تسجيل دخول
+  if (path.indexOf("/dm") === 0) {
+    const me = await currentUser(req, env);
+    if (!me) return json({ error: "سجّل الدخول الأول" }, 401);
+    const r = await dmApi(req, env, url, path, method, me);
+    return r || json({ error: "المسار غير موجود" }, 404);
+  }
 
   // تسجيل طالب جديد: اسم + صف + كلمة سر (من غير بريد)
   if (path === "/signup" && method === "POST") {
@@ -366,6 +373,187 @@ async function stApi(req, env, url) {
       })
     });
   }
+
+
+// ===== تواصل بين الأعضاء: شات بطلب وقبول/رفض + إشراف المعلم =====
+var __dmReady = false;
+async function dmTables(env) {
+  if (__dmReady) return;
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS dm_contacts (id TEXT PRIMARY KEY, a TEXT, b TEXT, status TEXT, requested_by TEXT, created_at TEXT, accepted_at TEXT)"
+  ).run();
+  await env.DB.prepare("CREATE UNIQUE INDEX IF NOT EXISTS dm_pair ON dm_contacts(a,b)").run();
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS dm_messages (id TEXT PRIMARY KEY, thread_id TEXT, from_id TEXT, to_id TEXT, body TEXT, created_at TEXT, read_at TEXT)"
+  ).run();
+  await env.DB.prepare("CREATE INDEX IF NOT EXISTS dm_thread ON dm_messages(thread_id, created_at)").run();
+  __dmReady = true;
+}
+function dmPair(x, y) { return x < y ? [x, y] : [y, x]; }
+async function dmContact(env, meId, peerId) {
+  const [a, b] = dmPair(meId, peerId);
+  return env.DB.prepare("SELECT * FROM dm_contacts WHERE a = ? AND b = ?").bind(a, b).first();
+}
+async function dmMakeContact(env, meId, peerId, status) {
+  const [a, b] = dmPair(meId, peerId);
+  const id = "dm_" + randomHex(8);
+  const now = new Date().toISOString();
+  await env.DB.prepare(
+    "INSERT OR IGNORE INTO dm_contacts (id, a, b, status, requested_by, created_at, accepted_at) VALUES (?,?,?,?,?,?,?)"
+  ).bind(id, a, b, status, meId, now, status === "accepted" ? now : null).run();
+  return dmContact(env, meId, peerId);
+}
+function dmThreadId(x, y) { const [a, b] = dmPair(x, y); return a + "|" + b; }
+async function dmUnread(env, meId, threadId) {
+  const r = await env.DB.prepare(
+    "SELECT count(*) AS n FROM dm_messages WHERE thread_id = ? AND to_id = ? AND read_at IS NULL"
+  ).bind(threadId, meId).first();
+  return (r && r.n) || 0;
+}
+
+async function dmApi(req, env, url, path, method, user) {
+  await dmTables(env);
+  const meId = user.id;
+  const isTeacher = user.role === "teacher";
+
+  // قائمة المحادثات + الطلبات
+  if (path === "/dm" && method === "GET") {
+    const rows = await env.DB.prepare(
+      "SELECT * FROM dm_contacts WHERE a = ? OR b = ? ORDER BY created_at DESC LIMIT 200"
+    ).bind(meId, meId).all();
+    const list = rows.results || [];
+    const peers = [];
+    const requests = [];
+    const sent = [];
+    for (const c of list) {
+      const otherId = c.a === meId ? c.b : c.a;
+      const u = await env.DB.prepare("SELECT id, name, grade, role FROM users WHERE id = ?").bind(otherId).first();
+      if (!u) continue;
+      const item = { contactId: c.id, peer: { id: u.id, name: u.name, grade: u.grade, role: u.role }, status: c.status, requestedBy: c.requested_by, at: c.created_at };
+      if (c.status === "accepted") {
+        const tid = dmThreadId(meId, otherId);
+        const last = await env.DB.prepare(
+          "SELECT body, from_id, created_at FROM dm_messages WHERE thread_id = ? ORDER BY created_at DESC LIMIT 1"
+        ).bind(tid).first();
+        item.last = last ? { body: last.body, mine: last.from_id === meId, at: last.created_at } : null;
+        item.unread = await dmUnread(env, meId, tid);
+        peers.push(item);
+      } else if (c.status === "pending") {
+        if (c.requested_by === meId) sent.push(item); else requests.push(item);
+      }
+    }
+    return json({ requests, sent, contacts: peers });
+  }
+
+  // بحث عن عضو لطلب محادثة
+  if (path === "/dm/search" && method === "GET") {
+    const q = String(url.searchParams.get("q") || "").trim();
+    if (q.length < 2) return json({ results: [] });
+    const like = "%" + q + "%";
+    const rows = await env.DB.prepare(
+      "SELECT id, name, grade, role, code FROM users WHERE id <> ? AND (name LIKE ? OR code = ?) ORDER BY role DESC, name LIMIT 12"
+    ).bind(meId, like, q).all();
+    return json({ results: (rows.results || []).map((u) => ({ id: u.id, name: u.name, grade: u.grade, role: u.role, code: u.role === "teacher" ? null : u.code })) });
+  }
+
+  // طلب محادثة
+  if (path === "/dm/request" && method === "POST") {
+    const body = await req.json().catch(() => ({}));
+    const peerId = String(body.peerId || "");
+    const peer = await env.DB.prepare("SELECT id, name, role FROM users WHERE id = ?").bind(peerId).first();
+    if (!peer) return json({ error: "العضو غير موجود" }, 404);
+    if (peer.id === meId) return json({ error: "مش ممكن تبعت لنفسك" }, 400);
+    const exists = await dmContact(env, meId, peer.id);
+    if (exists) {
+      if (exists.status === "accepted") return json({ ok: true, status: "accepted", message: "انتم متواصلين بالفعل" });
+      if (exists.status === "pending") {
+        if (exists.requested_by === meId) return json({ ok: true, status: "pending", message: "الطلب مبعوت بالفعل — مستني الرد" });
+        return json({ ok: true, status: "pending", message: "عنده طلب منك بالفعل — اقبله من الطلبات الواردة" });
+      }
+      if (exists.status === "declined") {
+        await env.DB.prepare("UPDATE dm_contacts SET status = 'pending', requested_by = ?, created_at = ?, accepted_at = NULL WHERE id = ?")
+          .bind(meId, new Date().toISOString(), exists.id).run();
+        return json({ ok: true, status: "pending", message: "بعتناه طلب تاني" });
+      }
+    }
+    // المعلم يقدر يكلم أي طالب من غير موافقة، والطالب يقدر يكلم المعلم من غير موافقة
+    const auto = isTeacher || peer.role === "teacher";
+    await dmMakeContact(env, meId, peer.id, auto ? "accepted" : "pending");
+    return json({ ok: true, status: auto ? "accepted" : "pending", message: auto ? "المحادثة مفتوحة" : "الطلب اتبعت — مستني موافقته" });
+  }
+
+  // قبول أو رفض
+  if (path === "/dm/respond" && method === "POST") {
+    const body = await req.json().catch(() => ({}));
+    const id = String(body.contactId || "");
+    const action = String(body.action || "");
+    const c = await env.DB.prepare("SELECT * FROM dm_contacts WHERE id = ?").bind(id).first();
+    if (!c) return json({ error: "الطلب غير موجود" }, 404);
+    if (c.a !== meId && c.b !== meId) return json({ error: "غير مسموح" }, 403);
+    if (c.requested_by === meId) return json({ error: "ده طلب انت بعته" }, 400);
+    if (action === "accept") {
+      await env.DB.prepare("UPDATE dm_contacts SET status = 'accepted', accepted_at = ? WHERE id = ?").bind(new Date().toISOString(), id).run();
+      return json({ ok: true, status: "accepted" });
+    }
+    if (action === "decline") {
+      await env.DB.prepare("UPDATE dm_contacts SET status = 'declined' WHERE id = ?").bind(id).run();
+      return json({ ok: true, status: "declined" });
+    }
+    return json({ error: "إجراء غير معروف" }, 400);
+  }
+
+  // رسائل محادثة
+  const mt = path.match(/^\/dm\/thread\/([\w-]+)$/);
+  if (mt && method === "GET") {
+    const peerId = mt[1];
+    const c = await dmContact(env, meId, peerId);
+    if (!c || c.status !== "accepted") return json({ error: "مفيش محادثة مفتوحة", status: c ? c.status : "none" }, 403);
+    const tid = dmThreadId(meId, peerId);
+    const rows = await env.DB.prepare(
+      "SELECT id, from_id, body, created_at FROM dm_messages WHERE thread_id = ? ORDER BY created_at ASC LIMIT 300"
+    ).bind(tid).all();
+    await env.DB.prepare("UPDATE dm_messages SET read_at = ? WHERE thread_id = ? AND to_id = ? AND read_at IS NULL")
+      .bind(new Date().toISOString(), tid, meId).run();
+    const peer = await env.DB.prepare("SELECT id, name, role FROM users WHERE id = ?").bind(peerId).first();
+    return json({
+      peer: peer ? { id: peer.id, name: peer.name, role: peer.role } : null,
+      messages: (rows.results || []).map((m) => ({ id: m.id, mine: m.from_id === meId, body: m.body, at: m.created_at }))
+    });
+  }
+
+  if (path === "/dm/send" && method === "POST") {
+    const body = await req.json().catch(() => ({}));
+    const peerId = String(body.peerId || "");
+    const text = String(body.body || "").trim().slice(0, 1000);
+    if (!text) return json({ error: "اكتب رسالة" }, 400);
+    const c = await dmContact(env, meId, peerId);
+    if (!c || c.status !== "accepted") return json({ error: "لازم قبول الطلب الأول" }, 403);
+    const tid = dmThreadId(meId, peerId);
+    const id = "dmm_" + randomHex(8);
+    await env.DB.prepare("INSERT INTO dm_messages (id, thread_id, from_id, to_id, body, created_at, read_at) VALUES (?,?,?,?,?,?,?)")
+      .bind(id, tid, meId, peerId, text, new Date().toISOString(), null).run();
+    return json({ ok: true, id });
+  }
+
+  // إشراف المعلم: كل المحادثات وآخر الرسائل
+  if (path === "/dm/oversight" && method === "GET") {
+    if (!isTeacher) return json({ error: "غير مسموح" }, 403);
+    const rows = await env.DB.prepare(
+      "SELECT m.id, m.thread_id, m.from_id, m.to_id, m.body, m.created_at FROM dm_messages m ORDER BY m.created_at DESC LIMIT 100"
+    ).all();
+    const list = rows.results || [];
+    const out = [];
+    for (const m of list) {
+      const f = await env.DB.prepare("SELECT name FROM users WHERE id = ?").bind(m.from_id).first();
+      const t = await env.DB.prepare("SELECT name FROM users WHERE id = ?").bind(m.to_id).first();
+      out.push({ id: m.id, from: f ? f.name : "؟", to: t ? t.name : "؟", body: m.body, at: m.created_at });
+    }
+    const pend = await env.DB.prepare("SELECT count(*) AS n FROM dm_contacts WHERE status = 'pending'").first();
+    return json({ messages: out, pending: (pend && pend.n) || 0 });
+  }
+
+  return null;
+}
 
   return null;
 }
