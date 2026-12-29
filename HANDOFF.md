@@ -246,3 +246,5 @@ node build.mjs && node --check dist/worker.mjs && ./node_modules/.bin/wrangler d
 - ١:٣١ م: لوحة المتصدرين (#/leaderboard) + التحديات (جدول challenges + /api/st/challenge + /api/st/challenges). النقاط = score*10 + lessons*5.
 - ١:٣١ م: صفحة «تغيير كلمة السر» #/password + /api/st/password؛ كلمة سر الأدمن اتغيرت لكلمة مولّدة في الخزنة (copy link اتبعت لـMain).
 - متبقي: التحفيظ، تقرير ولي الأمر، ربط صوت التفسير/التوحيد.
+- ١:٣٦ م: التحفيظ (#/hifz، جدول hifz) + تقرير ولي الأمر (#/report/<كود>، /api/st/report/<code> عام بالكود) + زرار واتساب/نسخ. صوت سلمى: ١٩ ملفًا (بخاري ١،٢،٤–٦،٩–٢٠ + مسلم ٩٤،٩٥) — التسمية برقم الحديث، والملفات بتتركّب بنسخ + تحديث public/audio/voice/index.json.
+- صفحات جديدة كلها في public/students.js عبر window.MK_ROUTES (login, register, logout, password, progress, students, student, leaderboard, challenges, hifz, report) والخادم في src/extras/zzstudents.js تحت /api/st/*.

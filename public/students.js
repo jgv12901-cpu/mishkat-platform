@@ -242,6 +242,104 @@
     });
   }
 
+  // ---------- تقرير ولي الأمر ----------
+  async function reportPage(parts) {
+    const app = document.getElementById("app");
+    const code = parts[1] || "";
+    app.innerHTML = `<p class="small">جارٍ تحضير التقرير…</p>`;
+    let d;
+    try { d = await api("/st/report/" + encodeURIComponent(code)); } catch (e) {
+      app.innerHTML = `<div class="card"><h2>التقرير غير متاح</h2><p class="small">${h(e.message)}</p><a class="btn" href="#/">الرئيسية</a></div>`;
+      return;
+    }
+    const w = d.week || {}, t = d.totals || {};
+    const msg = [
+      "تقرير أسبوعي — منصة مشكاة",
+      "الطالب: " + d.student.name + " (" + d.student.grade + ")",
+      "دروس خلّصها هذا الأسبوع: " + w.lessons,
+      "تدريبات عملها: " + w.attempts + (w.avg == null ? "" : " — متوسط الدرجات " + w.avg + "%"),
+      "نقاط الأسبوع: " + w.points,
+      "إجمالي الدروس على المنصة: " + t.lessons + " · سور محفوظة: " + t.hifz + " من ١١٤",
+      "https://mishkat.mishkat-edu.workers.dev/#/report/" + code
+    ].join("\n");
+    app.innerHTML = `
+      <h1>تقرير ولي الأمر</h1>
+      <p class="small">آخر ٧ أيام — ${h(d.student.name)} · ${h(d.student.grade)}</p>
+      <div class="st-stats">
+        <div class="st-stat"><b>${w.lessons}</b><span>درسًا</span></div>
+        <div class="st-stat"><b>${w.attempts}</b><span>تدريبًا</span></div>
+        <div class="st-stat"><b>${w.avg == null ? "—" : w.avg + "%"}</b><span>المتوسط</span></div>
+      </div>
+      <div class="card">
+        <h2>ملخّص الأسبوع</h2>
+        <ul class="st-list">
+          <li><span>نقاط الأسبوع</span><b class="st-score">${w.points}</b></li>
+          <li><span>إجمالي الدروس المكتملة</span><b>${t.lessons}</b></li>
+          <li><span>سور محفوظة</span><b>${t.hifz} / ١١٤</b></li>
+        </ul>
+      </div>
+      ${d.recentQuizzes.length ? `<div class="card"><h2>آخر التدريبات</h2><ul class="st-list">${d.recentQuizzes.map((q) => `<li><span>${h(q.title)}</span><b class="st-score">${q.score}/${q.total}</b></li>`).join("")}</ul></div>` : ""}
+      ${d.recentLessons.length ? `<div class="card"><h2>آخر الدروس</h2><ul class="st-list">${d.recentLessons.map((l) => `<li><span>${h(l.title)}</span><span class="small">${h(fmtDate(l.at))}</span></li>`).join("")}</ul></div>` : ""}
+      <div class="st-actions">
+        <button class="btn lime" type="button" id="copyRep">انسخ التقرير لواتساب</button>
+        <a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">إرسال في واتساب</a>
+      </div>
+      <p class="small" id="copyOk"></p>`;
+    const b = document.getElementById("copyRep");
+    if (b) b.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(msg);
+        document.getElementById("copyOk").textContent = "اتنسخ ✓ الصقه في واتساب";
+      } catch (e) {
+        document.getElementById("copyOk").textContent = "تعذّر النسخ — استخدم زرار واتساب.";
+      }
+    });
+  }
+
+  // ---------- تحفيظ القرآن ----------
+  async function hifzPage() {
+    const app = document.getElementById("app");
+    if (!ME) {
+      app.innerHTML = `<div class="card"><h2>سجّل الدخول أولًا</h2><p class="small">تحفيظك بيتحفظ على حسابك.</p><a class="btn" href="#/login">تسجيل الدخول</a> <a class="btn ghost" href="#/register">حساب جديد</a></div>`;
+      return;
+    }
+    app.innerHTML = `<p class="small">جارٍ تحميل سور القرآن…</p>`;
+    let q, hz;
+    try { q = await getQuran(); } catch (e) { app.innerHTML = `<div class="err">${h(e.message)}</div>`; return; }
+    try { hz = await api("/st/hifz"); } catch (e) { hz = { surahs: [], count: 0 }; }
+    const done = new Set(hz.surahs || []);
+    const surahs = q.surahs || [];
+    const pct = Math.round((done.size / 114) * 100);
+    app.innerHTML = `
+      <h1>تحفيظ القرآن</h1>
+      <p class="small">علّم السور اللي حفظتها، وهيتحفظ تقدّمك على حسابك.</p>
+      <div class="st-hifz-bar"><div class="st-hifz-fill" style="width:${pct}%"></div></div>
+      <p class="small"><b id="hzCount">${done.size}</b> من ١١٤ سورة — <span id="hzPct">${pct}</span>%</p>
+      <div class="st-hifz-grid">
+        ${surahs.map((s) => `<button type="button" class="st-hifz-item${done.has(s.n) ? " on" : ""}" data-n="${s.n}"><span class="st-hifz-n">${s.n}</span><span class="st-hifz-t">${h(s.name || "")}</span></button>`).join("")}
+      </div>
+      <p class="st-logout"><a class="btn ghost" href="#/logout">تسجيل الخروج</a></p>`;
+    app.querySelectorAll(".st-hifz-item").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const n = Number(btn.dataset.n);
+        const turnOn = !btn.classList.contains("on");
+        btn.classList.toggle("on", turnOn);
+        try {
+          const res = await api("/st/hifz", { method: "POST", body: JSON.stringify({ surah: n, done: turnOn }) });
+          const c = document.getElementById("hzCount");
+          if (c) c.textContent = res.count;
+          const fill = app.querySelector(".st-hifz-fill");
+          const pct2 = Math.round((res.count / 114) * 100);
+          if (fill) fill.style.width = pct2 + "%";
+          const pe = document.getElementById("hzPct");
+          if (pe) pe.textContent = pct2;
+        } catch (e) {
+          btn.classList.toggle("on", !turnOn);
+        }
+      });
+    });
+  }
+
   // ---------- المتصدرين والتحديات ----------
   async function leaderboardPage() {
     const app = document.getElementById("app");
@@ -337,6 +435,8 @@
   window.MK_ROUTES.password = passwordPage;
   window.MK_ROUTES.leaderboard = leaderboardPage;
   window.MK_ROUTES.challenges = leaderboardPage;
+  window.MK_ROUTES.hifz = hifzPage;
+  window.MK_ROUTES.report = reportPage;
   window.MK_ROUTES.register = signupPage;
   window.MK_ROUTES.login = loginPageV2;
   window.MK_ROUTES.progress = progressPage;
@@ -377,11 +477,13 @@
       if (!numEl) return;
       const n = parseInt(numEl.textContent.trim(), 10);
       if (!n) return;
+      const file0 = voiceFileFor(book, n);
+      if (!file0) return; // صوت الجهاز مرفوض — بنستنى ملف سلمى
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "st-voice-btn";
-      btn.textContent = voiceFileFor(book, n) ? "🔊" : "🔈";
-      btn.title = voiceFileFor(book, n) ? "اسمع بصوت المنصة" : "اسمع بصوت الجهاز";
+      btn.textContent = "🔊";
+      btn.title = "اسمع بصوت المنصة";
       btn.addEventListener("click", () => {
         if (voiceBtn === btn) { stopVoice(); return; }
         stopVoice();
@@ -514,14 +616,19 @@
 
   // بعض صفحات الدرس بتعيد الرسم بعد جلب بيانات إضافية، فبنعيد الحقن بعد الرسم
   // الرسم بيتم بعد جلب الكتالوج (بياخد ثواني على شبكة بطيئة)، فبنpoll بدل توقيت ثابت
+  function syncAuthBtn() {
+    const a = document.getElementById("authBtn");
+    if (!a) return;
+    a.hidden = !!(typeof ME !== "undefined" && ME);
+  }
   function pollInject() {
     let n = 0;
     const t = setInterval(() => {
       n++;
       injectLessonDone();
       injectNoorBar();
-      injectReadAloud();
       injectHadithVoices();
+      syncAuthBtn();
       if (n > 30) clearInterval(t);
     }, 700);
   }

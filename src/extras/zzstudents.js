@@ -156,6 +156,66 @@ async function stApi(req, env, url) {
     return json({ ok: true });
   }
 
+  // تقرير أسبوعي لولي الأمر — بيتفتح بكود الطالب (من غير كلمة سر)
+  const mr = path.match(/^\/report\/(\d{6})$/);
+  if (mr && method === "GET") {
+    const st = await env.DB.prepare("SELECT id, name, grade FROM users WHERE code = ? AND role = 'student'").bind(mr[1]).first();
+    if (!st) return json({ error: "مفيش طالب بالكود ده" }, 404);
+    const since = new Date(Date.now() - 7 * 86400000).toISOString();
+    const attempts = await env.DB.prepare(
+      "SELECT quiz_id, score, total, created_at FROM attempts WHERE user_id = ? AND created_at >= ? ORDER BY created_at DESC LIMIT 100"
+    ).bind(st.id, since).all();
+    const lessons = await env.DB.prepare(
+      "SELECT lesson_id, created_at FROM lesson_progress WHERE user_id = ? AND created_at >= ? ORDER BY created_at DESC LIMIT 100"
+    ).bind(st.id, since).all();
+    const hz = await env.DB.prepare("SELECT COUNT(*) AS n FROM hifz WHERE user_id = ?").bind(st.id).first();
+    const allLessons = await env.DB.prepare("SELECT COUNT(*) AS n FROM lesson_progress WHERE user_id = ?").bind(st.id).first();
+    const rows = attempts.results || [];
+    const les = lessons.results || [];
+    const scoreSum = rows.reduce((a, r) => a + (r.score || 0), 0);
+    const totalSum = rows.reduce((a, r) => a + (r.total || 0), 0);
+    return json({
+      student: { name: st.name, grade: GRADE_NAME[st.grade] || "" },
+      week: {
+        attempts: rows.length,
+        lessons: les.length,
+        avg: totalSum ? Math.round((scoreSum / totalSum) * 100) : null,
+        points: stPoints(scoreSum, les.length)
+      },
+      totals: { lessons: allLessons ? allLessons.n : 0, hifz: hz ? hz.n : 0 },
+      recentQuizzes: rows.slice(0, 8).map((r) => ({
+        title: (QUIZ_BY_ID[r.quiz_id] || {}).title || r.quiz_id, score: r.score, total: r.total, at: r.created_at
+      })),
+      recentLessons: les.slice(0, 8).map((r) => ({
+        title: (LESSON_BY_ID[r.lesson_id] || {}).title || r.lesson_id, at: r.created_at
+      }))
+    });
+  }
+
+  // تحفيظ القرآن: الطالب بيعلّم السور اللي حفظها
+  if (path === "/hifz" && method === "GET") {
+    const user = await currentUser(req, env);
+    if (!user) return json({ error: "سجّل الدخول أولًا" }, 401);
+    const rows = await env.DB.prepare("SELECT surah, created_at FROM hifz WHERE user_id = ? ORDER BY surah").bind(user.id).all();
+    const list = rows.results || [];
+    return json({ surahs: list.map((r) => r.surah), count: list.length, last: list.length ? list[list.length - 1].created_at : null });
+  }
+  if (path === "/hifz" && method === "POST") {
+    const user = await currentUser(req, env);
+    if (!user) return json({ error: "سجّل الدخول أولًا" }, 401);
+    const body = await req.json().catch(() => ({}));
+    const surah = Number(body.surah);
+    const done = body.done !== false;
+    if (!(surah >= 1 && surah <= 114)) return json({ error: "رقم السورة غير صحيح" }, 400);
+    if (done) {
+      await env.DB.prepare("INSERT OR IGNORE INTO hifz (user_id, surah, created_at) VALUES (?,?,?)").bind(user.id, surah, new Date().toISOString()).run();
+    } else {
+      await env.DB.prepare("DELETE FROM hifz WHERE user_id = ? AND surah = ?").bind(user.id, surah).run();
+    }
+    const c = await env.DB.prepare("SELECT COUNT(*) AS n FROM hifz WHERE user_id = ?").bind(user.id).first();
+    return json({ ok: true, surah, done, count: c ? c.n : 0 });
+  }
+
   // لوحة المتصدرين: النقاط = ١٠ لكل إجابة صحيحة + ٥ لكل درس مكتمل
   if (path === "/leaderboard" && method === "GET") {
     const rows = await env.DB.prepare(
