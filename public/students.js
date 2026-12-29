@@ -426,9 +426,9 @@
       const f = ev.target;
       try {
         const res = await api("/st/challenge", { method: "POST", body: JSON.stringify({ code: f.code.value, quizId: f.quizId.value }) });
-        document.getElementById("cherr").innerHTML = `<div class="ok-msg">تم إرسال التحدي إلى ${h(res.to)} ✓</div>`;
+        (document.getElementById("cherr") || {}).innerHTML = `<div class="ok-msg">تم إرسال التحدي إلى ${h(res.to)} ✓</div>`;
       } catch (e) {
-        document.getElementById("cherr").innerHTML = `<div class="err">${h(e.message)}</div>`;
+        (document.getElementById("cherr") || {}).innerHTML = `<div class="err">${h(e.message)}</div>`;
       }
     });
   }
@@ -455,9 +455,9 @@
       const f = ev.target;
       try {
         await api("/st/password", { method: "POST", body: JSON.stringify({ password: f.password.value }) });
-        document.getElementById("pwderr").innerHTML = `<div class="ok-msg">تم تغيير كلمة السر ✓</div>`;
+        (document.getElementById("pwderr") || {}).innerHTML = `<div class="ok-msg">تم تغيير كلمة السر ✓</div>`;
       } catch (e) {
-        document.getElementById("pwderr").innerHTML = `<div class="err">${h(e.message)}</div>`;
+        (document.getElementById("pwderr") || {}).innerHTML = `<div class="err">${h(e.message)}</div>`;
       }
     });
   }
@@ -659,7 +659,7 @@
       data = await r.json();
       if (!r.ok) throw new Error(data.error || "خطأ");
     } catch (e) {
-      document.getElementById("dmBody").innerHTML = `<div class="err">${h(e.message)}</div>`;
+      (document.getElementById("dmBody") || {}).innerHTML = `<div class="err">${h(e.message)}</div>`;
       return;
     }
     const ld = document.getElementById("dmLoad"); if (ld) ld.remove();
@@ -706,7 +706,7 @@
     q.addEventListener("input", () => {
       clearTimeout(tmr);
       const v = q.value.trim();
-      if (v.length < 2) { document.getElementById("dmResults").innerHTML = ""; return; }
+      if (v.length < 2) { (document.getElementById("dmResults") || {}).innerHTML = ""; return; }
       tmr = setTimeout(async () => {
         try {
           const r = await fetch("/api/st/dm/search?q=" + encodeURIComponent(v), { credentials: "include" });
@@ -762,7 +762,7 @@
         const r = await fetch("/api/st/dm/thread/" + encodeURIComponent(peerId), { credentials: "include" });
         const d = await r.json();
         if (!r.ok) {
-          document.getElementById("dmMsgs").innerHTML = `<div class="card"><p class="small">${h(d.error || "المحادثة غير مفتوحة")}</p><a class="btn" href="#/messages">العودة إلى المحادثات</a></div>`;
+          (document.getElementById("dmMsgs") || {}).innerHTML = `<div class="card"><p class="small">${h(d.error || "المحادثة غير مفتوحة")}</p><a class="btn" href="#/messages">العودة إلى المحادثات</a></div>`;
           const f = document.getElementById("dmForm"); if (f) f.remove();
           return;
         }
@@ -994,7 +994,7 @@
         grid.querySelectorAll("[data-id]").forEach((b) => b.addEventListener("click", () => dmRequest(b.getAttribute("data-id"), b)));
         grid.querySelectorAll("[data-fr]").forEach((b) => b.addEventListener("click", () => frRequest(b.getAttribute("data-fr"), b)));
       } catch (e) {
-        document.getElementById("mbGrid").innerHTML = `<div class="err">${h(e.message)}</div>`;
+        (document.getElementById("mbGrid") || {}).innerHTML = `<div class="err">${h(e.message)}</div>`;
       }
     }
     await load("");
@@ -1018,7 +1018,7 @@
       d = await r.json();
       if (!r.ok) throw new Error(d.error || "تعذر التحميل");
     } catch (e) {
-      document.getElementById("rgMsg").innerHTML = `<span class="err">${h(e.message)}</span>`;
+      (document.getElementById("rgMsg") || {}).innerHTML = `<span class="err">${h(e.message)}</span>`;
       return;
     }
     const list = d.list || [];
@@ -1026,7 +1026,7 @@
     const fresh = lastSeen ? list.filter((u) => u.at > lastSeen) : [];
     const msg = document.getElementById("rgMsg");
     msg.textContent = fresh.length ? "أعضاء جدد منذ آخر زيارة: " + fresh.length : "لا يوجد أعضاء جدد منذ آخر زيارة.";
-    document.getElementById("rgBody").innerHTML = list.length ? `<div class="st-set">${list.map((u) => `
+    (document.getElementById("rgBody") || {}).innerHTML = list.length ? `<div class="st-set">${list.map((u) => `
       <div class="dm-row">
         <div class="dm-av">${h((u.name || "؟").trim().slice(0, 1))}</div>
         <div class="dm-row-t"><b>${h(u.name)}${fresh.some((f) => f.id === u.id) ? ' <span class="dm-badge">جديد</span>' : ""}</b>

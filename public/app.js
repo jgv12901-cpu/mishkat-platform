@@ -2037,9 +2037,9 @@ async function tafsirPage(n) {
   try {
     const r = await fetch("/api/tafsir/" + n + "?v=1");
     const arr = await r.json();
-    document.getElementById("tfList").innerHTML = (arr || []).map((x, i) => `<article class="hx-h"><span class="hx-n">${i + 1}</span><p style="white-space:pre-wrap">${esc(x.text || "")}</p></article>`).join("") || `<p class="small">لا يوجد تفسير متاح لهذه السورة.</p>`;
+    (document.getElementById("tfList") || {}).innerHTML = (arr || []).map((x, i) => `<article class="hx-h"><span class="hx-n">${i + 1}</span><p style="white-space:pre-wrap">${esc(x.text || "")}</p></article>`).join("") || `<p class="small">لا يوجد تفسير متاح لهذه السورة.</p>`;
   } catch (e) {
-    document.getElementById("tfList").innerHTML = `<p class="small">تعذّر تحميل التفسير. جرّب تحديث الصفحة.</p>`;
+    (document.getElementById("tfList") || {}).innerHTML = `<p class="small">تعذّر تحميل التفسير. جرّب تحديث الصفحة.</p>`;
   }
 }
 
@@ -2141,13 +2141,13 @@ async function hadithChapter(colId, secId) {
     const j = await r.json();
     items = (j.hadiths || []).map((h) => ({ n: h.hadithnumber, t: h.text || "" }));
   } catch (e) {
-    document.getElementById("hxList").innerHTML = `<p class="small">تعذّر تحميل أحاديث الباب. جرّب تحديث الصفحة.</p>`;
+    (document.getElementById("hxList") || {}).innerHTML = `<p class="small">تعذّر تحميل أحاديث الباب. جرّب تحديث الصفحة.</p>`;
     return;
   }
   const draw = (term) => {
     const t = String(term || "").trim();
     const list = t ? items.filter((x) => x.t.indexOf(t) >= 0) : items;
-    document.getElementById("hxList").innerHTML = list.length
+    (document.getElementById("hxList") || {}).innerHTML = list.length
       ? list.map((x) => `<article class="hx-h"><span class="hx-n">${esc(String(x.n))}</span><p>${esc(x.t)}</p></article>`).join("")
       : `<p class="small">لا يوجد حديث فيه هذه الكلمة في الباب.</p>`;
   };
@@ -3147,7 +3147,7 @@ async function quiz(id) {
       answers.push(checked ? Number(checked.value) : -1);
     }
     if (missing) {
-      document.getElementById("qerr").innerHTML = `<div class="err">أجب عن كل الأسئلة قبل الإرسال.</div>`;
+      (document.getElementById("qerr") || {}).innerHTML = `<div class="err">أجب عن كل الأسئلة قبل الإرسال.</div>`;
       return;
     }
     const btn = ev.target.querySelector("button");
@@ -3156,7 +3156,7 @@ async function quiz(id) {
       const res = await api(`${/^gq-/.test(q.id) ? "/gen-quizzes" : "/quizzes"}/${q.id}/submit`, { method: "POST", body: JSON.stringify({ answers }) });
       showResult(res, nav);
     } catch (e) {
-      document.getElementById("qerr").innerHTML = `<div class="err">${esc(e.message)}</div>`;
+      (document.getElementById("qerr") || {}).innerHTML = `<div class="err">${esc(e.message)}</div>`;
       btn.disabled = false;
     }
   });
@@ -3564,7 +3564,7 @@ async function contactPage() {
       Sound.send();
       await contactPage();
     } catch (e) {
-      document.getElementById("msgerr").innerHTML = `<div class="err">${esc(e.message)}</div>`;
+      (document.getElementById("msgerr") || {}).innerHTML = `<div class="err">${esc(e.message)}</div>`;
     }
   });
   window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
@@ -3622,7 +3622,7 @@ async function threadPage(studentId) {
       Sound.send();
       await threadPage(studentId);
     } catch (e) {
-      document.getElementById("replyerr").innerHTML = `<div class="err">${esc(e.message)}</div>`;
+      (document.getElementById("replyerr") || {}).innerHTML = `<div class="err">${esc(e.message)}</div>`;
     }
   });
   window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
@@ -3903,7 +3903,7 @@ function loginPage() {
       await boot();
       location.hash = ME.role === "teacher" ? "#/me" : "#/me";
     } catch (e) {
-      document.getElementById("lerr").innerHTML = `<div class="err">${esc(e.message)}</div>`;
+      (document.getElementById("lerr") || {}).innerHTML = `<div class="err">${esc(e.message)}</div>`;
     }
   });
 }
@@ -3940,7 +3940,7 @@ async function registerPage() {
       await boot();
       location.hash = "#/quizzes";
     } catch (e) {
-      document.getElementById("rerr").innerHTML = `<div class="err">${esc(e.message)}</div>`;
+      (document.getElementById("rerr") || {}).innerHTML = `<div class="err">${esc(e.message)}</div>`;
     }
   });
 }
