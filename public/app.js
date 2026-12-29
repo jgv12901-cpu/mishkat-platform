@@ -730,6 +730,20 @@ function playDailyAyah() {
   attempt();
 }
 
+// تطبيع البحث العربي: إزالة التشكيل والتطويل وتوحيد الألف والهمزات
+function mkNorm(t) {
+  return String(t || "")
+    .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "")
+    .replace(/\u0640/g, "")
+    .replace(/[\u0622\u0623\u0625\u0671\u0627]/g, "ا")
+    .replace(/\u0649/g, "ي")
+    .replace(/\u0629/g, "ه")
+    .replace(/[\u0624]/g, "و")
+    .replace(/[\u0626]/g, "ي")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 async function route() {
   const h = (location.hash || "#/").replace(/^#/, "");
   const parts = h.split("/").filter(Boolean);
@@ -1843,7 +1857,8 @@ async function quranPage() {
   const grid = document.getElementById("sgrid");
   const draw = () => {
     const q = (document.getElementById("qsearch").value || "").trim();
-    const list = (tab === "short" ? short : data.surahs).filter((s) => !q || s.name.indexOf(q) >= 0 || String(s.n) === q);
+    const nq = mkNorm(q);
+    const list = (tab === "short" ? short : data.surahs).filter((s) => !q || mkNorm(s.name).indexOf(nq) >= 0 || String(s.n) === q);
     grid.innerHTML = list.length ? list.map((s) => `
       <a class="surah-card" href="#/quran/${s.n}">
         <span class="surah-num">${s.n}</span>
@@ -1918,7 +1933,8 @@ function openReciterPicker(onPick) {
   const headEl = box.querySelector(".rec-count");
   const draw = (q) => {
     const term = String(q || "").trim();
-    const items = list.filter((x) => !term || x.name.indexOf(term) >= 0);
+    const nterm = mkNorm(term);
+    const items = list.filter((x) => !term || mkNorm(x.name).indexOf(nterm) >= 0);
     listEl.innerHTML = items.map((x) => '<button class="rec-item' + (x.id === RECITER_ID ? ' on' : '') + '" data-id="' + x.id + '" type="button">'
       + '<span class="rec-ico">' + esc(initials(x.name)) + '</span>'
       + '<span class="rec-meta"><b>' + esc(x.name) + '</b><span>' + esc(x.moshaf || "") + '</span></span>'
@@ -2025,7 +2041,7 @@ async function tafsirPage(n) {
     const box = document.getElementById("tfSearch");
     if (box) box.addEventListener("input", () => {
       const t = box.value.trim();
-      document.querySelectorAll("#tfGrid .surah-card").forEach((el) => { el.hidden = !!t && el.textContent.indexOf(t) < 0; });
+      const nt = mkNorm(t); document.querySelectorAll("#tfGrid .surah-card").forEach((el) => { el.hidden = !!t && mkNorm(el.textContent).indexOf(nt) < 0; });
     });
     return;
   }
@@ -2713,14 +2729,13 @@ async function textbooksSubjectPage(gradeId, subjectId) {
   const subject = (cat.subjects || []).find((x) => x.id === subjectId) || { name: subjectId };
   app.innerHTML = `
     <a class="small" href="#/textbooks/${esc(gradeId)}">← ${esc(grade.name)}</a>
-    ${pgHero("كتب " + subject.name + " — " + grade.name, "اختر الفصل الدراسي، وسيُفتح كتاب الوزارة من بوابة عين الرسمية.", "book")}
+    ${pgHero("كتب " + subject.name + " — " + grade.name, "كتاب الوزارة يُفتح من بوابة عين الرسمية بعد تسجيل الدخول بحساب مدرستي.", "book")}
     <div class="grid">
-      ${["1", "2"].map((t) => `
-        <a class="sec-tile note-tile" href="${TB_PORTAL}" target="_blank" rel="noopener">
-          <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
-          <strong>${TERM_NAME[t]}</strong>
-          <small>كتاب ${esc(subject.name)}</small>
-        </a>`).join("")}
+      <a class="sec-tile note-tile" href="${TB_PORTAL}" target="_blank" rel="noopener">
+        <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
+        <strong>افتح بوابة عين</strong>
+        <small>كتاب ${esc(subject.name)} للفصلين</small>
+      </a>
     </div>
     <div class="card" style="margin-top:14px">
       <div class="meta">كتاب الوزارة يُفتح من بوابة عين الرسمية بعد تسجيل الدخول بحسابك في منصة مدرستي، ولا تُخزّن المنصة نسخة منه.</div>
