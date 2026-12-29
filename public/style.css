@@ -1294,3 +1294,10 @@ body.has-mini-dock{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
 /* فقاعة الأذان: فوق المشغّل العائم */
 .adhan-bubble{ bottom: calc(150px + env(safe-area-inset-bottom)) }
 @media(min-width:760px){ .adhan-bubble{ bottom: 24px; inset-inline-start: 24px; inset-inline-end: auto; max-width: 420px } }
+
+/* زر «اقرأ لي» لصفحات المحتوى بلا صوت مسجّل */
+.tts-bar{ position:fixed; inset-inline-start:10px; bottom:calc(74px + env(safe-area-inset-bottom)); z-index:8900 }
+.tts-btn{ font-family:inherit; font-size:13px; font-weight:700; padding:10px 14px; min-height:44px; border-radius:999px;
+  border:1px solid #C9A227; background:#1d1810; color:#F0E2B8; box-shadow:0 8px 20px rgba(0,0,0,.45) }
+.tts-btn.on{ background:#E4C878; color:#14110c }
+@media(min-width:760px){ .tts-bar{ inset-inline-start:24px; bottom:24px } }
