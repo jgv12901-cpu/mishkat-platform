@@ -219,6 +219,11 @@ def main():
                 rejected.append((ident, "metadata: %s" % exc))
                 continue
             md = meta.get("metadata", {}) or {}
+            publisher = str(md.get("publisher") or "").strip()
+            imprint = str(md.get("date") or md.get("year") or "").strip()
+            if not publisher or not imprint:
+                rejected.append((ident, "no edition data"))
+                continue
             raw_year = str(md.get("year") or md.get("date") or d.get("year") or "")
             ym = re.search(r"(1[3-9][0-9]{2}|20[0-2][0-9])", raw_year)
             if ym:
