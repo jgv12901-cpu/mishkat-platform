@@ -1240,8 +1240,9 @@
     const b = document.createElement("div");
     b.id = "adhanBubble";
     b.className = "adhan-bubble";
-    b.innerHTML = '<span class="adhan-ico" aria-hidden="true">\u{1F54C}</span>' +
-      '<span class="adhan-txt"><b>الأذان — ' + (PR_NAMES[key] || "") + '</b><span class="small">يعمل الآن</span></span>' +
+    b.innerHTML = '<span class="adhan-logo-wrap"><img src="/logo.jpg" alt="شعار مشكاة" class="adhan-logo" />' +
+      '<span class="adhan-logo-word">الأذان</span></span>' +
+      '<span class="adhan-txt"><b>أذان ' + (PR_NAMES[key] || "") + '</b><span class="small">حان الآن وقت الصلاة</span></span>' +
       '<button type="button" class="adhan-btn" id="adhanMute" aria-label="إسكات الأذان">\u{1F50A}</button>' +
       '<button type="button" class="adhan-btn" id="adhanClose" aria-label="إغلاق">\u2715</button>';
     document.body.appendChild(b);
@@ -1262,11 +1263,14 @@
     const dayKey = "mk_adhan_day_" + new Date().toDateString() + "_" + key;
     if (localStorage.getItem(dayKey) === "1") return;
     localStorage.setItem(dayKey, "1");
+    // الفقاعة تظهر دائمًا في وقت الأذان، حتى لو المتصفح منع تشغيل الصوت تلقائيًا
+    try { prBubble(key); } catch (e) {}
     try {
       if (!prState.audio) prState.audio = new Audio("/audio/adhan.mp3");
       prState.audio.muted = false;
       prState.audio.currentTime = 0;
-      prState.audio.play().then(() => prBubble(key)).catch(() => {});
+      const pr = prState.audio.play();
+      if (pr && pr.catch) pr.catch(() => {});
     } catch (e) {}
   }
   var PR_TZ_CITY = {
@@ -1299,19 +1303,45 @@
     prState.started = true;
     const c = prCoords() || prTzCoords();
     if (!prState.data) {
-      try { prState.data = await api("/st/prayer?lat=" + c.lat + "&lng=" + c.lng); } catch (e) { prState.started = false; return; }
+      try { prState.data = await api("/st/prayer?lat=" + c.lat + "&lng=" + c.lng); } catch (e) {
+        prState.started = false;
+        setTimeout(() => { try { injectPrayerBar(); } catch (err) {} }, 60000);
+        return;
+      }
     }
     const unlock = () => { if (localStorage.getItem("mk_adhan_off") !== "1") prUnlock(); };
     document.addEventListener("pointerdown", unlock, { once: true });
     document.addEventListener("touchstart", unlock, { once: true });
-    prState.timer = setInterval(() => {
+    const tick = () => {
       if (localStorage.getItem("mk_adhan_off") === "1") return;
+      try {
+        const d = prState.data && prState.data.date;
+        const today = new Date();
+        const key = String(today.getDate()).padStart(2, "0") + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + today.getFullYear();
+        if (d && d !== key) {
+          prState.data = null;
+          api("/st/prayer?lat=" + c.lat + "&lng=" + c.lng).then((r) => { prState.data = r; }).catch(() => {});
+          return;
+        }
+      } catch (e) {}
       const now = new Date();
       const nowMin = now.getHours() * 60 + now.getMinutes();
       const t = prState.data && prState.data.timings;
       if (!t) return;
-      for (const k of PR_ORDER) if (prMinutes(t[k]) === nowMin) prPlayAdhan(k);
-    }, 20000);
+      // نافذة سماح 20 دقيقة: تغطي التبويب النائم أو فتح الصفحة بعد الأذان بوقت قصير
+      for (const k of PR_ORDER) {
+        const at = prMinutes(t[k]);
+        if (nowMin >= at && nowMin - at <= 20) prPlayAdhan(k);
+      }
+    };
+    tick();
+    prState.timer = setInterval(tick, 20000);
+    try {
+      if (/[?&]adhan=(test|1)\b/.test(location.search)) {
+        const nowMin0 = new Date().getHours() * 60 + new Date().getMinutes();
+        prBubble(prNext(nowMin0 - 1).key);
+      }
+    } catch (e) {}
   }
   // مفتاح صغير في القائمة الجانبية لإيقاف/تشغيل الأذان (مش ظاهر على الشاشة)
   function injectAdhanToggle() {

@@ -719,8 +719,8 @@ async function route() {
     if (parts[0] === "booklet") return bookletPage(parts[1]);
     if (parts[0] === "library") return libraryPage();
     if (parts[0] === "index") return indexPage();
-    if (parts[0] === "fortress" || parts[0] === "game") {
-      if (window.MK_ROUTES && window.MK_ROUTES.fortress) { window.MK_ROUTES.fortress(); return; }
+    if (parts[0] === "fortress") {
+      location.hash = "#/"; return;
     }
     if (parts[0] === "k") return libBookPage(parts[1]);
     if (parts[0] === "books") return booksPage();
@@ -2466,7 +2466,6 @@ async function libraryPage() {
   app.innerHTML = `
     ${pgHero("المكتبة", "كل مواد المنصة في مكان واحد: مذكرات للمراجعة، وكتب كاملة، وملخصات سريعة.", "shelf")}
     <div class="tile-row">
-      <a class="sec-tile" href="#/fortress"><span class="sec-icon">${ico("star")}</span><strong>قاعدة مشكاة</strong><small>لعبة استراتيجية: ابنِ قاعدتك وجهّز وحداتك وهاجم القواعد المنافسة</small></a>
       <a class="sec-tile" href="#/notes"><span class="sec-icon">${ico("book")}</span><strong>المذكرات</strong><small>مذكرة لكل صف ومادة، تُقرأ وتُطبع أو تُحفظ PDF</small></a>
       <a class="sec-tile" href="#/books"><span class="sec-icon">${ico("cap")}</span><strong>الكتب</strong><small>كتاب المنصة لكل مادة: فهرس وفصول كاملة</small></a>
       <a class="sec-tile" href="#/index"><span class="sec-icon">${ico("shelf")}</span><strong>فهرس الكتب</strong><small>كتب كاملة بصيغة PDF داخل المنصة، لكل كتاب رقم ثابت تبحث به</small></a>
@@ -2530,6 +2529,31 @@ async function indexPage() {
   if (inp) inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") go(); });
 }
 
+async function libTextPage(b) {
+  app.innerHTML = `<a class="small" href="#/index">← فهرس الكتب</a>
+    ${pgHero(b.title, (b.author || "مؤلف غير معروف"), "cap")}
+    <div class="card"><p class="small">جارٍ تحميل النص…</p></div>`;
+  let data = null;
+  try { data = await (await fetch("/texts/" + Number(b.n) + ".json", { cache: "force-cache" })).json(); } catch (e) {}
+  if (!data || !data.parts) {
+    try { data = await api("/library/text/" + Number(b.n)); } catch (e) {}
+  }
+  if (!data || !data.parts) {
+    app.innerHTML = `<div class="card"><h2>تعذّر تحميل نص الكتاب الآن</h2><p class="small">حاول مرة أخرى بعد قليل.</p><a class="btn" href="#/index">فهرس الكتب</a></div>`;
+    return;
+  }
+  const paras = data.parts.join("\n").split(/\n+/).filter((t) => t.trim().length > 1);
+  app.innerHTML = `
+    <a class="small" href="#/index">← فهرس الكتب</a>
+    ${pgHero(b.title, b.author || "مؤلف غير معروف", "cap")}
+    <div class="card">
+      <div class="meta">رقم الكتاب في الفهرس: <b>${b.n}</b> · ${esc(b.category || "تراث")}</div>
+      ${b.note ? `<p class="small">${esc(b.note)}</p>` : ""}
+      <p class="small">المصدر: <a href="https://ar.wikisource.org/wiki/${encodeURIComponent((b.source || "").replace(/^ar\.wikisource\.org\/wiki\//, "").replace(/ /g, "_"))}" target="_blank" rel="noopener">ويكي مصدر</a> · الترخيص: ${esc(b.license || "CC BY-SA 4.0")}</p>
+    </div>
+    <article class="card ft-reader">${paras.map((t) => `<p>${esc(t)}</p>`).join("")}</article>`;
+}
+
 async function libBookPage(n) {
   let data = null;
   try { data = await api("/library/book/" + Number(n)); } catch (e) {}
@@ -2538,6 +2562,7 @@ async function libBookPage(n) {
     return;
   }
   const b = data.book;
+  if (b.kind === "text") { return libTextPage(b); }
   const mb = b.size ? (b.size / 1048576).toFixed(1) + " ميجا" : "";
   app.innerHTML = `
     <a class="small" href="#/index">← فهرس الكتب</a>
@@ -2690,12 +2715,11 @@ async function notesPage() {
   const cards = Object.entries(groups).map(([key, g]) => {
     const gradeName = (cat.grades.find((x) => x.id === g.grade) || {}).name || g.grade;
     const subjectName = (cat.subjects.find((x) => x.id === g.subject) || {}).name || g.subject;
-    return `<article class="card">
-      <div class="card-head">${ico("book")}<span class="pill">${esc(gradeName)}</span></div>
-      <h3>مذكرة ${esc(subjectName)}</h3>
-      <div class="meta">${g.lessons.length} درسًا · تُقرأ هنا وتُطبع أو تُحفظ PDF</div>
-      <a class="more" href="#/note/${key}">افتح المذكرة ←</a>
-    </article>`;
+    return `<a class="sec-tile note-tile" href="#/note/${key}">
+      <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
+      <strong>مذكرة ${esc(subjectName)}</strong>
+      <small>${esc(gradeName)}</small>
+    </a>`;
   }).join("");
   app.innerHTML = `
     <h1>المذكرات</h1>

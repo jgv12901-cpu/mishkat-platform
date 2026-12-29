@@ -25,8 +25,12 @@ function __libMeta(row) {
     parts: row.parts || 1,
     fileId: row.file_id,
     remote: !!remote,
-    url: remote ? "/api/library/bookfile/" + row.n : "/books/" + row.n + ".pdf",
-    dl: remote ? "/api/library/bookfile/" + row.n + "?dl=1" : "/books/" + row.n + ".pdf",
+    kind: /^(ws|text):/.test(String(row.file_id || "")) ? "text" : "pdf",
+    source: row.src_item || "",
+    license: row.rights_basis || "",
+    url: /^(ws|text):/.test(String(row.file_id || "")) ? "#/t/" + row.n
+      : (remote ? "/api/library/bookfile/" + row.n : "/books/" + row.n + ".pdf"),
+    dl: /^(ws|text):/.test(String(row.file_id || "")) ? "" : (remote ? "/api/library/bookfile/" + row.n + "?dl=1" : "/books/" + row.n + ".pdf"),
   };
 }
 
@@ -37,7 +41,7 @@ worker_default.fetch = async function (req, env, ctx) {
 
   if (path === "/api/library/catalog" && req.method === "GET") {
     const rows = await env.DB.prepare(
-      "SELECT b.n, b.title, b.author, b.category, b.era, b.note, b.file_id, f.size, b.parts, b.cleared FROM library_books b LEFT JOIN files f ON f.id = b.file_id WHERE COALESCE(b.cleared,1)=1 ORDER BY b.n ASC LIMIT 500"
+      "SELECT b.n, b.title, b.author, b.category, b.era, b.note, b.file_id, f.size, b.parts, b.cleared, b.src_item, b.rights_basis FROM library_books b LEFT JOIN files f ON f.id = b.file_id WHERE COALESCE(b.cleared,1)=1 ORDER BY b.n ASC LIMIT 500"
     ).all();
     const books = (rows.results || []).map(__libMeta);
     const cats = {};
@@ -143,6 +147,21 @@ worker_default.fetch = async function (req, env, ctx) {
     return new Response(stream, { status: 200, headers });
   }
 
+
+  const textroute = path.match(/^\/api\/library\/text\/(\d{1,4})$/);
+  if (textroute && req.method === "GET") {
+    const n = Number(textroute[1]);
+    const row = await env.DB.prepare(
+      "SELECT b.n, b.title, b.author, b.category, b.note, b.file_id, b.cleared, b.src_item, b.rights_basis FROM library_books b WHERE b.n = ?"
+    ).bind(n).first();
+    if (!row || row.cleared === 0) return json({ error: "لا يوجد كتاب بهذا الرقم" }, 404);
+    const parts = await env.DB.prepare(
+      "SELECT body FROM book_text_parts WHERE n = ? ORDER BY idx ASC"
+    ).bind(n).all();
+    if (!parts.results || !parts.results.length) return json({ error: "لا يوجد نص لهذا الكتاب" }, 404);
+    return json({ book: __libMeta(row), parts: parts.results.map((r) => r.body) });
+  }
+
   const bookfile = path.match(/^\/api\/library\/bookfile\/(\d{1,4})$/);
   if (bookfile && req.method === "GET") {
     const row = await env.DB.prepare(
@@ -181,7 +200,7 @@ worker_default.fetch = async function (req, env, ctx) {
   const one = path.match(/^\/api\/library\/book\/(\d{1,4})$/);
   if (one && req.method === "GET") {
     const row = await env.DB.prepare(
-      "SELECT b.n, b.title, b.author, b.category, b.era, b.note, b.file_id, f.size, b.parts, b.cleared FROM library_books b LEFT JOIN files f ON f.id = b.file_id WHERE b.n = ?"
+      "SELECT b.n, b.title, b.author, b.category, b.era, b.note, b.file_id, f.size, b.parts, b.cleared, b.src_item, b.rights_basis FROM library_books b LEFT JOIN files f ON f.id = b.file_id WHERE b.n = ?"
     )
       .bind(Number(one[1]))
       .first();
