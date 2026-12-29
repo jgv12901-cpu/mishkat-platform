@@ -922,7 +922,7 @@ h3[id^="sec-"]{scroll-margin-top:92px}
 
 /* فقاعة مشغل القرآن العائمة (زي هيد الماسنجر) */
 body.has-mini{padding-bottom:0}
-.q-bubble{position:fixed;right:14px;bottom:88px;z-index:95;width:58px;height:58px;touch-action:none}
+.q-bubble{position:fixed;right:14px;top:74px;bottom:auto;z-index:95;width:58px;height:58px;touch-action:none}
 .q-bubble[hidden]{display:none}
 .qb-head{width:58px;height:58px;border-radius:50%;padding:0;border:2px solid rgba(217,184,92,.85);background:#141210;box-shadow:0 10px 24px rgba(0,0,0,.4),0 0 0 4px rgba(217,184,92,.12);display:grid;place-items:center;cursor:grab;overflow:hidden}
 .q-bubble.drag .qb-head{cursor:grabbing;box-shadow:0 14px 30px rgba(0,0,0,.5),0 0 0 6px rgba(217,184,92,.18)}
@@ -1135,3 +1135,12 @@ body.has-mini-dock{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
 .qb-mini-time{position:absolute;top:-21px;left:50%;transform:translateX(-50%);display:none;font-size:9px;font-weight:700;line-height:1;padding:2px 6px;border-radius:999px;background:rgba(16,12,6,.92);border:1px solid rgba(255,255,255,.35);color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}
 .q-bubble:not(.docked) .qb-mini-time{display:block}
 .q-bubble.docked .qb-mini-time{display:none}
+
+/* فهرس الكتب المرقّمة */
+.bk-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.bk-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid #E6DCC6;border-radius:14px;background:#fffdf6;text-decoration:none;color:inherit}
+.bk-row:active{background:#FBF3DF}
+.bk-n{flex:0 0 auto;min-width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(180deg,#FCF4DE,#F1E1B8);border:1px solid #D9C187;color:#7A5A16;font-size:15px;font-weight:800}
+.bk-t{display:flex;flex-direction:column;min-width:0}
+.bk-t strong{font-size:15px}
+.bk-t small{color:#8b8070;font-size:12.5px}

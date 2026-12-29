@@ -490,7 +490,7 @@ function ensureMini() {
     m.style.bottom = "auto";
     return p2;
   };
-  const saved = (() => { try { return JSON.parse(localStorage.getItem("mk_qb_pos") || "null"); } catch (e) { return null; } })();
+  const saved = (() => { try { return JSON.parse(localStorage.getItem("mk_qb_pos2") || "null"); } catch (e) { return null; } })();
   if (saved && typeof saved.x === "number") place(saved.x, saved.y);
   if (docked) setDock(true);
 
@@ -518,7 +518,7 @@ function ensureMini() {
         setDock(true);
       } else {
         setDock(false);
-        try { localStorage.setItem("mk_qb_pos", JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top) })); } catch (e) {}
+        try { localStorage.setItem("mk_qb_pos2", JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top) })); } catch (e) {}
       }
     } else if (!docked) {
       panel.hidden = !panel.hidden;
@@ -717,6 +717,8 @@ async function route() {
     if (parts[0] === "slide") return slidePage(parts[1]);
     if (parts[0] === "booklet") return bookletPage(parts[1]);
     if (parts[0] === "library") return libraryPage();
+    if (parts[0] === "index") return indexPage();
+    if (parts[0] === "k") return libBookPage(parts[1]);
     if (parts[0] === "books") return booksPage();
     if (parts[0] === "book") return bookPage(parts[1]);
     if (parts[0] === "summaries") return summariesPage();
@@ -2462,6 +2464,7 @@ async function libraryPage() {
     <div class="tile-row">
       <a class="sec-tile" href="#/notes"><span class="sec-icon">${ico("book")}</span><strong>المذكرات</strong><small>مذكرة لكل صف ومادة، تُقرأ وتُطبع أو تُحفظ PDF</small></a>
       <a class="sec-tile" href="#/books"><span class="sec-icon">${ico("cap")}</span><strong>الكتب</strong><small>كتاب المنصة لكل مادة: فهرس وفصول كاملة</small></a>
+      <a class="sec-tile" href="#/index"><span class="sec-icon">${ico("shelf")}</span><strong>فهرس الكتب</strong><small>كتب كاملة بصيغة PDF داخل المنصة، لكل كتاب رقم ثابت تبحث به</small></a>
       <a class="sec-tile" href="#/ebooks"><span class="sec-icon">${ico("cap")}</span><strong>كتب خارجية</strong><small>نصوص كلاسيكية في الملك العام وروابط رسمية لكتب المناهج</small></a>
       <a class="sec-tile" href="#/summaries"><span class="sec-icon">${ico("check")}</span><strong>الملخصات</strong><small>خلاصة كل درس في نقاط سريعة للمراجعة</small></a>
     </div>
@@ -2477,6 +2480,72 @@ async function libraryPage() {
         </p>
       </article>`; }).join("")}
     </div>`;
+}
+
+async function indexPage() {
+  let data = { books: [], total: 0 };
+  try { data = await api("/library/catalog"); } catch (e) {}
+  const books = data.books || [];
+  const cats = {};
+  books.forEach((b) => { const k = b.category || "عام"; (cats[k] = cats[k] || []).push(b); });
+  const catKeys = Object.keys(cats);
+  app.innerHTML = `
+    <a class="small" href="#/library">← المكتبة</a>
+    ${pgHero("فهرس الكتب", "كل كتاب له رقم ثابت. اكتب الرقم في الخانة، أو اختر من الفهرس، والكتاب يفتح داخل المنصة.", "shelf")}
+    <div class="card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <b>اكتب رقم الكتاب</b>
+      <input id="bkNum" type="number" inputmode="numeric" min="1" placeholder="الرقم" style="max-width:120px" />
+      <button class="btn" id="bkGo" type="button">افتح الكتاب</button>
+      <span class="small" id="bkMsg"></span>
+    </div>
+    <div class="section-title"><h2>الفهرس</h2><span class="small">${books.length} كتابًا</span></div>
+    ${books.length ? catKeys.map((k) => `
+      <div class="card">
+        <div class="card-head">${ico("shelf")}<span class="pill">${esc(k)}</span><span class="small">${cats[k].length}</span></div>
+        <div class="bk-list">
+          ${cats[k].map((b) => `<a class="bk-row" href="#/k/${b.n}">
+            <b class="bk-n">${b.n}</b>
+            <span class="bk-t"><strong>${esc(b.title)}</strong><small>${esc(b.author || "")}${b.era ? " · " + esc(b.era) : ""}</small></span>
+          </a>`).join("")}
+        </div>
+      </div>`).join("") : `<div class="card"><p class="small">الفهرس قيد التجهيز، والكتب تُضاف تباعًا.</p></div>`}`;
+
+  const go = () => {
+    const el = document.getElementById("bkNum");
+    const msg = document.getElementById("bkMsg");
+    const v = Number(String((el && el.value) || "").replace(/[^0-9]/g, ""));
+    const found = books.find((b) => Number(b.n) === v);
+    if (!v) { if (msg) msg.textContent = "اكتب رقمًا أولًا."; return; }
+    if (!found) { if (msg) msg.textContent = "لا يوجد كتاب بهذا الرقم. راجع الفهرس."; return; }
+    location.hash = "#/k/" + found.n;
+  };
+  const btn = document.getElementById("bkGo");
+  if (btn) btn.addEventListener("click", go);
+  const inp = document.getElementById("bkNum");
+  if (inp) inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") go(); });
+}
+
+async function libBookPage(n) {
+  let data = null;
+  try { data = await api("/library/book/" + Number(n)); } catch (e) {}
+  if (!data || !data.book) {
+    app.innerHTML = `<div class="card"><h2>لا يوجد كتاب بهذا الرقم</h2><p class="small">راجع الفهرس واختر رقمًا موجودًا.</p><a class="btn" href="#/index">فهرس الكتب</a></div>`;
+    return;
+  }
+  const b = data.book;
+  const mb = b.size ? (b.size / 1048576).toFixed(1) + " ميجا" : "";
+  app.innerHTML = `
+    <a class="small" href="#/index">← فهرس الكتب</a>
+    ${pgHero(b.title, (b.author || "مؤلف غير معروف") + (b.era ? " · " + b.era : ""), "cap")}
+    <div class="card">
+      <div class="meta">رقم الكتاب في الفهرس: <b>${b.n}</b> · ${esc(b.category)}${mb ? " · " + mb : ""}</div>
+      ${b.note ? `<p class="small">${esc(b.note)}</p>` : ""}
+      <p style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 0">
+        <a class="btn" href="${esc(b.url)}" target="_blank" rel="noopener">اقرأ الكتاب</a>
+        <a class="btn ghost" href="${esc(b.dl)}" download>حمّل PDF ⤓</a>
+      </p>
+    </div>
+    ${innerWidth >= 820 ? `<div class="card" style="padding:8px"><iframe src="${esc(b.url)}" style="width:100%;height:72vh;border:0;border-radius:12px" title="${esc(b.title)}"></iframe></div>` : `<p class="small">الكتاب يُقرأ داخل المنصة على الشاشات الكبيرة، وعلى الجوال استخدم زر «اقرأ الكتاب» أو حمّله.</p>`}`;
 }
 
 async function booksPage() {
