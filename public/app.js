@@ -820,6 +820,7 @@ async function route() {
     try { app.setAttribute("data-ready", "1"); } catch (e) {}
     try { if (window.MK_STUDENTS) { window.MK_STUDENTS.injectLessonDone(); window.MK_STUDENTS.injectNoorBar(); } } catch (e) {}
     try { AUDIO_BUBBLE.sync(); } catch (e) {}
+    try { MINIWATCH.sync(); } catch (e) {}
   }
 }
 
@@ -1003,17 +1004,134 @@ async function grades() {
 
 // ===== الشرح المرئي: مشاهد متحركة على شاشة الدرس مع الشرح المسموع =====
 function watchCards(l) {
-  const cards = [{ k: "title", h: l.title, b: l.intro || "", bullets: [] }];
-  (l.sections || []).forEach((sec) => {
-    cards.push({
-      k: "scene",
-      h: sec.heading || "",
-      b: sec.body || "",
-      bullets: (sec.examples || []).map((ex) => ({ t: ex.text || "", n: ex.note || "" }))
+  const clean = (t) => String(t || "").replace(/\s+/g, " ").trim();
+  const cut = (t) => {
+    const out = [];
+    clean(t).split(/(?<=[.!؟؛:])\s+/).forEach((part) => {
+      if (part.length <= 95) { if (part) out.push(part); return; }
+      let buf = "";
+      part.split(/(?<=،)\s+/).forEach((piece) => {
+        if ((buf + " " + piece).trim().length <= 95) buf = (buf + " " + piece).trim();
+        else { if (buf) out.push(buf); buf = piece; }
+      });
+      if (buf) out.push(buf);
     });
+    return out;
+  };
+  const cards = [];
+  const introBits = cut(l.intro);
+  cards.push({ k: "title", h: l.title, b: introBits[0] || "", bullets: [] });
+  introBits.slice(1).forEach((t) => cards.push({ k: "scene", h: l.title, b: t, bullets: [] }));
+  (l.sections || []).forEach((sec) => {
+    cards.push({ k: "head", h: sec.heading || "", b: "", bullets: [] });
+    cut(sec.body).forEach((t) => cards.push({ k: "scene", h: sec.heading || "", b: t, bullets: [] }));
+    (sec.examples || []).slice(0, 3).forEach((ex) => cards.push({ k: "ex", h: sec.heading || "", b: "", bullets: [{ t: ex.text || "", n: ex.note || "" }] }));
   });
-  if (l.tip) cards.push({ k: "tip", h: "خلاصة الدرس", b: l.tip, bullets: [] });
+  if (l.tip) cut(l.tip).forEach((t, i) => cards.push({ k: "tip", h: i === 0 ? "خلاصة الدرس" : "", b: t, bullets: [] }));
   return cards;
+}
+
+// ===== المشغّل الصغير: يصغّر شرح الدرس المرئي لأسفل الشاشة ويكمل مع التنقل =====
+const MINIWATCH = (() => {
+  let box = null, ttl = null, sub = null, art = null, prog = null, btn = null, big = null, timer = null;
+  const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
+  const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg>';
+  function build() {
+    if (box) return;
+    box = document.createElement("div");
+    box.id = "miniWatch";
+    box.className = "mini-watch";
+    box.setAttribute("dir", "rtl");
+    box.innerHTML = `
+      <span class="mw-art" id="mwArt"></span>
+      <span class="mw-txt"><b id="mwTitle"></b><span id="mwSub"></span></span>
+      <button class="mw-btn" id="mwPlay" type="button" aria-label="تشغيل أو إيقاف">${PLAY}</button>
+      <a class="mw-open" id="mwOpen" href="#/">تكبير</a>
+      <button class="mw-x" id="mwClose" type="button" aria-label="إغلاق المشغّل">إخفاء</button>
+      <span class="mw-bar"><i id="mwProg"></i></span>`;
+    document.body.appendChild(box);
+    art = box.querySelector("#mwArt");
+    ttl = box.querySelector("#mwTitle");
+    sub = box.querySelector("#mwSub");
+    prog = box.querySelector("#mwProg");
+    btn = box.querySelector("#mwPlay");
+    big = box.querySelector("#mwOpen");
+    btn.addEventListener("click", () => {
+      const el = QP.el;
+      if (el.paused) { const p = el.play(); if (p && p.catch) p.catch(() => {}); }
+      else el.pause();
+      sync();
+    });
+    box.querySelector("#mwClose").addEventListener("click", () => { QP.close(); sync(); });
+    timer = setInterval(() => { if (box && box.classList.contains("on")) paint(); }, 600);
+  }
+  const mmss = (v) => { v = Math.max(0, Math.floor(v || 0)); return Math.floor(v / 60) + ":" + String(v % 60).padStart(2, "0"); };
+  function paint() {
+    if (!box) return;
+    const el = QP.el;
+    const W = window.__WATCH;
+    const dur = el.duration || 0;
+    const id = (QP.n || "").indexOf("lesson:") === 0 ? QP.n.slice(7) : "";
+    let sceneTitle = QP.title || "شرح الدرس";
+    let sceneNo = "";
+    if (W && W.id === id && typeof W.scene === "function") {
+      const i = W.scene();
+      const c = (W.cards || [])[i];
+      if (c) { sceneTitle = c.h || sceneTitle; sceneNo = "المشهد " + (i + 1) + " من " + (W.cards || []).length; }
+      art.innerHTML = (W.artAt ? W.artAt(i) : "");
+    }
+    ttl.textContent = sceneTitle;
+    sub.textContent = (el.paused ? "متوقف" : "يعمل") + (sceneNo ? " · " + sceneNo : "") + (dur ? " · " + mmss(el.currentTime) + " / " + mmss(dur) : "");
+    prog.style.width = dur ? Math.min(100, (el.currentTime / dur) * 100) + "%" : "0%";
+    btn.innerHTML = el.paused ? PLAY : PAUSE;
+    big.href = "#/watch/" + id;
+  }
+  function sync() {
+    const el = QP.el;
+    const id = (QP.n || "").indexOf("lesson:") === 0 ? QP.n.slice(7) : "";
+    const now = (location.hash || "#/").replace(/\?.*$/, "");
+    const onWatch = id && (now === "#/watch/" + id || now === "#/lesson/" + id);
+    const show = !!(id && el && el.getAttribute("src") && !el.paused && !onWatch);
+    if (!show) { if (box) box.classList.remove("on"); return; }
+    build();
+    paint();
+    box.classList.add("on");
+  }
+  function init() {
+    ["play", "pause", "playing", "ended", "loadedmetadata"].forEach((ev) => QP.el.addEventListener(ev, () => setTimeout(sync, 40)));
+    QP.sub(() => setTimeout(sync, 40));
+    window.addEventListener("hashchange", () => setTimeout(sync, 80));
+  }
+  return { init, sync, paint };
+})();
+MINIWATCH.init();
+
+// رسومات متحركة مرتبطة بموضوع الدرس (SVG بسيط، بلا صور ولا تكلفة)
+const WART = {
+  pillars: `<svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#E4C878" stroke-width="3" stroke-linecap="round"><path d="M20 100h80"/><g class="wa-rise"><path d="M30 96V64"/><path d="M44 96V54"/><path d="M58 96V46"/><path d="M72 96V54"/><path d="M86 96V64"/></g><path d="M24 60h72" opacity=".7"/></g></svg>`,
+  fraction: `<svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#E4C878" stroke-width="3"><circle cx="60" cy="60" r="38" class="wa-spin"/><path d="M60 22v76M22 60h76" opacity=".55"/><path d="M60 60V22a38 38 0 0 1 38 38Z" fill="rgba(228,200,120,.25)" stroke="none" class="wa-pulse"/></g></svg>`,
+  plant: `<svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#E4C878" stroke-width="3" stroke-linecap="round"><path d="M60 104V52" class="wa-grow"/><path d="M60 72c-14 0-22-8-22-18 12 0 22 6 22 18Z" class="wa-leaf"/><path d="M60 62c14 0 22-8 22-18-12 0-22 6-22 18Z" class="wa-leaf2"/><path d="M40 104h40"/></g></svg>`,
+  map: `<svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#E4C878" stroke-width="3" stroke-linecap="round"><path d="M26 34l24-8 20 8 24-8v60l-24 8-20-8-24 8Z"/><path d="M50 26v60M70 34v60" opacity=".5"/><circle cx="60" cy="58" r="7" class="wa-pin"/></g></svg>`,
+  letters: `<svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#E4C878" stroke-width="3" stroke-linecap="round"><path d="M30 40h18a10 10 0 0 1 0 20H30z" class="wa-fade1"/><path d="M30 70h30" class="wa-fade2"/><path d="M76 40v30a10 10 0 0 0 20 0" class="wa-fade3"/><circle cx="96" cy="44" r="4" class="wa-fade3"/></g></svg>`,
+  water: `<svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#E4C878" stroke-width="3" stroke-linecap="round"><path d="M60 24c10 14 16 22 16 30a16 16 0 1 1-32 0c0-8 6-16 16-30Z" class="wa-pulse"/><path d="M44 92c4-6 8-6 12 0s8 6 12 0 8-6 12 0" class="wa-wave"/></g></svg>`,
+  orbit: `<svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#E4C878" stroke-width="3"><circle cx="60" cy="60" r="10"/><ellipse cx="60" cy="60" rx="42" ry="20" class="wa-spin"/><ellipse cx="60" cy="60" rx="42" ry="20" transform="rotate(60 60 60)" opacity=".6"/><circle cx="102" cy="60" r="5" fill="#E4C878" stroke="none" class="wa-orbit"/></g></svg>`,
+  book: `<svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#E4C878" stroke-width="3" stroke-linecap="round"><path d="M22 34c10-4 20-4 30 0 10-4 20-4 30 0v52c-10-4-20-4-30 0-10-4-20-4-30 0Z"/><path d="M52 34v52" opacity=".55"/><path d="M30 48h14M30 60h14M62 48h14M62 60h14" class="wa-fade2"/></g></svg>`
+};
+
+function watchArt(lesson, i) {
+  const hay = ((lesson.title || "") + " " + (lesson.sections || []).map((s) => (s.heading || "") + " " + (s.body || "")).join(" ") + " " + (lesson.tip || "")).slice(0, 900);
+  const has = (arr) => arr.some((w) => hay.indexOf(w) >= 0);
+  let key = "book";
+  if (has(["أركان الإسلام", "الشهادتان", "الصلاة", "الزكاة", "الصوم", "الحج", "الإيمان"])) key = "pillars";
+  else if (has(["كسر", "الكسور", "جزء من كل", "بسط", "مقام", "نسبة"])) key = "fraction";
+  else if (has(["نبات", "النباتات", "زرع", "ورقة", "جذور", "بذرة", "شجرة"])) key = "plant";
+  else if (has(["خريطة", "الخرائط", "موقع", "حدود", "أقاليم", "اتجاه", "وطن", "المملكة"])) key = "map";
+  else if (has(["حرف", "الحروف", "كتابة", "إملاء", "همزة", "تنوين", "مد", "كلمة"])) key = "letters";
+  else if (has(["وضوء", "الوضوء", "طهارة", "ماء", "غسل", "مطر", "بحر", "سائل"])) key = "water";
+  else if (has(["الجهاز", "الخلية", "الذرة", "الكائنات", "الطاقة", "الضوء", "الحواس", "الهضم"])) key = "orbit";
+  const variants = { pillars: ["pillars", "pillars"], fraction: ["fraction", "orbit"], plant: ["plant", "water"], map: ["map", "orbit"], letters: ["letters", "book"], water: ["water", "plant"], orbit: ["orbit", "fraction"], book: ["book", "letters"] };
+  const pick = (variants[key] || [key])[i % 2] || key;
+  return WART[pick] || WART.book;
 }
 
 async function watchPage(id) {
@@ -1067,16 +1185,17 @@ async function watchPage(id) {
     const c = cards[i] || cards[0];
     const parts = sentences(c);
     sceneEl.innerHTML = `
-      <div class="ws-art" aria-hidden="true">${lessonArt(l.subject)}</div>
+      <div class="ws-art" aria-hidden="true">${watchArt(l, i)}</div>
       <div class="ws-in">
-        <span class="ws-k">${c.k === "tip" ? "خلاصة" : c.k === "title" ? "الدرس" : "مشهد " + (i)}</span>
-        <h2>${esc(c.h)}</h2>
-        ${parts.length ? `<p>${esc(parts[0])}</p>` : ""}
-        ${c.bullets && c.bullets.length ? `<ul>${c.bullets.map((b, n) => `<li style="animation-delay:${0.15 * (n + 1)}s"><b>${esc(b.t)}</b>${b.n ? `<span>${esc(b.n)}</span>` : ""}</li>`).join("")}</ul>` : ""}
+        <span class="ws-k">${c.k === "tip" ? "خلاصة" : c.k === "title" ? "الدرس" : "مشهد " + (i + 1)}</span>
+        ${c.k === "head" ? `<h2 class="ws-big">${esc(c.h)}</h2>` : `<h2>${esc(c.h)}</h2>`}
+        ${c.b ? `<p class="${c.b.length > 70 ? "" : "ws-line"}">${esc(c.b)}</p>` : ""}
+        ${c.bullets && c.bullets.length ? `<ul>${c.bullets.map((b, n) => `<li style="animation-delay:${0.12 * (n + 1)}s"><b>${esc(b.t)}</b>${b.n ? `<span>${esc(b.n)}</span>` : ""}</li>`).join("")}</ul>` : ""}
       </div>`;
-    capEl.textContent = parts.slice(1).join(" ") || "";
+    capEl.textContent = "";
     dots.forEach((d, n) => d.classList.toggle("on", n <= i));
   };
+  window.__WATCH = { id, cards, cum, artAt: (i) => watchArt(l, i), scene: () => cur };
   const idxAt = (t) => {
     const dur = audio.duration || 0;
     if (!dur) return 0;
@@ -1107,7 +1226,7 @@ async function watchPage(id) {
     if (cur > 0) { const d = audio.duration || 0; if (d) audio.currentTime = cum[cur - 1] * d; paint(cur - 1); }
   });
   ["timeupdate", "play", "pause", "loadedmetadata", "ended"].forEach((ev) => audio.addEventListener(ev, sync));
-  paint(0);
+  try { paint(0); } catch (e) { sceneEl.textContent = String(e && e.stack || e); }
   sync();
   if (!audio.paused) big.classList.add("gone");
 }
@@ -1266,7 +1385,11 @@ async function gradePage(gid) {
     <a class="small" href="#/grades">← كل الصفوف</a>
     <h1>${esc(g.name)}</h1>
     <p class="small">${arDigits(g.subjects.length)} مواد — اختر المادة التي تريد دراستها.</p>
-    <div class="subj-grid">${cards}</div>`;
+    <div class="subj-grid">${cards}</div>
+    <div class="section-title"><h2>كتب الصف</h2><span class="small">المقررات الرسمية</span></div>
+    <div class="tile-row">
+      <a class="sec-tile" href="#/textbooks/${esc(gid)}"><span class="sec-icon">${ico("book")}</span><strong>كتب الوزارة</strong><small>كتاب كل مادة في ${esc(g.name)} للفصلين، من بوابة عين الرسمية</small></a>
+    </div>`;
 }
 
 
@@ -2850,6 +2973,11 @@ async function quiz(id) {
     <h1 style="margin-top:10px">${esc(q.title)}</h1>
     ${nav ? `<p class="small"><b>المجموعة ${nav.no} من ${nav.total}</b> · ${q.questions.length} أسئلة · تظهر نتيجتك بعد كل مجموعة ثم تبدأ التالية</p>` : ""}
     <p class="small">${esc(q.intro)}</p>
+    <div class="q-timer" id="qTimerBar">
+      <button class="btn ghost qt-btn" id="qTimerToggle" type="button" aria-pressed="false">العداد: مغلق</button>
+      <span class="qt-val" id="qTimerVal">٠٠:٠٠</span>
+      <span class="qt-hint">العداد اختياري: شغّله لو تحب تعرف وقتك في الحل، أو سيبه مغلق.</span>
+    </div>
     ${guest ? `<div class="tip">التدريب مفتوح لك مباشرة بدون تسجيل. بعد الإرسال تظهر نتيجتك وتصحيح كل سؤال مع التعليل، ولو سجّلت الدخول تُحفظ النتيجة في حسابك.</div>` : ""}
     <form id="quizform">
       ${q.questions.map((item) => `
@@ -2865,6 +2993,40 @@ async function quiz(id) {
     </form>
     <div id="result"></div>
   `;
+  (() => {
+    const btn = document.getElementById("qTimerToggle");
+    const val = document.getElementById("qTimerVal");
+    if (!btn || !val) return;
+    const pad = (n) => String(n).padStart(2, "0");
+    const fmt = (sec) => pad(Math.floor(sec / 60)) + ":" + pad(sec % 60);
+    let on = false, t0 = 0, tick = null, elapsed = 0;
+    const saved = (() => { try { return localStorage.getItem("mk_timer") === "1"; } catch (e) { return false; } })();
+    const render = () => {
+      btn.textContent = on ? "العداد: شغال — إيقاف" : "العداد: مغلق";
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.classList.toggle("on", on);
+      val.classList.toggle("live", on);
+    };
+    const start = () => {
+      on = true; t0 = Date.now() - elapsed * 1000;
+      tick = setInterval(() => { elapsed = Math.floor((Date.now() - t0) / 1000); val.textContent = fmt(elapsed); }, 1000);
+      try { localStorage.setItem("mk_timer", "1"); } catch (e) {}
+      render();
+    };
+    const stop = () => {
+      on = false;
+      if (tick) clearInterval(tick);
+      tick = null;
+      try { localStorage.setItem("mk_timer", "0"); } catch (e) {}
+      render();
+    };
+    btn.addEventListener("click", () => { if (on) stop(); else start(); });
+    val.textContent = fmt(0);
+    if (saved) start(); else render();
+    window.__MK_TIMER = { get elapsed() { return elapsed; }, get on() { return on; }, stop, fmt };
+    const f = document.getElementById("quizform");
+    if (f) f.addEventListener("submit", () => { try { stop(); } catch (e) {} }, true);
+  })();
   app.querySelectorAll(".opt").forEach((el) => {
     el.addEventListener("click", () => {
       const name = el.querySelector("input").name;
@@ -2962,7 +3124,6 @@ async function libraryPage() {
     ${pgHero("المكتبة", "كل مواد المنصة في مكان واحد: مذكرات للمراجعة، وكتب كاملة، وملخصات سريعة.", "shelf")}
     <div class="tile-row">
       <a class="sec-tile" href="#/notes"><span class="sec-icon">${ico("book")}</span><strong>المذكرات</strong><small>مذكرة لكل صف ومادة، تُقرأ وتُطبع أو تُحفظ PDF</small></a>
-      <a class="sec-tile" href="#/textbooks"><span class="sec-icon">${ico("book")}</span><strong>كتب الوزارة</strong><small>كتب المقررات الرسمية لكل صف ومادة وفصل، من بوابة عين</small></a>
       <a class="sec-tile" href="#/books"><span class="sec-icon">${ico("cap")}</span><strong>الكتب</strong><small>كتاب المنصة لكل مادة: فهرس وفصول كاملة</small></a>
       <a class="sec-tile" href="#/index"><span class="sec-icon">${ico("shelf")}</span><strong>فهرس الكتب</strong><small>كتب كاملة بصيغة PDF داخل المنصة، لكل كتاب رقم ثابت تبحث به</small></a>
       <a class="sec-tile" href="#/ebooks"><span class="sec-icon">${ico("cap")}</span><strong>كتب خارجية</strong><small>نصوص كلاسيكية في الملك العام وروابط رسمية لكتب المناهج</small></a>
