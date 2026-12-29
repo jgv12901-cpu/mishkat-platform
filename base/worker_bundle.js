@@ -225,13 +225,13 @@ async function handleApi(req, env, url) {
       subjects: SUBJECTS.map((s) => {
         const ls = LESSONS.filter((l) => l.grade === g.id && l.subject === s.id);
         const qs = QUIZZES.filter((q) => q.grade === g.id && q.subject === s.id);
-        return { ...s, lessons: ls.length, quizzes: qs.length, lessonList: ls.map((l) => ({ id: l.id, title: l.title })) };
+        return { ...s, lessons: ls.length, quizzes: qs.length, lessonList: ls.map((l) => ({ id: l.id, title: l.title, term: l.term || "" })) };
       })
     }));
     return json({ grades: byGrade, subjects: SUBJECTS, teacher: "\u0623/ \u062D\u0645\u0627\u062F\u0629 \u062C\u0645\u0639\u0629" });
   }
   if (path === "/lessons" && method === "GET") {
-    return json({ lessons: LESSONS.map((l) => ({ id: l.id, title: l.title, kicker: l.kicker, subject: l.subject, grade: l.grade, intro: l.intro, quizId: l.quizId })) });
+    return json({ lessons: LESSONS.map((l) => ({ id: l.id, title: l.title, kicker: l.kicker, subject: l.subject, grade: l.grade, intro: l.intro, quizId: l.quizId, term: l.term || "" })) });
   }
   const lessonMatch = path.match(/^\/lessons\/([\w-]+)$/);
   if (lessonMatch && method === "GET") {
@@ -241,7 +241,7 @@ async function handleApi(req, env, url) {
     return json({ lesson: l, quiz: l.quizId ? QUIZ_BY_ID[l.quizId] && publicQuiz(QUIZ_BY_ID[l.quizId]) : null });
   }
   if (path === "/quizzes" && method === "GET") {
-    return json({ quizzes: QUIZZES.map((q) => ({ id: q.id, title: q.title, kicker: q.kicker, subject: q.subject, grade: q.grade, intro: q.intro, count: q.questions.length })) });
+    return json({ quizzes: QUIZZES.map((q) => ({ id: q.id, title: q.title, kicker: q.kicker, subject: q.subject, grade: q.grade, intro: q.intro, count: q.questions.length, term: q.term || "" })) });
   }
   const quizMatch = path.match(/^\/quizzes\/([\w-]+)$/);
   if (quizMatch && method === "GET") {

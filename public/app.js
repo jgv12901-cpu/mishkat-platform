@@ -362,6 +362,7 @@ const QP = (() => {
         el.src = src;
         el.load();
         setMeta();
+        emit();
       }
       return el;
     },
@@ -422,6 +423,72 @@ const QP = (() => {
   };
   return api;
 })();
+
+// ===== فقاعة الصوت العائمة: تظهر أول ما تخرج من صفحة الصوت وهو شغّال، وتتبع المقطع الحالي =====
+const AUDIO_BUBBLE = (() => {
+  let box = null, prog = null, ttlEl = null, subEl = null, playBtn = null, openEl = null, timer = null;
+  const mmss = (v) => { v = Math.max(0, Math.floor(v || 0)); return Math.floor(v / 60) + ":" + String(v % 60).padStart(2, "0"); };
+  const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
+  const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg>';
+  function build() {
+    if (box) return;
+    box = document.createElement("div");
+    box.id = "audioBubble";
+    box.className = "audio-bubble";
+    box.setAttribute("dir", "rtl");
+    box.innerHTML = `
+      <span class="ab-ico"><img src="/logo.jpg" alt="شعار مشكاة" /></span>
+      <button class="ab-play" id="abPlay" type="button" aria-label="تشغيل أو إيقاف">${PLAY}</button>
+      <span class="ab-txt"><b id="abTitle"></b><span id="abSub"></span></span>
+      <a class="ab-open" id="abOpen" href="#/">فتح</a>
+      <button class="ab-close" id="abClose" type="button" aria-label="إخفاء الفقاعة">إخفاء</button>
+      <span class="ab-bar"><i id="abProg"></i></span>`;
+    document.body.appendChild(box);
+    prog = box.querySelector("#abProg");
+    ttlEl = box.querySelector("#abTitle");
+    subEl = box.querySelector("#abSub");
+    playBtn = box.querySelector("#abPlay");
+    openEl = box.querySelector("#abOpen");
+    playBtn.addEventListener("click", () => {
+      const el = QP.el;
+      if (el.paused) { const pr = el.play(); if (pr && pr.catch) pr.catch(() => {}); }
+      else el.pause();
+      sync();
+    });
+    box.querySelector("#abClose").addEventListener("click", () => { QP.close(); sync(); });
+    timer = setInterval(() => { if (box && box.classList.contains("on")) paint(); }, 500);
+  }
+  function paint() {
+    const el = QP.el;
+    if (!box) return;
+    ttlEl.textContent = QP.title || "مقطع صوتي";
+    const dur = el.duration || 0;
+    subEl.textContent = (el.paused ? "متوقف" : "يعمل") + (dur ? " · " + mmss(el.currentTime) + " / " + mmss(dur) : "");
+    prog.style.width = dur ? Math.min(100, (el.currentTime / dur) * 100) + "%" : "0%";
+    playBtn.innerHTML = el.paused ? PLAY : PAUSE;
+    openEl.href = QP.href || "#/";
+  }
+  function sync() {
+    const el = QP.el;
+    const has = !!(el && el.getAttribute("src"));
+    const here = (QP.href || "").replace(/\?.*$/, "");
+    const now = (location.hash || "#/").replace(/\?.*$/, "");
+    const same = here && now === here;
+    const show = has && !el.paused && !same;
+    if (!show) { if (box) box.classList.remove("on"); return; }
+    build();
+    paint();
+    box.classList.add("on");
+  }
+  function init() {
+    ["play", "pause", "playing", "ended", "loadedmetadata"].forEach((ev) => QP.el.addEventListener(ev, () => setTimeout(sync, 30)));
+    QP.sub(() => setTimeout(sync, 30));
+    window.addEventListener("hashchange", () => setTimeout(sync, 60));
+  }
+  return { init, sync, paint };
+})();
+AUDIO_BUBBLE.init();
+
 // التشغيل التلقائي للمسارات: يكمل العنصر اللي بعده لوحده
 function autoNextOn() {
   try { return localStorage.getItem("mk_auto_next") !== "0"; } catch (e) { return true; }
@@ -683,9 +750,15 @@ async function route() {
     if (parts.length === 0) { setTimeout(playDailyAyah, 350); return home(); }
     if (parts[0] === "grades") return grades();
     if (parts[0] === "grade") return gradePage(parts[1]);
+    if (parts[0] === "subject") return subjectPage(parts[1], parts[2], parts[3]);
     if (parts[0] === "kids") return parts[1] ? kidsGrade(parts[1]) : kidsPage();
     if (parts[0] === "lesson") return lesson(parts[1]);
+    if (parts[0] === "textbooks") {
+      if (parts[2]) return textbooksSubjectPage(parts[1], parts[2]);
+      return textbooksPage(parts[1]);
+    }
     if (parts[0] === "quizzes") {
+      if (parts[3]) return quizzesTermPage(parts[1], parts[2], parts[3]);
       if (parts[2]) return quizzesSubjectPage(parts[1], parts[2]);
       if (parts[1]) return quizzesGradePage(parts[1]);
       return quizzesPage();
@@ -743,6 +816,7 @@ async function route() {
   } finally {
     try { app.setAttribute("data-ready", "1"); } catch (e) {}
     try { if (window.MK_STUDENTS) { window.MK_STUDENTS.injectLessonDone(); window.MK_STUDENTS.injectNoorBar(); } } catch (e) {}
+    try { AUDIO_BUBBLE.sync(); } catch (e) {}
   }
 }
 
@@ -917,6 +991,63 @@ async function grades() {
     <div class="grade-grid">${cards}</div>`;
 }
 
+async function subjectPage(gradeId, subjectId, term) {
+  const cat = await getCatalog();
+  const g = (cat.grades || []).find((x) => x.id === gradeId);
+  const sub = g && (g.subjects || []).find((x) => x.id === subjectId);
+  if (!g || !sub) { app.innerHTML = `<div class="err">المادة غير موجودة.</div>`; return; }
+  const lessons = sub.lessonList || [];
+  const termOf = (l) => String((l && l.term) || "0");
+  const count = (t) => lessons.filter((l) => termOf(l) === t).length;
+  if (!term && !(count("1") + count("2"))) {
+    app.innerHTML = `
+      <a class="small" href="#/grade/${esc(gradeId)}">← ${esc(g.name)}</a>
+      ${pgHero(esc(sub.name) + " — " + esc(g.name), lessons.length + " درسًا بالترتيب.", "book")}
+      <div class="grid">
+        ${lessons.map((l, i) => `
+          <a class="sec-tile note-tile" href="#/lesson/${esc(l.id)}">
+            <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
+            <strong>${esc(l.title)}</strong>
+            <small>الدرس ${arDigits(i + 1)}</small>
+          </a>`).join("") || '<p class="small">لا توجد دروس بعد.</p>'}
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="meta">سيظهر تقسيم الفصل الدراسي الأول والثاني هنا بعد إثباته من توزيع مقرر وزارة التعليم، ولا يُنسب درس إلى فصل بالتخمين.</div>
+      </div>`;
+    return;
+  }
+  if (!term) {
+    const terms = ["1", "2"].concat(count("0") ? ["0"] : []);
+    app.innerHTML = `
+      <a class="small" href="#/grade/${esc(gradeId)}">← ${esc(g.name)}</a>
+      ${pgHero(esc(sub.name) + " — " + esc(g.name), "اختر الفصل الدراسي لعرض دروسه بالترتيب.", "book")}
+      <div class="grid">
+        ${terms.map((t) => `
+          <a class="sec-tile note-tile" href="#/subject/${esc(gradeId)}/${esc(subjectId)}/${t}">
+            <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
+            <strong>${TERM_NAME[t]}</strong>
+            <small>${count(t)} درسًا</small>
+          </a>`).join("")}
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="meta">ترتيب الدروس يتبع توزيع مقررات وزارة التعليم، وما لم يثبت فصله يظهر في «الفصل غير محدد بعد» بدلًا من نسبه إلى فصل بالتخمين.</div>
+      </div>`;
+    return;
+  }
+  const list = lessons.filter((l) => termOf(l) === term);
+  app.innerHTML = `
+    <a class="small" href="#/subject/${esc(gradeId)}/${esc(subjectId)}">← ${esc(sub.name)}</a>
+    ${pgHero(esc(sub.name) + " — " + (TERM_NAME[term] || ""), esc(g.name) + " · " + list.length + " درسًا بالترتيب.", "book")}
+    <div class="grid">
+      ${list.map((l, i) => `
+        <a class="sec-tile note-tile" href="#/lesson/${esc(l.id)}">
+          <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
+          <strong>${esc(l.title)}</strong>
+          <small>الدرس ${arDigits(i + 1)}</small>
+        </a>`).join("") || '<p class="small">لا توجد دروس في هذا الفصل بعد.</p>'}
+    </div>`;
+}
+
 async function gradePage(gid) {
   const cat = await getCatalog();
   const g = cat.grades.find((x) => x.id === gid);
@@ -929,7 +1060,7 @@ async function gradePage(gid) {
       <span class="subj-name">${esc(s.name)}</span>
       <span class="subj-meta">${meta}</span>
       ${first ? `<span class="subj-go">ابدأ ←</span>` : s.quizzes ? `<span class="subj-go">ابدأ التدريب ←</span>` : `<span class="subj-go dim">قريبًا</span>`}`;
-    const href = first ? `#/lesson/${esc(first.id)}` : s.quizzes ? "#/quizzes" : "";
+    const href = first ? `#/subject/${esc(gid)}/${esc(s.id)}` : s.quizzes ? "#/quizzes" : "";
     return href
       ? `<a class="subj-card" href="${href}" title="${esc(first ? first.title : s.name)}">${inner}</a>`
       : `<div class="subj-card is-empty">${inner}</div>`;
@@ -2054,21 +2185,124 @@ async function quizzesGradePage(gradeId) {
     </div>`;
 }
 
+const TERM_NAME = { "1": "الفصل الدراسي الأول", "2": "الفصل الدراسي الثاني", "0": "الفصل غير محدد بعد" };
+const TERM_HINT = {
+  "1": "تدريبات الفصل الأول حسب توزيع المقرر",
+  "2": "تدريبات الفصل الثاني حسب توزيع المقرر",
+  "0": "تدريبات لم يُثبت فصلها من توزيع المقرر الرسمي بعد، وهي متاحة كاملة"
+};
+
 async function quizzesSubjectPage(gradeId, subjectId) {
   const [data, cat] = await Promise.all([api("/quizzes"), getCatalog()]);
   const gradeName = (cat.grades.find((g) => g.id === gradeId) || {}).name || gradeId;
   const subjectName = (cat.subjects.find((x) => x.id === subjectId) || {}).name || subjectId;
   const list = data.quizzes.filter((q) => q.grade === gradeId && q.subject === subjectId && !HIDDEN_BANK(q.id));
+  const count = (t) => list.filter((q) => String(q.term || "0") === t).length;
+  const tagged = count("1") + count("2");
+  if (!tagged) {
+    app.innerHTML = `
+      <a class="small" href="#/quizzes/${esc(gradeId)}">← ${esc(gradeName)}</a>
+      ${pgHero("تدريبات " + subjectName + " — " + gradeName, "كل تدريب يُصحَّح لحظيًا مع بيان الإجابة وتعليلها.", "quiz")}
+      <div class="grid">
+        ${list.map((q) => `
+          <a class="sec-tile note-tile" href="#/quiz/${q.id}">
+            <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
+            <strong>${esc(q.title)}</strong>
+            <small>${q.count} أسئلة</small>
+          </a>`).join("") || '<p class="small">لا توجد تدريبات بعد.</p>'}
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="meta">سيظهر تقسيم الفصل الدراسي الأول والثاني هنا بعد إثباته من توزيع مقرر وزارة التعليم، ولا يُنسب تدريب إلى فصل بالتخمين.</div>
+      </div>`;
+    return;
+  }
+  const terms = ["1", "2"].concat(count("0") ? ["0"] : []);
   app.innerHTML = `
     <a class="small" href="#/quizzes/${esc(gradeId)}">← ${esc(gradeName)}</a>
-    ${pgHero("تدريبات " + subjectName + " — " + gradeName, "كل تدريب يُصحَّح لحظيًا مع بيان الإجابة الصحيحة وتعليلها.", "quiz")}
+    ${pgHero("تدريبات " + subjectName + " — " + gradeName, "اختر الفصل الدراسي، ثم التدريب. كل تدريب يُصحَّح لحظيًا مع بيان الإجابة وتعليلها.", "quiz")}
+    <div class="grid">
+      ${terms.map((t) => `
+        <a class="sec-tile note-tile" href="#/quizzes/${esc(gradeId)}/${esc(subjectId)}/${t}">
+          <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
+          <strong>${TERM_NAME[t]}</strong>
+          <small>${count(t)} تدريبًا</small>
+        </a>`).join("")}
+    </div>
+    <div class="card" style="margin-top:14px">
+      <div class="meta">تقسيم الفصلين يتبع توزيع مقررات وزارة التعليم. ما لم يثبت فصله من التوزيع الرسمي يظهر في «الفصل غير محدد بعد» بدلًا من نسبه إلى فصل بالتخمين.</div>
+    </div>`;
+}
+
+async function quizzesTermPage(gradeId, subjectId, term) {
+  const [data, cat] = await Promise.all([api("/quizzes"), getCatalog()]);
+  const gradeName = (cat.grades.find((g) => g.id === gradeId) || {}).name || gradeId;
+  const subjectName = (cat.subjects.find((x) => x.id === subjectId) || {}).name || subjectId;
+  const list = data.quizzes.filter((q) => q.grade === gradeId && q.subject === subjectId && !HIDDEN_BANK(q.id) && String(q.term || "0") === term);
+  app.innerHTML = `
+    <a class="small" href="#/quizzes/${esc(gradeId)}/${esc(subjectId)}">← ${esc(subjectName)}</a>
+    ${pgHero(subjectName + " — " + (TERM_NAME[term] || ""), TERM_HINT[term] || "", "quiz")}
     <div class="grid">
       ${list.map((q) => `
         <a class="sec-tile note-tile" href="#/quiz/${q.id}">
           <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
           <strong>${esc(q.title)}</strong>
           <small>${q.count} أسئلة</small>
-        </a>`).join("") || '<p class="small">لا توجد تدريبات بعد.</p>'}
+        </a>`).join("") || '<p class="small">لا توجد تدريبات في هذا الفصل بعد.</p>'}
+    </div>`;
+}
+
+// ---------- كتب الوزارة: دليل الصفوف والمواد والفصلين مع روابط بوابة عين الرسمية ----------
+const TB_PORTAL = "https://www.ien.edu.sa/";
+async function textbooksPage(gradeId) {
+  const cat = await getCatalog();
+  if (!gradeId) {
+    app.innerHTML = `
+      ${pgHero("كتب الوزارة", "كتب المقررات الرسمية لكل صف ومادة وفصل. تُفتح من بوابة عين الرسمية التابعة لوزارة التعليم بحسابك في منصة مدرستي.", "book")}
+      <div class="section-title"><h2>الصفوف</h2><span class="small">${(cat.grades || []).length} صفًا</span></div>
+      <div class="grid">
+        ${(cat.grades || []).map((g) => `
+          <a class="sec-tile note-tile" href="#/textbooks/${g.id}">
+            <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
+            <strong>${esc(g.name)}</strong>
+            <small>الفصلان · كل المواد</small>
+          </a>`).join("")}
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="meta">كتب الوزارة مملوكة لوزارة التعليم، فالمنصة تفتحها من المصدر الرسمي ولا تنسخ ملفاتها.</div>
+      </div>`;
+    return;
+  }
+  const grade = (cat.grades || []).find((g) => g.id === gradeId) || { name: gradeId };
+  app.innerHTML = `
+    <a class="small" href="#/textbooks">← كل الصفوف</a>
+    ${pgHero("كتب " + grade.name, "اختر المادة ثم الفصل الدراسي، وسيُفتح كتاب الوزارة من بوابة عين الرسمية.", "book")}
+    <div class="grid">
+      ${(cat.subjects || []).filter((sub) => sub.id !== "qudurat" && sub.id !== "tahsili").map((sub) => `
+        <a class="sec-tile note-tile" href="#/textbooks/${esc(gradeId)}/${esc(sub.id)}">
+          <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
+          <strong>${esc(sub.name)}</strong>
+          <small>الفصلان</small>
+        </a>`).join("")}
+    </div>`;
+}
+
+async function textbooksSubjectPage(gradeId, subjectId) {
+  const cat = await getCatalog();
+  const grade = (cat.grades || []).find((g) => g.id === gradeId) || { name: gradeId };
+  const subject = (cat.subjects || []).find((x) => x.id === subjectId) || { name: subjectId };
+  app.innerHTML = `
+    <a class="small" href="#/textbooks/${esc(gradeId)}">← ${esc(grade.name)}</a>
+    ${pgHero("كتب " + subject.name + " — " + grade.name, "اختر الفصل الدراسي، وسيُفتح كتاب الوزارة من بوابة عين الرسمية.", "book")}
+    <div class="grid">
+      ${["1", "2"].map((t) => `
+        <a class="sec-tile note-tile" href="${TB_PORTAL}" target="_blank" rel="noopener">
+          <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
+          <strong>${TERM_NAME[t]}</strong>
+          <small>كتاب ${esc(subject.name)}</small>
+        </a>`).join("")}
+    </div>
+    <div class="card" style="margin-top:14px">
+      <div class="meta">كتاب الوزارة يُفتح من بوابة عين الرسمية بعد تسجيل الدخول بحسابك في منصة مدرستي، ولا تُخزّن المنصة نسخة منه.</div>
     </div>`;
 }
 
@@ -2530,6 +2764,7 @@ async function libraryPage() {
     ${pgHero("المكتبة", "كل مواد المنصة في مكان واحد: مذكرات للمراجعة، وكتب كاملة، وملخصات سريعة.", "shelf")}
     <div class="tile-row">
       <a class="sec-tile" href="#/notes"><span class="sec-icon">${ico("book")}</span><strong>المذكرات</strong><small>مذكرة لكل صف ومادة، تُقرأ وتُطبع أو تُحفظ PDF</small></a>
+      <a class="sec-tile" href="#/textbooks"><span class="sec-icon">${ico("book")}</span><strong>كتب الوزارة</strong><small>كتب المقررات الرسمية لكل صف ومادة وفصل، من بوابة عين</small></a>
       <a class="sec-tile" href="#/books"><span class="sec-icon">${ico("cap")}</span><strong>الكتب</strong><small>كتاب المنصة لكل مادة: فهرس وفصول كاملة</small></a>
       <a class="sec-tile" href="#/index"><span class="sec-icon">${ico("shelf")}</span><strong>فهرس الكتب</strong><small>كتب كاملة بصيغة PDF داخل المنصة، لكل كتاب رقم ثابت تبحث به</small></a>
       <a class="sec-tile" href="#/ebooks"><span class="sec-icon">${ico("cap")}</span><strong>كتب خارجية</strong><small>نصوص كلاسيكية في الملك العام وروابط رسمية لكتب المناهج</small></a>
