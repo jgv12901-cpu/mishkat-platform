@@ -248,3 +248,5 @@ node build.mjs && node --check dist/worker.mjs && ./node_modules/.bin/wrangler d
 - متبقي: التحفيظ، تقرير ولي الأمر، ربط صوت التفسير/التوحيد.
 - ١:٣٦ م: التحفيظ (#/hifz، جدول hifz) + تقرير ولي الأمر (#/report/<كود>، /api/st/report/<code> عام بالكود) + زرار واتساب/نسخ. صوت سلمى: ١٩ ملفًا (بخاري ١،٢،٤–٦،٩–٢٠ + مسلم ٩٤،٩٥) — التسمية برقم الحديث، والملفات بتتركّب بنسخ + تحديث public/audio/voice/index.json.
 - صفحات جديدة كلها في public/students.js عبر window.MK_ROUTES (login, register, logout, password, progress, students, student, leaderboard, challenges, hifz, report) والخادم في src/extras/zzstudents.js تحت /api/st/*.
+- ١:٣٨ م: الجلسات بقت ١٠ سنين (SESSION_TTL = 365*10 يوم في zzstudents.js) + كل الجلسات القديمة في D1 اتمدّدت لـ2036. الخروج بس من زرار تسجيل الخروج.
+- ١:٣٨ م: ملفات صوت سلمى = ٢٤ (بخاري ١،٢،٤–٦،٩–٢٠ + مسلم ٩٤–١٠٠). التسمية برقم الحديث زي ما هو مكتوب في النص.
