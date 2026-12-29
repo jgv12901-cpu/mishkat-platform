@@ -221,7 +221,7 @@ function navItems() {
   if (ME && ME.role === "teacher") items.push(["#/students", "طلابي", "user"]);
   if (ME && ME.role === "teacher") items.push(["#/registrations", "التسجيلات", "user"]);
   if (ME && ME.role !== "teacher") items.push(["#/progress", "تقدّمي", "chart"]);
-  if (ME && ME.role !== "teacher") items.push(["#/leaderboard", "المتصدرين", "trophy"]);
+  if (ME && ME.role !== "teacher") items.push(["#/leaderboard", "المتصدرون", "trophy"]);
   if (ME && ME.role !== "teacher") items.push(["#/hifz", "تحفيظ القرآن", "quran"]);
   if (ME) items.push(["#/logout", "تسجيل الخروج", "login"]);
   if (ME && ME.role === "teacher") items.push(["#/content", "إضافة محتوى", "book"]);
@@ -471,11 +471,13 @@ const AUDIO_BUBBLE = (() => {
   function sync() {
     const el = QP.el;
     const has = !!(el && el.getAttribute("src"));
+    const playing = has && !el.paused && (el.currentTime > 0 || (el.duration || 0) > 0);
+    const isLesson = (QP.n || "").indexOf("lesson:") === 0;
     const here = (QP.href || "").replace(/\?.*$/, "");
     const now = (location.hash || "#/").replace(/\?.*$/, "");
-    const watchHref = (QP.n || "").indexOf("lesson:") === 0 ? "#/watch/" + QP.n.slice(7) : "";
+    const watchHref = isLesson ? "#/watch/" + QP.n.slice(7) : "";
     const same = (here && now === here) || (watchHref && now === watchHref);
-    const show = has && !el.paused && !same;
+    const show = playing && !isLesson && !same;
     if (!show) { if (box) box.classList.remove("on"); return; }
     build();
     paint();
@@ -746,6 +748,7 @@ async function route() {
   const fab = document.getElementById("quranFab");
   if (fab) fab.hidden = parts[0] === "quran";
   app.innerHTML = `<p class="small">جارٍ التحميل…</p>`;
+  try { window.scrollTo({ top: 0, behavior: "auto" }); } catch (e) { window.scrollTo(0, 0); }
   try {
     if (window.MK_ROUTES && window.MK_ROUTES[parts[0]]) return window.MK_ROUTES[parts[0]](parts);
     if (parts.length === 0) { setTimeout(playDailyAyah, 350); return home(); }
@@ -1091,7 +1094,8 @@ const MINIWATCH = (() => {
     const id = (QP.n || "").indexOf("lesson:") === 0 ? QP.n.slice(7) : "";
     const now = (location.hash || "#/").replace(/\?.*$/, "");
     const onWatch = id && (now === "#/watch/" + id || now === "#/lesson/" + id);
-    const show = !!(id && el && el.getAttribute("src") && !el.paused && !onWatch);
+    const playing = !!(el && el.getAttribute("src") && !el.paused && (el.currentTime > 0 || (el.duration || 0) > 0));
+    const show = !!(id && playing && !onWatch);
     if (!show) { if (box) box.classList.remove("on"); return; }
     build();
     paint();
