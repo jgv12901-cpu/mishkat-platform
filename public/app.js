@@ -736,14 +736,15 @@ async function gradePage(gid) {
   const cards = g.subjects.map((s) => {
     const has = s.lessons || s.quizzes;
     const first = s.lessonList && s.lessonList.length ? s.lessonList[0] : null;
-    return `<article class="subj-card${has ? "" : " is-empty"}">
-      <span class="subj-ico">${subjIcon(s.id)}</span>
-      <h3>${esc(s.name)}</h3>
-      <div class="meta">${arCount(s.lessons, {one:"درس", two:"درسان", few:"دروس", many:"درسًا"})} · ${arCount(s.quizzes, {one:"تدريب", two:"تدريبان", few:"تدريبات", many:"تدريبًا"})}</div>
-      ${first
-        ? `<a class="more" href="#/lesson/${esc(first.id)}">ابدأ: ${esc(first.title)} ←</a>`
-        : s.quizzes ? `<a class="more" href="#/quizzes">ابدأ التدريب ←</a>` : `<span class="pill dim" style="margin-top:10px;display:inline-block">قريبًا</span>`}
-    </article>`;
+    const meta = `${arCount(s.lessons, {one:"درس", two:"درسان", few:"دروس", many:"درسًا"})} · ${arCount(s.quizzes, {one:"تدريب", two:"تدريبان", few:"تدريبات", many:"تدريبًا"})}`;
+    const inner = `<span class="subj-ico">${subjIcon(s.id)}</span>
+      <span class="subj-name">${esc(s.name)}</span>
+      <span class="subj-meta">${meta}</span>
+      ${first ? `<span class="subj-go">ابدأ ←</span>` : s.quizzes ? `<span class="subj-go">ابدأ التدريب ←</span>` : `<span class="subj-go dim">قريبًا</span>`}`;
+    const href = first ? `#/lesson/${esc(first.id)}` : s.quizzes ? "#/quizzes" : "";
+    return href
+      ? `<a class="subj-card" href="${href}" title="${esc(first ? first.title : s.name)}">${inner}</a>`
+      : `<div class="subj-card is-empty">${inner}</div>`;
   }).join("");
   app.innerHTML = `
     <a class="small" href="#/grades">← كل الصفوف</a>
