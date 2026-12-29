@@ -298,3 +298,4 @@ node build.mjs && node --check dist/worker.mjs && ./node_modules/.bin/wrangler d
 - ٢:٣١ م: **هوية الأيقونات**: كل الأيقونات بني/ذهبي بلمعة متحركة. في style.css: متغيرات --mk-gold/--mk-brown، `.ico` بلون ذهبي + mkIcoGlow، و`:after` لمعة (mkIcoShine) على .sec-chip-ico/.grade-medal/.qn-tool/.home-btn/.menu-btn/.sound-toggle/.hdr-av. يحترم prefers-reduced-motion. متحقَّق على ٣٩٠px.
 - **مطلوب**: هوية/غلاف لكل صفحة قديمة (دروس، تدريبات، قدرات، ألعاب، مكتبة) — صفحة صفحة.
 - صوت: ١٢٧ ملف.
+- ٢:٣٢ م: صوت ١٣١ ملف — **التفسير كامل** (الفاتحة ١أ/١ب/٢، الناس ١أ/١ب/٢أ/٢ب + ٩ سور). باقي: التوحيد ٥ (a/b) + ٣ تقسيمات حديث.
