@@ -8,11 +8,11 @@
       '<svg viewBox="0 0 100 100" aria-hidden="true">' +
       '<defs>' +
       '<radialGradient id="orbBody" cx="34%" cy="26%" r="78%">' +
-      '<stop offset="0%" stop-color="#fff6da"/>' +
-      '<stop offset="18%" stop-color="#e8cf8a"/>' +
-      '<stop offset="45%" stop-color="#c9a227"/>' +
-      '<stop offset="72%" stop-color="#6a5320"/>' +
-      '<stop offset="100%" stop-color="#1d1810"/>' +
+      '<stop offset="0%" stop-color="#e6fff4"/>' +
+      '<stop offset="18%" stop-color="#a8f0cd"/>' +
+      '<stop offset="45%" stop-color="#2fb37a"/>' +
+      '<stop offset="72%" stop-color="#126b4a"/>' +
+      '<stop offset="100%" stop-color="#052e20"/>' +
       '</radialGradient>' +
       '<radialGradient id="orbGloss" cx="50%" cy="50%" r="50%">' +
       '<stop offset="0%" stop-color="#ffffff" stop-opacity=".92"/>' +
@@ -20,9 +20,9 @@
       '<stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>' +
       '</radialGradient>' +
       '<linearGradient id="orbRim" x1="0" y1="0" x2="1" y2="1">' +
-      '<stop offset="0%" stop-color="#f2dda0" stop-opacity=".9"/>' +
-      '<stop offset="55%" stop-color="#c9a227" stop-opacity=".35"/>' +
-      '<stop offset="100%" stop-color="#f7ecc4" stop-opacity=".85"/>' +
+      '<stop offset="0%" stop-color="#c9ffe6" stop-opacity=".9"/>' +
+      '<stop offset="55%" stop-color="#2fb37a" stop-opacity=".35"/>' +
+      '<stop offset="100%" stop-color="#d9ffee" stop-opacity=".85"/>' +
       '</linearGradient>' +
       '</defs>' +
       '<g class="mk-orb-spin">' +
@@ -31,14 +31,14 @@
       '<ellipse cx="36" cy="27" rx="17" ry="12" fill="url(#orbGloss)" transform="rotate(-22 36 27)"/>' +
       '<path d="M74 68a34 34 0 0 1-33 22 34 34 0 0 1-25-11" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="2.4" stroke-linecap="round"/>' +
       '<ellipse cx="50" cy="50" rx="40" ry="40" fill="none" stroke="#ffffff" stroke-opacity=".22" stroke-width="1.6" stroke-dasharray="10 18"/>' +
-      '<ellipse cx="50" cy="50" rx="30" ry="38" fill="none" stroke="#f6e7b6" stroke-opacity=".28" stroke-width="1.3" stroke-dasharray="6 14"/>' +
+      '<ellipse cx="50" cy="50" rx="30" ry="38" fill="none" stroke="#d8ffef" stroke-opacity=".28" stroke-width="1.3" stroke-dasharray="6 14"/>' +
       '</g>' +
       '<g>' +
       '<path d="M50 21.5c1.1 2.2 3.4 3.4 3.4 6.1 0 2.1-1.5 3.7-3.4 3.7s-3.4-1.6-3.4-3.7c0-2.7 2.3-3.9 3.4-6.1Z" fill="#ffffff" fill-opacity=".95"/>' +
       '<path d="M35.5 34.5h29a2 2 0 0 1 2 2v1.6a2 2 0 0 1-2 2h-29a2 2 0 0 1-2-2v-1.6a2 2 0 0 1 2-2Z" fill="#ffffff" fill-opacity=".96"/>' +
       '<path d="M37.6 41.6h24.8l-2.2 8.6H39.8Z" fill="#ffffff" fill-opacity=".9"/>' +
       '<path d="M39.8 51.8h20.4l2.6 13.6a6 6 0 0 1-5.9 7.1H43.1a6 6 0 0 1-5.9-7.1Z" fill="#ffffff" fill-opacity=".86"/>' +
-      '<circle cx="50" cy="61.5" r="3.6" fill="#8a6d1f"/>' +
+      '<circle cx="50" cy="61.5" r="3.6" fill="#0e6b48"/>' +
       '<path d="M40 74.5h20" stroke="#ffffff" stroke-opacity=".7" stroke-width="2.6" stroke-linecap="round"/>' +
       '</g>' +
       '</svg>';
