@@ -637,7 +637,9 @@
     }
     if (parts && parts[1]) return dmThreadPage(parts[1]);
 
-    app.innerHTML = `<h1>المحادثات</h1><p class="small">لا تصل أي رسالة إلا بعد موافقة صاحبها.</p><p class="small" id="dmLoad">جارٍ التحميل…</p><div id="dmBody"></div>`;
+    app.innerHTML = `<section class="pf-hero"><h1>المحادثات</h1><p>لا تصل أي رسالة إلا بعد موافقة صاحبها.</p>
+      <div class="pf-hero-stats"><span><b id="dmUnread">0</b> غير مقروءة</span><span><b id="dmReqN">0</b> طلب</span><span><b id="dmFriends">0</b> محادثة</span></div></section>
+      <p class="small" id="dmLoad">جارٍ التحميل…</p><div id="dmBody"></div>`;
     let data;
     try {
       const r = await fetch("/api/st/dm", { credentials: "include" });
@@ -652,6 +654,9 @@
     const reqs = data.requests || [];
     const contacts = data.contacts || [];
     const sent = data.sent || [];
+    const un = contacts.reduce((a, c) => a + (c.unread || 0), 0);
+    const setN = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    setN("dmUnread", un); setN("dmReqN", reqs.length); setN("dmFriends", contacts.length);
     body.innerHTML = `
       ${reqs.length ? `<h2>طلبات تنتظر موافقتك</h2><div class="dm-reqs">${reqs.map((r) => `
         <div class="dm-req">
@@ -836,12 +841,15 @@
     const ac = d.achievements || {};
     const friends = d.friends || [];
     app.innerHTML = `
-      <div class="pf-head">
+      <section class="pf-cover">
+        <div class="pf-cover-glow"></div>
+        <div class="pf-head">
         <button class="pf-av-btn" id="pfAv" type="button" aria-label="تغيير الصورة">${avatarHTML(u.avatar, 96, u.name)}<span class="pf-av-edit">تغيير</span></button>
         <h1 class="pf-name">${h(u.name)}</h1>
         <p class="small">${u.role === "teacher" ? "معلم المنصة" : "طالب"}${u.code ? " · رقمك " + h(u.code) : ""}</p>
         <div class="pf-points">${d.points || 0} نقطة</div>
-      </div>
+        </div>
+      </section>
 
       <div class="pf-stats">
         <div class="pf-stat"><b>${ac.lessons || 0}</b><span>درس</span></div>
@@ -895,9 +903,9 @@
       app.innerHTML = `<div class="card"><h2>يجب تسجيل الدخول أولًا</h2><p class="small">دليل الأعضاء متاح لأعضاء المنصة المسجلين.</p><a class="btn" href="#/login">تسجيل الدخول</a></div>`;
       return;
     }
-    app.innerHTML = `<h1>الأعضاء</h1><p class="small">جميع أعضاء المنصة. اضغط على أي عضو لبدء محادثة.</p>
-      <input class="dm-search" id="mbQ" type="search" placeholder="ابحث باسم العضو" />
-      <p class="small" id="mbCount"></p>
+    app.innerHTML = `<section class="pf-hero"><h1>الأعضاء</h1><p>جميع أعضاء المنصة — اضغط على أي عضو لبدء محادثة.</p>
+      <div class="pf-hero-stats"><span><b id="mbCount">…</b> عضو</span></div></section>
+      <input class="dm-search" id="mbQ" type="search" placeholder="ابحث باسم العضو" style="margin-top:12px" />
       <div class="mb-grid" id="mbGrid"></div>`;
     async function load(q) {
       try {
@@ -906,7 +914,7 @@
         if (!r.ok) throw new Error(d.error || "تعذر تحميل الأعضاء");
         const list = d.members || [];
         const cnt = document.getElementById("mbCount");
-        if (cnt) cnt.textContent = "عدد الأعضاء: " + (d.count || 0);
+        if (cnt) cnt.textContent = d.count || 0;
         const grid = document.getElementById("mbGrid");
         grid.innerHTML = list.length ? list.map((m) => `<button class="mb-card" type="button" data-id="${h(m.id)}">
             ${avatarHTML(m.avatar, 56, m.name)}
