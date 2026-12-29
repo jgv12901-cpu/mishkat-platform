@@ -1,0 +1,10 @@
+p = 'public/app.js'
+s = open(p, encoding='utf-8').read()
+n1 = s.count('<small>${count(t)} تدريبًا</small>')
+s = s.replace('<small>${count(t)} تدريبًا</small>', '<small>${arDigits(count(t))} تدريبًا</small>')
+n2 = s.count('<small>${count(t)} درسًا</small>')
+s = s.replace('<small>${count(t)} درسًا</small>', '<small>${arDigits(count(t))} درسًا</small>')
+n3 = s.count('list.length + " درسًا بالترتيب."')
+s = s.replace('list.length + " درسًا بالترتيب."', 'arDigits(list.length) + " درسًا بالترتيب."')
+open(p, 'w', encoding='utf-8').write(s)
+print('patched', n1, n2, n3)

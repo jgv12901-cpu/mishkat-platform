@@ -1471,7 +1471,7 @@ async function subjectPage(gradeId, subjectId, term) {
           <a class="sec-tile note-tile" href="#/subject/${esc(gradeId)}/${esc(subjectId)}/${t}">
             <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
             <strong>${TERM_NAME[t]}</strong>
-            <small>${count(t)} درسًا</small>
+            <small>${arDigits(count(t))} درسًا</small>
           </a>`).join("")}
       </div>
       <div class="card" style="margin-top:14px">
@@ -1482,7 +1482,7 @@ async function subjectPage(gradeId, subjectId, term) {
   const list = lessons.filter((l) => termOf(l) === term);
   app.innerHTML = `
     <a class="small" href="#/subject/${esc(gradeId)}/${esc(subjectId)}">← ${esc(sub.name)}</a>
-    ${pgHero(esc(sub.name) + " — " + (TERM_NAME[term] || ""), esc(g.name) + " · " + list.length + " درسًا بالترتيب.", "book")}
+    ${pgHero(esc(sub.name) + " — " + (TERM_NAME[term] || ""), esc(g.name) + " · " + arDigits(list.length) + " درسًا بالترتيب.", "book")}
     <div class="grid">
       ${list.map((l, i) => `
         <a class="sec-tile note-tile" href="#/lesson/${esc(l.id)}">
@@ -2662,7 +2662,7 @@ async function quizzesSubjectPage(gradeId, subjectId) {
         <a class="sec-tile note-tile" href="#/quizzes/${esc(gradeId)}/${esc(subjectId)}/${t}">
           <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
           <strong>${TERM_NAME[t]}</strong>
-          <small>${count(t)} تدريبًا</small>
+          <small>${arDigits(count(t))} تدريبًا</small>
         </a>`).join("")}
     </div>
     <div class="card" style="margin-top:14px">
