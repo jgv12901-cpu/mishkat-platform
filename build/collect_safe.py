@@ -207,6 +207,9 @@ def main():
                 continue
             if not ARABIC.search(title) or len(ARABIC.findall(title)) < 6 or BAD_TITLE.search(title):
                 continue
+            doc_year = str(d.get("year") or "").strip()
+            if not re.match(r"^(1[89]\d{2}|19[0-2]\d)$", doc_year):
+                continue
             if author not in creator and author not in title:
                 continue
             quals = QUALIFIER.get(author)
@@ -223,6 +226,10 @@ def main():
             imprint = str(md.get("date") or md.get("year") or "").strip()
             if not publisher or not imprint:
                 rejected.append((ident, "no edition data"))
+                continue
+            year_field = str(md.get("year") or "").strip()
+            if not re.match(r"^(1[89]\d{2}|19[0-2]\d)$", year_field):
+                rejected.append((ident, "no explicit pre-1930 year"))
                 continue
             raw_year = str(md.get("year") or md.get("date") or d.get("year") or "")
             ym = re.search(r"(1[3-9][0-9]{2}|20[0-2][0-9])", raw_year)
