@@ -131,6 +131,25 @@ async function stMe(env, user) {
 async function stApi(req, env, url) {
   const path = url.pathname.replace(/^\/api\/st/, "") || "/";
   const method = req.method;
+  // دليل الأعضاء: كل الأعضاء ظاهرين لبعضهم (اسم + صورة)
+  if (path === "/members" && method === "GET") {
+    const me = await currentUser(req, env);
+    if (!me) return json({ error: "يجب تسجيل الدخول أولًا" }, 401);
+    await stAvatarCol(env);
+    const q = String(url.searchParams.get("q") || "").trim();
+    let rows;
+    if (q.length >= 2) {
+      rows = await env.DB.prepare(
+        "SELECT id, name, grade, role, avatar FROM users WHERE id <> ? AND name LIKE ? ORDER BY role DESC, name LIMIT 60"
+      ).bind(me.id, "%" + q + "%").all();
+    } else {
+      rows = await env.DB.prepare(
+        "SELECT id, name, grade, role, avatar FROM users WHERE id <> ? ORDER BY role DESC, name LIMIT 120"
+      ).bind(me.id).all();
+    }
+    return json({ count: (rows.results || []).length, members: (rows.results || []).map((u) => ({ id: u.id, name: u.name, role: u.role, grade: u.grade, avatar: u.avatar || null })) });
+  }
+
   // الملف الشخصي: بياناتي + أصدقائي + إنجازاتي + الصورة
   if (path === "/profile" && method === "GET") {
     const me = await currentUser(req, env);

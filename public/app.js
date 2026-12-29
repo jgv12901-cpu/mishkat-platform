@@ -159,6 +159,7 @@ function navItems() {
   items.push(["#/research", "البحث العلمي", "cap"]);
   if (ME) items.push(["#/profile", "حسابي", "user"]);
   if (ME) items.push(["#/messages", "المحادثات", "send"]);
+  if (ME) items.push(["#/members", "الأعضاء", "user"]);
   items.push(["#/settings", "الإعدادات", "gear"]);
   return items;
 }

@@ -283,3 +283,11 @@
 .pf-pick .mk-av{transition:transform .15s ease}
 .pf-pick:active .mk-av{transform:scale(.94)}
 @media (max-width:420px){ .pf-grid{grid-template-columns:repeat(4,1fr);gap:10px} }
+
+/* دليل الأعضاء */
+.mb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px;margin-top:12px}
+.mb-card{display:flex;flex-direction:column;align-items:center;gap:7px;padding:14px 8px 12px;border-radius:18px;
+  background:#fffdf6;border:1px solid #E6DCC6;cursor:pointer;font-family:inherit;color:inherit}
+.mb-card b{font-size:12.5px;text-align:center;line-height:1.35}
+.mb-card span{font-size:11px;color:#6b6350}
+.mb-card:active{transform:scale(.98)}

@@ -1,4 +1,4 @@
-// ===== صفحات الطالب والمعلم: تسجيل بكود، تقدّمي، طلابي =====
+// ===== صفحات الطالب والمعلم: تسجيل بكود، تقدّمي، طالبي =====
 (function () {
   function h(s) {
     return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -117,7 +117,7 @@
   async function progressPage() {
     const app = document.getElementById("app");
     if (!ME) {
-      app.innerHTML = `<div class="card"><h2>سجّل الدخول أولًا</h2><p class="small">تقدّمك ودرجاتك بتتحفظ على حسابك.</p><a class="btn" href="#/login">تسجيل الدخول</a> <a class="btn ghost" href="#/register">حساب جديد</a></div>`;
+      app.innerHTML = `<div class="card"><h2>يجب تسجيل الدخول أولًا</h2><p class="small">تقدّمك ودرجاتك بتتحفظ على حسابك.</p><a class="btn" href="#/login">تسجيل الدخول</a> <a class="btn ghost" href="#/register">حساب جديد</a></div>`;
       return;
     }
     app.innerHTML = `<p class="small">جارٍ تحميل تقدّمك…</p>`;
@@ -158,14 +158,14 @@
       <p class="st-logout"><a class="btn ghost" href="#/logout">تسجيل الخروج</a></p>`;
   }
 
-  // ---------- المعلم: طلابي ----------
+  // ---------- المعلم: طالبي ----------
   async function teacherStudentsPage() {
     const app = document.getElementById("app");
     if (!ME || ME.role !== "teacher") {
       app.innerHTML = `<div class="card"><h2>هذه الصفحة للمعلم</h2><a class="btn" href="#/login">تسجيل الدخول</a></div>`;
       return;
     }
-    app.innerHTML = `<p class="small">جارٍ تحميل الطلاب…</p>`;
+    app.innerHTML = `<p class="small">جارٍ تحميل الطالب…</p>`;
     let d;
     try { d = await api("/st/teacher/students"); } catch (e) {
       app.innerHTML = `<div class="err">${h(e.message)}</div>`;
@@ -173,7 +173,7 @@
     }
     const rows = d.students || [];
     app.innerHTML = `
-      <h1>طلابي</h1>
+      <h1>طالبي</h1>
       <p class="small">${d.count} طالبًا — الدرجات والتقدّم بيتحدّثوا لوحدهم مع كل تدريب وكل درس بيخلصه.</p>
       <p class="st-logout"><a class="btn ghost" href="#/logout">تسجيل الخروج</a></p>
       ${rows.length ? `<div class="st-table">
@@ -186,7 +186,7 @@
           <span>${s.avg == null ? "—" : s.avg + "%"}</span>
           <span class="st-score">${s.points}</span>
         </a>`).join("")}
-      </div>` : `<div class="card"><p class="small">لسه مفيش طلاب مسجّلين. ابعتلهم رابط المنصة ويعملوا حساب بكود في ٣٠ ثانية.</p></div>`}`;
+      </div>` : `<div class="card"><p class="small">لسه مفيش طالب مسجّلين. ابعتلهم رابط المنصة ويعملوا حساب بكود في ٣٠ ثانية.</p></div>`}`;
   }
 
   // ---------- المعلم: طالب واحد ----------
@@ -204,7 +204,7 @@
     }
     const st = d.student, s = d.stats;
     app.innerHTML = `
-      <a class="small" href="#/students">← كل الطلاب</a>
+      <a class="small" href="#/students">← كل الطالب</a>
       <h1>${h(st.name)}</h1>
       <p class="small">${h(st.gradeName || "")} · كود الطالب: <b>${h(st.code || "—")}</b></p>
       <div class="st-stats">
@@ -309,7 +309,7 @@
   async function hifzPage() {
     const app = document.getElementById("app");
     if (!ME) {
-      app.innerHTML = `<div class="card"><h2>سجّل الدخول أولًا</h2><p class="small">تحفيظك بيتحفظ على حسابك.</p><a class="btn" href="#/login">تسجيل الدخول</a> <a class="btn ghost" href="#/register">حساب جديد</a></div>`;
+      app.innerHTML = `<div class="card"><h2>يجب تسجيل الدخول أولًا</h2><p class="small">تحفيظك بيتحفظ على حسابك.</p><a class="btn" href="#/login">تسجيل الدخول</a> <a class="btn ghost" href="#/register">حساب جديد</a></div>`;
       return;
     }
     app.innerHTML = `<p class="small">جارٍ تحميل سور القرآن…</p>`;
@@ -366,7 +366,7 @@
       ${top.length ? `<div class="st-table">
         <div class="st-tr st-th"><span>#</span><span>الطالب</span><span>الصف</span><span>دروس</span><span>نقاط</span></div>
         ${top.map((s) => `<div class="st-tr"><span class="st-rank">${medal(s.rank)}</span><span class="st-name">${h(s.name)}</span><span>${h(s.gradeName)}</span><span>${s.lessons}</span><span class="st-score">${s.points}</span></div>`).join("")}
-      </div>` : `<div class="card"><p class="small">لسه مفيش نقاط. أول ما الطلاب يعملوا تدريبات ويخلّصوا دروس، هتلاقي الترتيب هنا.</p></div>`}
+      </div>` : `<div class="card"><p class="small">لسه مفيش نقاط. أول ما الطالب يعملوا تدريبات ويخلّصوا دروس، هتلاقي الترتيب هنا.</p></div>`}
       ${ME && ME.role !== "teacher" ? `
       <div class="card">
         <h2>تحدَّ صاحبك</h2>
@@ -406,7 +406,7 @@
   async function passwordPage() {
     const app = document.getElementById("app");
     if (!ME) {
-      app.innerHTML = `<div class="card"><h2>سجّل الدخول أولًا</h2><a class="btn" href="#/login">تسجيل الدخول</a></div>`;
+      app.innerHTML = `<div class="card"><h2>يجب تسجيل الدخول أولًا</h2><a class="btn" href="#/login">تسجيل الدخول</a></div>`;
       return;
     }
     app.innerHTML = `
@@ -449,19 +449,19 @@
     const me = typeof ME !== "undefined" ? ME : null;
     app.innerHTML = `
       <h1>الإعدادات</h1>
-      <p class="small">كل حاجة تخصّ المنصة على جهازك: الصوت، الأذان، التثبيت، والحساب.</p>
+      <p class="small">جميع إعدادات المنصة على جهازك: الصوت، والأذان، والتثبيت، والحساب.</p>
 
       <div class="st-set">
         <div class="st-set-row">
           <div class="st-set-txt"><b>أصوات المنصة</b><span>أصوات الأزرار والتنبيهات داخل المنصة</span></div>
-          <button class="st-set-btn ${muted ? "" : "on"}" id="setSound" type="button">${muted ? "متوقفة" : "شغّالة"}</button>
+          <button class="st-set-btn ${muted ? "" : "on"}" id="setSound" type="button">${muted ? "متوقفة" : "مفعّلة"}</button>
         </div>
         <div class="st-set-row">
-          <div class="st-set-txt"><b>الأذان</b><span>يشتغل في وقته على توقيت جهازك — من غير أي شريط على الشاشة</span></div>
-          <button class="st-set-btn ${adhanOff ? "" : "on"}" id="setAdhan" type="button">${adhanOff ? "متوقف" : "شغّال"}</button>
+          <div class="st-set-txt"><b>الأذان</b><span>يُؤذَّن في وقته وفق توقيت جهازك، دون أي شريط على الشاشة</span></div>
+          <button class="st-set-btn ${adhanOff ? "" : "on"}" id="setAdhan" type="button">${adhanOff ? "متوقف" : "مفعّل"}</button>
         </div>
         <div class="st-set-row">
-          <div class="st-set-txt"><b>تثبيت المنصة على الجهاز</b><span>تفتح من الشاشة الرئيسية زي أي تطبيق</span></div>
+          <div class="st-set-txt"><b>تثبيت المنصة على الجهاز</b><span>تُفتح من الشاشة الرئيسية كتطبيق</span></div>
           <button class="st-set-btn" id="setInstall" type="button">تثبيت</button>
         </div>
       </div>
@@ -470,15 +470,15 @@
       <div class="st-set">
         ${me ? `
         <div class="st-set-row">
-          <div class="st-set-txt"><b>${h(me.name)}</b><span>${me.role === "teacher" ? "معلم" : "طالب"}${me.code ? " · كودك " + h(me.code) : ""}</span></div>
+          <div class="st-set-txt"><b>${h(me.name)}</b><span>${me.role === "teacher" ? "معلم" : "طالب"}${me.code ? " · رقمك " + h(me.code) : ""}</span></div>
           <a class="st-set-btn" href="#/password">كلمة السر</a>
         </div>
         <div class="st-set-row">
-          <div class="st-set-txt"><b>تسجيل الخروج</b><span>هتفضل مسجّل دخول على الجهاز ده لحد ما تخرج بنفسك</span></div>
+          <div class="st-set-txt"><b>تسجيل الخروج</b><span>تبقى مسجل الدخول على هذا الجهاز حتى تسجل الخروج بنفسك</span></div>
           <a class="st-set-btn" href="#/logout">خروج</a>
         </div>` : `
         <div class="st-set-row">
-          <div class="st-set-txt"><b>تسجيل الدخول أو حساب جديد</b><span>حساب الطالب بكود، وتقدّمك بيتحفظ</span></div>
+          <div class="st-set-txt"><b>تسجيل الدخول أو إنشاء حساب</b><span>حساب الطالب برقم الطالب، ويُحفظ تقدمك</span></div>
           <a class="st-set-btn on" href="#/login">دخول</a>
         </div>`}
       </div>
@@ -496,7 +496,7 @@
       const isMuted = stMuted();
       localStorage.setItem("mk_muted", isMuted ? "0" : "1");
       const now = !isMuted;
-      sb.textContent = now ? "متوقفة" : "شغّالة";
+      sb.textContent = now ? "متوقفة" : "مفعّلة";
       sb.classList.toggle("on", !now);
       if (typeof Sound !== "undefined" && Sound.tap) Sound.tap();
     });
@@ -504,7 +504,7 @@
     if (ab) ab.addEventListener("click", function () {
       const off = stAdhanOff();
       if (off) localStorage.removeItem("mk_adhan_off"); else localStorage.setItem("mk_adhan_off", "1");
-      ab.textContent = off ? "شغّال" : "متوقف";
+      ab.textContent = off ? "مفعّل" : "متوقف";
       ab.classList.toggle("on", off);
       if (off) prUnlock();
     });
@@ -515,7 +515,7 @@
       ib.textContent = "افتحها من قائمة المتصفح";
       const tip = document.createElement("p");
       tip.className = "small";
-      tip.textContent = "على الآيفون: زرار المشاركة في سفاري ← «إضافة إلى الشاشة الرئيسية». وعلى أندرويد: قائمة كروم ← «تثبيت التطبيق».";
+      tip.textContent = "على الآيفون: زر المشاركة في سفاري ← «إضافة إلى الشاشة الرئيسية». وعلى أندرويد: قائمة كروم ← «تثبيت التطبيق».";
       ib.parentNode.parentNode.appendChild(tip);
     });
   }
@@ -533,12 +533,12 @@
   async function messagesPage(parts) {
     const app = document.getElementById("app");
     if (!ME) {
-      app.innerHTML = `<div class="card"><h2>سجّل الدخول أولًا</h2><p class="small">المحادثات بين الأعضاء بتحتاج حساب.</p><a class="btn" href="#/login">تسجيل الدخول</a> <a class="btn ghost" href="#/register">حساب جديد</a></div>`;
+      app.innerHTML = `<div class="card"><h2>يجب تسجيل الدخول أولًا</h2><p class="small">المحادثات بين الأعضاء تتطلب حسابًا.</p><a class="btn" href="#/login">تسجيل الدخول</a> <a class="btn ghost" href="#/register">حساب جديد</a></div>`;
       return;
     }
     if (parts && parts[1]) return dmThreadPage(parts[1]);
 
-    app.innerHTML = `<h1>المحادثات</h1><p class="small">مفيش رسالة بتوصل حد قبل ما يقبل الطلب.</p><p class="small" id="dmLoad">جارٍ التحميل…</p><div id="dmBody"></div>`;
+    app.innerHTML = `<h1>المحادثات</h1><p class="small">لا تصل أي رسالة إلا بعد موافقة صاحبها.</p><p class="small" id="dmLoad">جارٍ التحميل…</p><div id="dmBody"></div>`;
     let data;
     try {
       const r = await fetch("/api/st/dm", { credentials: "include" });
@@ -554,10 +554,10 @@
     const contacts = data.contacts || [];
     const sent = data.sent || [];
     body.innerHTML = `
-      ${reqs.length ? `<h2>طلبات مستنية موافقتك</h2><div class="dm-reqs">${reqs.map((r) => `
+      ${reqs.length ? `<h2>طلبات تنتظر موافقتك</h2><div class="dm-reqs">${reqs.map((r) => `
         <div class="dm-req">
           <div class="dm-av">${dmAvatar(r.peer.name)}</div>
-          <div class="dm-req-t"><b>${h(r.peer.name)}</b><span>عايز يتواصل معاك</span></div>
+          <div class="dm-req-t"><b>${h(r.peer.name)}</b><span>يرغب في التواصل معك</span></div>
           <div class="dm-req-a">
             <button class="st-set-btn on" data-accept="${h(r.contactId)}" type="button">قبول</button>
             <button class="st-set-btn" data-decline="${h(r.contactId)}" type="button">رفض</button>
@@ -568,17 +568,17 @@
       ${contacts.length ? `<div class="st-set">${contacts.map((c) => `
         <a class="dm-row" href="#/messages/${h(c.peer.id)}">
           <div class="dm-av">${dmAvatar(c.peer.name)}</div>
-          <div class="dm-row-t"><b>${h(c.peer.name)}${c.peer.role === "teacher" ? " · معلم" : ""}</b><span>${h((c.last && c.last.body) || "ابدأ الكلام")}</span></div>
+          <div class="dm-row-t"><b>${h(c.peer.name)}${c.peer.role === "teacher" ? " · معلم" : ""}</b><span>${h((c.last && c.last.body) || "ابدأ المحادثة")}</span></div>
           ${c.unread ? `<span class="dm-badge">${c.unread}</span>` : ""}
-        </a>`).join("")}</div>` : `<p class="small">لسه مفيش محادثات مقبولة.</p>`}
+        </a>`).join("")}</div>` : `<p class="small">لا توجد محادثات مقبولة بعد.</p>`}
 
-      ${sent.length ? `<h2 style="margin-top:18px">طلبات بعتّها</h2><div class="st-set">${sent.map((c) => `
+      ${sent.length ? `<h2 style="margin-top:18px">طلبات أرسلتها</h2><div class="st-set">${sent.map((c) => `
         <div class="dm-row"><div class="dm-av">${dmAvatar(c.peer.name)}</div>
-          <div class="dm-row-t"><b>${h(c.peer.name)}</b><span>مستني موافقته</span></div></div>`).join("")}</div>` : ""}
+          <div class="dm-row-t"><b>${h(c.peer.name)}</b><span>بانتظار موافقته</span></div></div>`).join("")}</div>` : ""}
 
-      <h2 style="margin-top:18px">ابدأ محادثة</h2>
+      <h2 style="margin-top:18px">ابدأ محادثة جديدة</h2>
       <div class="st-set" style="padding:12px">
-        <input class="dm-search" id="dmQ" type="search" placeholder="اكتب اسم العضو أو كود الطالب" />
+        <input class="dm-search" id="dmQ" type="search" placeholder="اكتب اسم العضو أو رقم الطالب" />
         <div id="dmResults" class="dm-results"></div>
       </div>`;
 
@@ -599,7 +599,7 @@
             ? d.results.map((u) => `<div class="dm-res"><div class="dm-av">${dmAvatar(u.name)}</div>
                 <div class="dm-row-t"><b>${h(u.name)}</b><span>${u.role === "teacher" ? "معلم" : "طالب"}${u.code ? " · كود " + h(u.code) : ""}</span></div>
                 <button class="st-set-btn" data-ask="${h(u.id)}" type="button">طلب محادثة</button></div>`).join("")
-            : `<p class="small">مفيش نتايج.</p>`;
+            : `<p class="small">لا توجد نتائج.</p>`;
           box.querySelectorAll("[data-ask]").forEach((b) => b.addEventListener("click", () => dmRequest(b.getAttribute("data-ask"), b)));
         } catch (e) {}
       }, 350);
@@ -635,7 +635,7 @@
         const r = await fetch("/api/st/dm/thread/" + encodeURIComponent(peerId), { credentials: "include" });
         const d = await r.json();
         if (!r.ok) {
-          document.getElementById("dmMsgs").innerHTML = `<div class="card"><p class="small">${h(d.error || "المحادثة مش مفتوحة")}</p><a class="btn" href="#/messages">رجوع للمحادثات</a></div>`;
+          document.getElementById("dmMsgs").innerHTML = `<div class="card"><p class="small">${h(d.error || "المحادثة غير مفتوحة")}</p><a class="btn" href="#/messages">العودة إلى المحادثات</a></div>`;
           const f = document.getElementById("dmForm"); if (f) f.remove();
           return;
         }
@@ -645,7 +645,7 @@
         if (msgs.length !== lastCount) {
           lastCount = msgs.length;
           const box = document.getElementById("dmMsgs");
-          box.innerHTML = msgs.length ? msgs.map((m) => `<div class="dm-b ${m.mine ? "mine" : ""}">${h(m.body)}<span>${dmTime(m.at)}</span></div>`).join("") : `<p class="small">ابدأ الكلام — أول رسالة بتفتح المحادثة.</p>`;
+          box.innerHTML = msgs.length ? msgs.map((m) => `<div class="dm-b ${m.mine ? "mine" : ""}">${h(m.body)}<span>${dmTime(m.at)}</span></div>`).join("") : `<p class="small">ابدأ المحادثة — أول رسالة بتفتح المحادثة.</p>`;
           box.scrollTop = box.scrollHeight;
         }
       } catch (e) {}
@@ -720,10 +720,10 @@
   async function profilePage() {
     const app = document.getElementById("app");
     if (!ME) {
-      app.innerHTML = `<div class="card"><h2>سجّل الدخول أولًا</h2><p class="small">حسابك فيه صورك وإنجازاتك ورسايلك.</p><a class="btn" href="#/login">تسجيل الدخول</a> <a class="btn ghost" href="#/register">حساب جديد</a></div>`;
+      app.innerHTML = `<div class="card"><h2>يجب تسجيل الدخول أولًا</h2><p class="small">يعرض حسابك صورتك وإنجازاتك ورسائلك.</p><a class="btn" href="#/login">تسجيل الدخول</a> <a class="btn ghost" href="#/register">حساب جديد</a></div>`;
       return;
     }
-    app.innerHTML = `<p class="small">جارٍ تحميل حسابك…</p>`;
+    app.innerHTML = `<p class="small">جارٍ تحميل الحساب…</p>`;
     let d;
     try {
       const r = await fetch("/api/st/profile", { credentials: "include" });
@@ -738,9 +738,9 @@
     const friends = d.friends || [];
     app.innerHTML = `
       <div class="pf-head">
-        <button class="pf-av-btn" id="pfAv" type="button" aria-label="تغيير صورتي">${avatarHTML(u.avatar, 96, u.name)}<span class="pf-av-edit">تغيير</span></button>
+        <button class="pf-av-btn" id="pfAv" type="button" aria-label="تغيير الصورة">${avatarHTML(u.avatar, 96, u.name)}<span class="pf-av-edit">تغيير</span></button>
         <h1 class="pf-name">${h(u.name)}</h1>
-        <p class="small">${u.role === "teacher" ? "معلم المنصة" : "طالب"}${u.code ? " · كودك " + h(u.code) : ""}</p>
+        <p class="small">${u.role === "teacher" ? "معلم المنصة" : "طالب"}${u.code ? " · رقمك " + h(u.code) : ""}</p>
         <div class="pf-points">${d.points || 0} نقطة</div>
       </div>
 
@@ -757,7 +757,7 @@
       ${friends.length ? `<div class="st-set">${friends.map((f) => `
         <a class="dm-row" href="#/messages/${h(f.id)}">${avatarHTML(f.avatar, 38, f.name)}
           <div class="dm-row-t"><b>${h(f.name)}</b><span>${f.role === "teacher" ? "معلم" : "صديق"}</span></div>
-        </a>`).join("")}</div>` : `<p class="small">لسه مفيش أصدقاء — ابعت طلب محادثة من صفحة «المحادثات».</p>`}
+        </a>`).join("")}</div>` : `<p class="small">لا يوجد أصدقاء بعد. أرسل طلب محادثة من صفحة «المحادثات».</p>`}
 
       <div class="pf-links">
         <a class="btn" href="#/messages">الرسائل${ac.pendingRequests ? " (" + ac.pendingRequests + " طلب)" : ""}</a>
@@ -767,8 +767,8 @@
       </div>
 
       <div id="pfPicker" class="pf-picker" hidden>
-        <h2>اختار صورتك</h2>
-        <p class="small">كلها من هوية مشكاة — دائرية وإطارها ذهبي.</p>
+        <h2>اختر صورتك</h2>
+        <p class="small">جميع الصور من هوية مشكاة، دائرية بإطار ذهبي.</p>
         <div class="pf-grid">${AVATARS.map((a) => `<button class="pf-pick" type="button" data-av="${a.id}" title="${h(a.t)}">${avatarHTML(a.id, 64, u.name)}</button>`).join("")}</div>
       </div>`;
 
@@ -788,6 +788,43 @@
     }));
   }
 
+
+  // ---------- دليل الأعضاء ----------
+  async function membersPage() {
+    const app = document.getElementById("app");
+    if (!ME) {
+      app.innerHTML = `<div class="card"><h2>يجب تسجيل الدخول أولًا</h2><p class="small">دليل الأعضاء متاح لأعضاء المنصة المسجلين.</p><a class="btn" href="#/login">تسجيل الدخول</a></div>`;
+      return;
+    }
+    app.innerHTML = `<h1>الأعضاء</h1><p class="small">جميع أعضاء المنصة. اضغط على أي عضو لبدء محادثة.</p>
+      <input class="dm-search" id="mbQ" type="search" placeholder="ابحث باسم العضو" />
+      <p class="small" id="mbCount"></p>
+      <div class="mb-grid" id="mbGrid"></div>`;
+    async function load(q) {
+      try {
+        const r = await fetch("/api/st/members" + (q ? "?q=" + encodeURIComponent(q) : ""), { credentials: "include" });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || "تعذر تحميل الأعضاء");
+        const list = d.members || [];
+        const cnt = document.getElementById("mbCount");
+        if (cnt) cnt.textContent = "عدد الأعضاء: " + (d.count || 0);
+        const grid = document.getElementById("mbGrid");
+        grid.innerHTML = list.length ? list.map((m) => `<button class="mb-card" type="button" data-id="${h(m.id)}">
+            ${avatarHTML(m.avatar, 56, m.name)}
+            <b>${h(m.name)}</b>
+            <span>${m.role === "teacher" ? "معلم" : "طالب"}</span>
+          </button>`).join("") : `<p class="small">لا توجد نتائج.</p>`;
+        grid.querySelectorAll("[data-id]").forEach((b) => b.addEventListener("click", () => dmRequest(b.getAttribute("data-id"), b)));
+      } catch (e) {
+        document.getElementById("mbGrid").innerHTML = `<div class="err">${h(e.message)}</div>`;
+      }
+    }
+    await load("");
+    const q = document.getElementById("mbQ");
+    let t = null;
+    q.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => load(q.value.trim()), 350); });
+  }
+
   window.MK_ROUTES = window.MK_ROUTES || {};
   window.MK_ROUTES.logout = logoutPage;
   window.MK_ROUTES.password = passwordPage;
@@ -801,6 +838,7 @@
   window.MK_ROUTES.settings = settingsPage;
   window.MK_ROUTES.messages = messagesPage;
   window.MK_ROUTES.profile = profilePage;
+  window.MK_ROUTES.members = membersPage;
   window.MK_ROUTES.students = teacherStudentsPage;
   window.MK_ROUTES.student = (parts) => studentDetailPage(parts[1]);
   // ---------- مواقيت الصلاة والأذان ----------
@@ -927,11 +965,11 @@
     b.type = "button";
     b.id = "adhanDrawerToggle";
     b.className = "adhan-toggle-link";
-    b.textContent = off ? "الأذان: متوقف — شغّله" : "الأذان: شغّال — وقفه";
+    b.textContent = off ? "الأذان: متوقف — شغّله" : "الأذان: مفعّل — وقفه";
     b.addEventListener("click", () => {
       const wasOff = localStorage.getItem("mk_adhan_off") === "1";
       if (wasOff) localStorage.removeItem("mk_adhan_off"); else localStorage.setItem("mk_adhan_off", "1");
-      b.textContent = wasOff ? "الأذان: شغّال — وقفه" : "الأذان: متوقف — شغّله";
+      b.textContent = wasOff ? "الأذان: مفعّل — وقفه" : "الأذان: متوقف — شغّله";
       if (wasOff) prUnlock();
     });
     d.appendChild(b);
