@@ -85,9 +85,65 @@ const Sound = (() => {
       if (!muted) beep(880, 0.1, "sine", 0.05);
       return muted;
     },
-    tap() { beep(520, 0.06, "triangle", 0.03); },
-    select() { beep(720, 0.07, "sine", 0.035); },
-    send() { beep(660, 0.07, "sine", 0.035); beep(920, 0.09, "sine", 0.035, 0.07); },
+    // دوسة ناعمة: نبضة قصيرة مفلترة بدل الصفير
+    tap() {
+      if (muted) return;
+      const c = ac(); if (!c) return;
+      const t0 = c.currentTime;
+      const o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
+      o.type = "sine";
+      o.frequency.setValueAtTime(1180, t0);
+      o.frequency.exponentialRampToValueAtTime(520, t0 + 0.045);
+      f.type = "lowpass"; f.frequency.value = 2600;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.035, t0 + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.06);
+      o.connect(f).connect(g).connect(c.destination);
+      o.start(t0); o.stop(t0 + 0.08);
+    },
+    // اختيار: نقرة أدفأ
+    select() { this.tap(); beep(880, 0.05, "sine", 0.018, 0.03); },
+    // تنبيه/إرسال: نغمتان ناعمتان (دو-صول) مع صدى قصير
+    send() {
+      if (muted) return;
+      const c = ac(); if (!c) return;
+      const t0 = c.currentTime;
+      const notes = [[784, 0], [1046.5, 0.085]];
+      notes.forEach(([fr, at]) => {
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(fr, t0 + at);
+        g.gain.setValueAtTime(0.0001, t0 + at);
+        g.gain.exponentialRampToValueAtTime(0.05, t0 + at + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + 0.32);
+        o.connect(g).connect(c.destination);
+        o.start(t0 + at); o.stop(t0 + at + 0.36);
+      });
+    },
+    // سحب/تحديث: هواء خفيف زي سحب الصفحة (ضجيج أبيض مفلتر بيتحرك)
+    whoosh() {
+      if (muted) return;
+      const c = ac(); if (!c) return;
+      const dur = 0.34, t0 = c.currentTime;
+      const buf = c.createBuffer(1, Math.floor(c.sampleRate * dur), c.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) {
+        const p = i / data.length;
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - p, 1.6) * 0.9;
+      }
+      const src = c.createBufferSource(); src.buffer = buf;
+      const f = c.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 0.9;
+      f.frequency.setValueAtTime(420, t0);
+      f.frequency.exponentialRampToValueAtTime(2100, t0 + dur * 0.7);
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.06, t0 + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      src.connect(f).connect(g).connect(c.destination);
+      src.start(t0); src.stop(t0 + dur);
+    },
+    // نجاح: أربع نغمات صاعدة قصيرة
+    chime() { [659, 784, 988, 1319].forEach((f, i) => beep(f, 0.18, "sine", 0.038, i * 0.085)); },
     finish(pct) {
       if (pct >= 80) { [523, 659, 784, 1046].forEach((f, i) => beep(f, 0.16, "sine", 0.045, i * 0.11)); }
       else { beep(392, 0.16, "sine", 0.04); beep(311, 0.22, "sine", 0.035, 0.14); }
@@ -126,7 +182,10 @@ async function checkBuild() {
     const res = await fetch("/?nc=" + Date.now(), { cache: "reload" });
     const txt = await res.text();
     const m = /app\.js\?v=(\d+)/.exec(txt);
-    if (m && BUILD_TAG && m[1] !== BUILD_TAG) location.reload();
+    if (m && BUILD_TAG && m[1] !== BUILD_TAG) {
+      try { if (typeof Sound !== "undefined" && Sound.whoosh) Sound.whoosh(); } catch (e) {}
+      setTimeout(() => location.reload(), 220);
+    }
   } catch (e) {}
 }
 

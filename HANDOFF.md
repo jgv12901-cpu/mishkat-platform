@@ -283,3 +283,6 @@ node build.mjs && node --check dist/worker.mjs && ./node_modules/.bin/wrangler d
 - صوت: ١١٨ ملف؛ ملفات التفسير (tafsir-001-alfatiha-02، tafsir-095-altin) اتركبت لكن أزرار الصوت في التفسير لسه مش مربوطة (voiceFileFor للحديث فقط) — لازم توسيعها لـtafsir/tawhid.
 - ٢:٢٠ م: **سجل التسجيلات للمعلم** (#/registrations + /api/st/teacher/registrations، ٤٠٣ لغير المعلم). علامة «آخر زيارة» في localStorage (mk_reg_seen) — مش على السيرفر لسه.
 - صوت: ١٢٠ ملف (زاد tafsir-097-alqadr، tafsir-099-alzalzala). **التالي فورًا**: توسيع voiceFileFor لـtafsir/tawhid وربط الأزرار.
+- ٢:٢٣ م: **صوت التفسير والتوحيد اتربط**: injectTafsirVoice في students.js — يقرأ مفاتيح tafsir-<3 أرقام>-… وtawhid-00X من index.json، ويحط زر «اسمع بصوت المنصة» في أول صفحة السورة/الباب، ويشغّل الأجزاء ورا بعض (ended → tfPlayNext). متحقَّق على #/tafsir/97.
+- ٢:٢٣ م: **أصوات واجهة جديدة** في Sound (app.js): tap (نبضة مفلترة)، send (نغمتان + صدى)، whoosh (ضجيج bandpass متحرك، وبيتشغّل قبل self-reload)، chime (نجاح). وزرار «تجربة» في الإعدادات. مفيش ملفات صوت خارجية.
+- صوت: ١٢٢ ملف.

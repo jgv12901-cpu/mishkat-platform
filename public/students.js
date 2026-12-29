@@ -488,6 +488,10 @@
           <button class="st-set-btn ${muted ? "" : "on"}" id="setSound" type="button">${muted ? "متوقفة" : "مفعّلة"}</button>
         </div>
         <div class="st-set-row">
+          <div class="st-set-txt"><b>أصوات المنصة</b><span>تجربة الأصوات: دوسة، تنبيه، سحب</span></div>
+          <button class="st-set-btn" id="setDemo" type="button">تجربة</button>
+        </div>
+        <div class="st-set-row">
           <div class="st-set-txt"><b>الأذان</b><span>يُؤذَّن في وقته وفق توقيت جهازك، دون أي شريط على الشاشة</span></div>
           <button class="st-set-btn ${adhanOff ? "" : "on"}" id="setAdhan" type="button">${adhanOff ? "متوقف" : "مفعّل"}</button>
         </div>
@@ -531,6 +535,13 @@
       sb.classList.toggle("on", !now);
       if (typeof Sound !== "undefined" && Sound.tap) Sound.tap();
     });
+    const db = document.getElementById("setDemo");
+    if (db) db.addEventListener("click", function () {
+      if (typeof Sound === "undefined") return;
+      Sound.tap();
+      setTimeout(function () { Sound.send(); }, 420);
+      setTimeout(function () { Sound.whoosh(); }, 1000);
+    });
     const ab = document.getElementById("setAdhan");
     if (ab) ab.addEventListener("click", function () {
       const off = stAdhanOff();
@@ -551,6 +562,63 @@
     });
   }
 
+
+
+  // ---------- صوت التفسير والتوحيد (ملفات سلمى) ----------
+  var tfAudio = null, tfBtn = null, tfQueue = [], tfIdx = 0;
+  function tfStop() {
+    if (tfAudio) { try { tfAudio.pause(); } catch (e) {} }
+    tfAudio = null; tfQueue = []; tfIdx = 0;
+    if (tfBtn) { tfBtn.classList.remove("playing"); tfBtn.querySelector("span").textContent = "اسمع بصوت المنصة"; }
+  }
+  function tfParts(prefix) {
+    return (voiceKeys || []).filter(function (k) { return k.indexOf(prefix) === 0; }).sort();
+  }
+  function tfPlayNext() {
+    if (tfIdx >= tfQueue.length) { tfStop(); return; }
+    tfAudio = new Audio("/audio/voice/" + tfQueue[tfIdx] + ".mp3");
+    tfIdx++;
+    tfAudio.addEventListener("ended", tfPlayNext);
+    tfAudio.play().catch(function () { tfStop(); });
+  }
+  async function injectTafsirVoice() {
+    var hash = location.hash || "";
+    var mt = hash.match(/^#\/tafsir\/(\d+)/);
+    var mw = hash.match(/^#\/tawhid\/(\d+)/);
+    if (!mt && !mw) return;
+    await loadVoiceKeys();
+    var host = null, parts = [];
+    if (mt) {
+      var n = parseInt(mt[1], 10);
+      var pad = ("000" + n).slice(-3);
+      parts = tfParts("tafsir-" + pad + "-");
+      host = document.getElementById("tfList");
+      if (!parts.length && n === 1) parts = tfParts("tafsir-001-");
+    } else {
+      var c = parseInt(mw[1], 10);
+      var pad2 = ("000" + c).slice(-3);
+      parts = tfParts("tawhid-" + pad2);
+      host = document.querySelector("#app article.hx-h");
+      if (host) host = host.parentNode;
+    }
+    if (!host || !parts.length || document.getElementById("tfVoice")) return;
+    var bar = document.createElement("div");
+    bar.id = "tfVoice";
+    bar.className = "tf-voice";
+    bar.innerHTML = '<button class="btn lime tf-voice-btn" type="button"><span>اسمع بصوت المنصة</span></button><span class="small">' + (parts.length > 1 ? parts.length + " أجزاء" : "") + "</span>";
+    host.insertBefore(bar, host.firstChild);
+    var btn = bar.querySelector(".tf-voice-btn");
+    btn.addEventListener("click", function () {
+      if (tfBtn === btn && tfAudio) { tfStop(); return; }
+      tfStop();
+      tfBtn = btn;
+      tfQueue = parts.slice();
+      tfIdx = 0;
+      btn.classList.add("playing");
+      btn.querySelector("span").textContent = "إيقاف";
+      tfPlayNext();
+    });
+  }
 
   // ---------- المحادثات: طلب وقبول/رفض ----------
   function dmTime(iso) {
@@ -1251,6 +1319,7 @@
       injectLessonDone();
       injectNoorBar();
       injectHadithVoices();
+      injectTafsirVoice();
       injectPrayerBar();
       injectAdhanToggle();
       syncAuthBtn();
@@ -1261,5 +1330,5 @@
   if (document.readyState === "complete") pollInject();
   else window.addEventListener("load", pollInject);
   window.MK_PR = { play: prPlayAdhan, bubble: prBubble };
-  window.MK_STUDENTS = { injectLessonDone, injectNoorBar, showCodeCard };
+  window.MK_STUDENTS = { injectLessonDone, injectNoorBar, showCodeCard, injectTafsirVoice };
 })();

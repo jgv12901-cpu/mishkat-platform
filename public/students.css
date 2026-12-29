@@ -331,3 +331,7 @@
 .lb-bar{height:9px;border-radius:999px;background:#EFE7D2;overflow:hidden}
 .lb-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#C9A227,#F2D372)}
 .lb-bar-p{width:46px;flex:0 0 auto;text-align:left;font-size:12.5px;font-weight:800;color:#8A6D1F}
+
+/* زر صوت التفسير/التوحيد */
+.tf-voice{display:flex;align-items:center;gap:10px;margin:0 0 12px;flex-wrap:wrap}
+.tf-voice-btn.playing{background:#1f1a10;color:#f2d372;border-color:#C9A227}
