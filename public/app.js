@@ -457,15 +457,21 @@ function playDailyAyah() {
   au.addEventListener("ended", () => { mark(); cleanup(); });
   au.addEventListener("error", cleanup);
   QP.el.addEventListener("play", () => { if (AYAH === au) { try { au.pause(); } catch (e) {} mark(); cleanup(); } }, { once: true });
+  ["visibilitychange", "pageshow", "focus"].forEach((ev) => {
+    document.addEventListener(ev, () => {
+      if (AYAH === au && au.paused && !au.ended) { const p0 = au.play(); if (p0 && p0.catch) p0.catch(() => {}); }
+    });
+  });
   const attempt = () => {
     const pr = au.play();
     if (pr && pr.catch) pr.catch(() => {
+      const evs = ["pointerdown", "touchstart", "click", "keydown", "scroll"];
       const once = () => {
-        document.removeEventListener("pointerdown", once, true);
+        evs.forEach((ev) => document.removeEventListener(ev, once, true));
         const p2 = au.play();
         if (p2 && p2.catch) p2.catch(() => {});
       };
-      document.addEventListener("pointerdown", once, true);
+      evs.forEach((ev) => document.addEventListener(ev, once, true));
     });
   };
   attempt();
