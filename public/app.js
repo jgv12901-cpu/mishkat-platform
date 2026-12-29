@@ -845,7 +845,7 @@ const TTS = (() => {
 try { if (false) TTS.init(); } catch (e) {}
 
 async function route() {
-  const h = (location.hash || "#/").replace(/^#/, "");
+  const h = (location.hash || "#/").replace(/^#/, "").replace(/\?.*$/, "");
   const parts = h.split("/").filter(Boolean);
   const kidRoute = parts[0] === "kids"
     || (parts[0] === "lesson" && /^g[1-6]-/.test(parts[1] || ""))
