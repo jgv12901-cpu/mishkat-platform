@@ -47,7 +47,7 @@
     var a = document.createElement("a");
     a.id = "mkOrb";
     a.className = "mk-orb";
-    a.href = "#/assistant";
+    a.href = "#/assistant?listen=1";
     a.setAttribute("aria-label", "المساعد الدراسي");
     a.setAttribute("title", "المساعد الدراسي");
     a.innerHTML = '<span class="mk-orb-halo"></span>' + svg() +
