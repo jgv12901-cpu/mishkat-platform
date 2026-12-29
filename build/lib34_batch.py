@@ -1,5 +1,5 @@
 import json, os
-SRCS = ['/downloads/batch7-0fcabd7f.json']
+SRCS = ['/downloads/batch11-519f5eb1.json', '/downloads/batch12-e8566517.json']
 LIC = 'CC BY-SA 4.0 — نص كلاسيكي من ويكي مصدر، مع نسبة المصدر'
 existing = sorted(int(f[:-5]) for f in os.listdir('public/texts') if f.endswith('.json') and f[:-5].isdigit())
 existing_titles = set()
@@ -13,9 +13,12 @@ n = max(existing) + 1
 sql = []
 def q(x):
     return "'" + str(x).replace("'", "''") + "'"
+EXCLUDE = ['الرد على الرافضة', 'تحفة الأريب في الرد على أهل الصليب']
 for src in SRCS:
     d = json.load(open(src, encoding='utf-8'))
     for b in d['books']:
+        if any(x in b['title'] for x in EXCLUDE):
+            print('EXCLUDED', b['title']); continue
         if b['title'].strip() in existing_titles:
             print('dup-title skip', b['title']); continue
         parts = []
@@ -40,5 +43,5 @@ for src in SRCS:
         existing_titles.add(b['title'].strip())
         print('added', n, b['title'], len(body), 'chars', len(chunks), 'parts')
         n += 1
-open('build/lib-helper7.sql', 'w', encoding='utf-8').write('\n'.join(sql) + '\n')
+open('build/lib-helper1112.sql', 'w', encoding='utf-8').write('\n'.join(sql) + '\n')
 print('rows', len(sql) // 2)

@@ -212,7 +212,6 @@ function navItems() {
     ["#/qudurat", "القدرات", "star"],
     ["#/games", "الألعاب", "pad"],
     ["#/wordle", "كلمة اليوم", "quiz"],
-    ["#/assistant", "اسأل مشكاة", "bot"],
     ["#/library", "المكتبة", "book"],
     ["#/slides", "العروض", "present"],
   ];
@@ -967,7 +966,6 @@ async function home() {
     ["#/hadith", "الحديث الشريف", '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.6h9.2c1.6 0 2.8 1.2 2.8 2.8v12H7.8C6.3 19.4 5 18.1 5 16.6Z"/><path d="M5 16.6c0-1.5 1.3-2.8 2.8-2.8H17"/><path d="M8.4 8.2h5.2M8.4 11h5.2"/></svg>'],
     ["#/tawhid", "التوحيد", '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.6 4.6a8.2 8.2 0 1 0 0 14.8 8.6 8.6 0 0 1 0-14.8Z"/><path d="M19.4 12.6l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3Z"/></svg>'],
     ["#/tafsir", "التفسير", '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 5.4c2.4-.9 5-.9 7.5.6 2.5-1.5 5.1-1.5 7.5-.6v11.8c-2.4-.9-5-.9-7.5.6-2.5-1.5-5.1-1.5-7.5-.6Z"/><path d="M8.6 8.6h2.6M8.6 11.4h2.6M14 8.6h2.6M14 11.4h2.6"/></svg>'],
-    ["#/assistant", "اسأل مشكاة", ico("bot")],
     ["#/library", "المكتبة", ico("shelf")],
     ["#/slides", "العروض", ico("present")],
   ].map(([href, label, svg]) => `<a class="sec-chip" href="${href}"><span class="sec-chip-ico">${svg}</span><span class="sec-chip-t">${label}</span></a>`).join("");
@@ -1001,7 +999,6 @@ async function home() {
         <div class="cta">
           <a class="btn lime" href="#/grades">${ico("book")}<span>ابدأ بالمذاكرة</span></a>
           <a class="btn ghost" href="#/quizzes">${ico("quiz")}<span>ابدأ تدريبًا</span></a>
-          <a class="btn ghost" href="#/assistant">${ico("bot")}<span>اسأل مشكاة</span></a>
         </div>
       </div>
       <img class="hero-logo" src="/logo.jpg" alt="شعار منصة مشكاة" />
@@ -1769,7 +1766,6 @@ async function lesson(id) {
     ${lessonCards(l)}
     <div class="cta" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
       ${data.quiz ? `<a class="btn lime" href="#/quiz/${data.quiz.id}">اختبر نفسك في الدرس (${data.quiz.count} أسئلة)</a>` : ""}
-      <a class="btn ghost" href="#/assistant?lesson=${l.id}">اسأل مشكاة عن الدرس</a>
     </div>
     ${lessonQuiz ? `<div class="sticky-cta"><a class="btn lime" href="#/quiz/${lessonQuiz.id}">${ico("quiz")}<span>أسئلة الدرس الآن (${lessonQuiz.count})</span></a></div>` : ""}
   `;
