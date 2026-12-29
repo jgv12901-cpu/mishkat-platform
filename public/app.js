@@ -1385,11 +1385,14 @@ async function gradePage(gid) {
     <a class="small" href="#/grades">← كل الصفوف</a>
     <h1>${esc(g.name)}</h1>
     <p class="small">${arDigits(g.subjects.length)} مواد — اختر المادة التي تريد دراستها.</p>
-    <div class="subj-grid">${cards}</div>
-    <div class="section-title"><h2>كتب الصف</h2><span class="small">المقررات الرسمية</span></div>
-    <div class="tile-row">
-      <a class="sec-tile" href="#/textbooks/${esc(gid)}"><span class="sec-icon">${ico("book")}</span><strong>كتب الوزارة</strong><small>كتاب كل مادة في ${esc(g.name)} للفصلين، من بوابة عين الرسمية</small></a>
-    </div>`;
+    <div class="grid">
+      <a class="sec-tile note-tile" href="#/textbooks/${esc(gid)}">
+        <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
+        <strong>كتب الصف</strong>
+        <small>كتاب كل مادة للفصلين من بوابة عين</small>
+      </a>
+    </div>
+    <div class="subj-grid">${cards}</div>`;
 }
 
 
@@ -2998,7 +3001,8 @@ async function quiz(id) {
     const val = document.getElementById("qTimerVal");
     if (!btn || !val) return;
     const pad = (n) => String(n).padStart(2, "0");
-    const fmt = (sec) => pad(Math.floor(sec / 60)) + ":" + pad(sec % 60);
+    const ar = (t) => String(t).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
+    const fmt = (sec) => ar(pad(Math.floor(sec / 60)) + ":" + pad(sec % 60));
     let on = false, t0 = 0, tick = null, elapsed = 0;
     const saved = (() => { try { return localStorage.getItem("mk_timer") === "1"; } catch (e) { return false; } })();
     const render = () => {
@@ -3126,7 +3130,7 @@ async function libraryPage() {
       <a class="sec-tile" href="#/notes"><span class="sec-icon">${ico("book")}</span><strong>المذكرات</strong><small>مذكرة لكل صف ومادة، تُقرأ وتُطبع أو تُحفظ PDF</small></a>
       <a class="sec-tile" href="#/books"><span class="sec-icon">${ico("cap")}</span><strong>الكتب</strong><small>كتاب المنصة لكل مادة: فهرس وفصول كاملة</small></a>
       <a class="sec-tile" href="#/index"><span class="sec-icon">${ico("shelf")}</span><strong>فهرس الكتب</strong><small>كتب كاملة بصيغة PDF داخل المنصة، لكل كتاب رقم ثابت تبحث به</small></a>
-      <a class="sec-tile" href="#/ebooks"><span class="sec-icon">${ico("cap")}</span><strong>كتب خارجية</strong><small>نصوص كلاسيكية في الملك العام وروابط رسمية لكتب المناهج</small></a>
+      <a class="sec-tile" href="#/ebooks"><span class="sec-icon">${ico("cap")}</span><strong>كتب خارجية</strong><small>نصوص كلاسيكية في الملك العام، تُقرأ داخل المنصة</small></a>
       <a class="sec-tile" href="#/summaries"><span class="sec-icon">${ico("check")}</span><strong>الملخصات</strong><small>خلاصة كل درس في نقاط سريعة للمراجعة</small></a>
     </div>
     <div class="section-title"><h2>مواد متاحة</h2><span class="small">${groups.length} مادة</span></div>
