@@ -154,12 +154,13 @@ def main():
     ap.add_argument("--report", default="build/ws-report.json")
     ap.add_argument("--max-pages", type=int, default=120)
     ap.add_argument("--mode", choices=["sql", "files"], default="sql")
+    ap.add_argument("--skip-works", type=int, default=0)
     args = ap.parse_args()
 
     lines = []
     report = []
     n = args.start
-    for title, author, cat in WORKS:
+    for title, author, cat in WORKS[args.skip_works:]:
         if len(report) >= args.count:
             break
         try:
