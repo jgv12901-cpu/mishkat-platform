@@ -430,7 +430,8 @@ function ensureMini() {
   m.id = "miniPlayer";
   m.className = "q-bubble";
   m.hidden = true;
-  m.innerHTML = '<button class="qb-head" id="mpHead" type="button" aria-label="مشغل القرآن"><img src="/logo.jpg" alt="مشكاة" /></button>'
+  m.innerHTML = '<span class="qb-mini-time" id="mpMiniTime">0:00</span>'
+    + '<button class="qb-head" id="mpHead" type="button" aria-label="مشغل القرآن"><img src="/logo.jpg" alt="مشكاة" /></button>'
     + '<div class="qb-panel" id="mpPanel" hidden>'
     + '<div class="qb-info"><b id="mpTitle">القرآن الكريم</b><span>محمد صديق المنشاوي</span></div>'
     + '<div class="qb-row">'
@@ -571,10 +572,12 @@ function updateMini() {
   const tm = m.querySelector("#mpTime");
   const pr = m.querySelector("#mpProg");
   const fmt = (v) => { const x = Math.max(0, Math.floor(v || 0)); return Math.floor(x / 60) + ":" + String(x % 60).padStart(2, "0"); };
+  const miniT = m.querySelector("#mpMiniTime");
   const paint = () => {
     const el = QP.el;
     if (tm) tm.textContent = fmt(el.currentTime) + (el.duration ? " / " + fmt(el.duration) : "");
     if (pr) pr.style.width = el.duration ? Math.min(100, (el.currentTime / el.duration) * 100) + "%" : "0%";
+    if (miniT) miniT.textContent = fmt(el.currentTime);
   };
   paint();
   if (!m.__qsub) {
@@ -586,6 +589,8 @@ function updateMini() {
       const f = (v) => { const x = Math.max(0, Math.floor(v || 0)); return Math.floor(x / 60) + ":" + String(x % 60).padStart(2, "0"); };
       if (tmx) tmx.textContent = f(el.currentTime) + (el.duration ? " / " + f(el.duration) : "");
       if (prx) prx.style.width = el.duration ? Math.min(100, (el.currentTime / el.duration) * 100) + "%" : "0%";
+      const mt = m.querySelector("#mpMiniTime");
+      if (mt) mt.textContent = f(el.currentTime);
     });
   }
   if (a) a.setAttribute("href", QP.href || "#/");

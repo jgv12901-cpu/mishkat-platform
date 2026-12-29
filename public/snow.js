@@ -24,10 +24,10 @@
       flakes.push({
         x: Math.random() * w,
         y: Math.random() * h,
-        r: 1 + Math.random() * 2.4,
-        vy: 14 + Math.random() * 26,
+        r: 1.1 + Math.random() * 2.8,
+        vy: 18 + Math.random() * 34,
         vx: -8 + Math.random() * 16,
-        a: 0.35 + Math.random() * 0.45,
+        a: 0.4 + Math.random() * 0.5,
         ph: Math.random() * Math.PI * 2
       });
     }
@@ -79,7 +79,7 @@
     document.body.appendChild(cv);
     ctx = cv.getContext("2d");
     size();
-    make(Math.max(28, Math.min(70, Math.round((w * h) / 14000))));
+    make(Math.max(70, Math.min(170, Math.round((w * h) / 6200))));
     last = performance.now();
     raf = window.requestAnimationFrame(frame);
     window.addEventListener("resize", size);

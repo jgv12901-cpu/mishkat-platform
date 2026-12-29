@@ -1131,3 +1131,7 @@ body.has-mini-dock{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
 .qb-prog{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.10);border-radius:0 0 16px 16px;overflow:hidden}
 .qb-prog i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#C9A227,#F2D372);transition:width .3s linear}
 .q-bubble.docked{overflow:hidden}
+
+.qb-mini-time{position:absolute;top:-21px;left:50%;transform:translateX(-50%);display:none;font-size:9px;font-weight:700;line-height:1;padding:2px 6px;border-radius:999px;background:rgba(16,12,6,.92);border:1px solid rgba(255,255,255,.35);color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}
+.q-bubble:not(.docked) .qb-mini-time{display:block}
+.q-bubble.docked .qb-mini-time{display:none}
