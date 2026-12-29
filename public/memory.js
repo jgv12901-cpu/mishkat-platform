@@ -173,7 +173,7 @@
           if (matched === PAIRS.length) win();
         } else {
           lock = true;
-          msg.textContent = "مش متشابهين — جرّب تاني.";
+          msg.textContent = "غير متشابهين — حاول مرة أخرى.";
           setTimeout(() => {
             open = [];
             lock = false;

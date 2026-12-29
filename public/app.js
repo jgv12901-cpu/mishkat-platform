@@ -767,7 +767,7 @@ async function home() {
         <div class="hero-marquee hero-ticker" aria-label="منصة مشكاة تشمل كل المواد ولكل الصفوف، ومحتواها يتوسع باستمرار: دروس مشروحة، وتدريبات تُصحَّح لحظيًا، ونتيجتك محفوظة لك وللمعلم، ومساعد دراسي يجيب أسئلتك من محتوى المنصة."><span class="hero-marquee-track" aria-hidden="true"><span>منصة مشكاة تشمل كل المواد ولكل الصفوف، ومحتواها يتوسع باستمرار: دروس مشروحة، وتدريبات تُصحَّح لحظيًا، ونتيجتك محفوظة لك وللمعلم، ومساعد دراسي يجيب أسئلتك من محتوى المنصة.</span><span>منصة مشكاة تشمل كل المواد ولكل الصفوف، ومحتواها يتوسع باستمرار: دروس مشروحة، وتدريبات تُصحَّح لحظيًا، ونتيجتك محفوظة لك وللمعلم، ومساعد دراسي يجيب أسئلتك من محتوى المنصة.</span></span></div>
         <div class="cta">
           <a class="btn lime" href="#/grades">${ico("book")}<span>ابدأ بالمذاكرة</span></a>
-          <a class="btn ghost" href="#/quizzes">${ico("quiz")}<span>جرّب تدريبًا</span></a>
+          <a class="btn ghost" href="#/quizzes">${ico("quiz")}<span>ابدأ تدريبًا</span></a>
           <a class="btn ghost" href="#/assistant">${ico("bot")}<span>اسأل المساعد</span></a>
         </div>
       </div>
@@ -806,7 +806,7 @@ async function kidsPage() {
         <h1>أهلاً يا أبطال! 🎈</h1>
         <p>اختار صفّك، وذاكر دروسك وأنت مبسوط: شرح بسيط، تدريبات بتتصحح فورًا، وألعاب تكسب منها نجوم.</p>
         <div class="kids-actions">
-          <a class="btn kids-btn" href="#/games">${ico("pad")}<span>العب دلوقتي</span></a>
+          <a class="btn kids-btn" href="#/games">${ico("pad")}<span>ابدأ اللعب الآن</span></a>
           <a class="btn kids-btn ghost" href="#/library">${ico("book")}<span>قصص وحكايات</span></a>
         </div>
       </div>
@@ -825,7 +825,7 @@ async function kidsPage() {
         </a>`;
       }).join("")}
     </div>
-    <p class="kids-note">لسه بتكبر؟ مفيش مشكلة — كل ما تكبر صف بتلاقي دروس جديدة مستنياك.</p>
+    <p class="kids-note">هل ما زلت في مرحلة النمو؟ لا مشكلة — كلما تقدمت في الصف وجدت دروسًا جديدة في انتظارك.</p>
   `;
 }
 
@@ -842,7 +842,7 @@ async function kidsGrade(gid) {
       <div class="kids-hero-text">
         <span class="kids-badge">${esc(g.name)}</span>
         <h1>${/^g[1-6]$/.test(g.id) ? "هيا نتعلم ونتسلى 💫" : "اختار المادة وابدأ من الدرس الأول"}</h1>
-        <p>اختار المادة اللي بتحبها وابدأ الدرس الأول، وفي آخر كل درس فيه تدريب صغير بيصحح نفسه.</p>
+        <p>اختر المادة التي تحبها وابدأ الدرس الأول، وفي آخر كل درس تدريب صغير يصحح نفسه.</p>
       </div>
       ${/^g[1-6]$/.test(g.id) ? `<div class="kids-mascot" aria-hidden="true"><img src="/img/kids/${g.id}.svg" alt="" width="120" height="120" /></div>` : ""}
     </section>
@@ -909,7 +909,7 @@ async function gradePage(gid) {
   app.innerHTML = `
     <a class="small" href="#/grades">← كل الصفوف</a>
     <h1>${esc(g.name)}</h1>
-    <p class="small">${arDigits(g.subjects.length)} مواد — اختار المادة اللي عايز تذاكرها.</p>
+    <p class="small">${arDigits(g.subjects.length)} مواد — اختر المادة التي تريد دراستها.</p>
     <div class="subj-grid">${cards}</div>`;
 }
 
@@ -1015,7 +1015,7 @@ async function lesson(id) {
     </div>
     ${hasAudio ? `<div class="lesson-audio">
       <button class="btn ghost audio-btn" id="playLessonAudio" type="button">${ico("play")}<span>اسمع شرح الدرس</span></button>
-      <span class="small">شرح مسموع بصوت طبيعي — يشتغل لما تضغط، ومش بيشتغل لوحده.</span>
+      <span class="small">شرح مسموع بصوت طبيعي — يعمل عند الضغط، ولا يعمل تلقائيًا.</span>
     </div>` : ""}
     ${lessonTimeline(l)}
     ${lessonQuiz ? `<div class="lesson-cta"><a class="btn lime" href="#/quiz/${lessonQuiz.id}">${ico("quiz")}<span>ابدأ أسئلة الدرس (${lessonQuiz.count} أسئلة)</span></a><span class="small">الأسئلة تُصحَّح فورًا مع التعليل، وتظهر نتيجتك في آخر المجموعة.</span></div>` : ""}
@@ -1039,7 +1039,7 @@ async function lesson(id) {
     ${ME && ME.role === "teacher" ? `<div class="box" style="margin-top:16px" id="genBox">
       <div class="card-head">${ico("bot")}<span class="pill">للمعلم</span></div>
       <h3 style="margin:6px 0 8px">مساعد المنصة: ولّد أسئلة جديدة من هذا الدرس</h3>
-      <p class="small" style="margin:0 0 10px">المساعد بيكتب أسئلة جديدة من محتوى الدرس ويروحها لطابور المراجعة. مفيش سؤال بيظهر للطلاب قبل ما تعتمده بنفسك.</p>
+      <p class="small" style="margin:0 0 10px">المساعد يكتب أسئلة جديدة من محتوى الدرس ويرسلها إلى طابور المراجعة. لا يظهر أي سؤال للطلاب قبل أن تعتمده بنفسك.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
         <select id="genCount" class="input" style="max-width:150px">
           <option value="3">3 أسئلة</option>
@@ -1124,7 +1124,7 @@ async function lesson(id) {
 
 async function reviewPage() {
   if (!ME || ME.role !== "teacher") {
-    app.innerHTML = `<h1>مراجعة أسئلة المساعد</h1><div class="tip">الصفحة دي للمعلم بس. سجّل دخولك بحساب المعلم.</div>`;
+    app.innerHTML = `<h1>مراجعة أسئلة المساعد</h1><div class="tip">هذه الصفحة للمعلم فقط. سجّل دخولك بحساب المعلم.</div>`;
     return;
   }
   const data = await api("/drafts?status=pending");
@@ -1134,8 +1134,8 @@ async function reviewPage() {
   const day = (iso) => String(iso || "").slice(0, 10);
   app.innerHTML = `
     <h1>مراجعة أسئلة المساعد</h1>
-    <p class="small">مساعد مشكاة بيولّد أسئلة تدريب جديدة من دروس المنصة، وكل مسودة بتقف هنا الأول. راجع كل سؤال وتعليله، وبعد كده اعتمدها فتنشر، أو ارفضها فتتمسح. مافيش سؤال بيوصل للطلاب قبل موافقتك.</p>
-    <div class="tip" style="margin-bottom:14px"><b>قبل ما تعتمد:</b> اتأكد إن السؤال له إجابة واحدة صح، وإن التعليل مطابق، وإن الأسئلة مش مكررة على أسئلة الدرس الأصلية.</div>
+    <p class="small">مساعد مشكاة يولّد أسئلة تدريب جديدة من دروس المنصة، وكل مسودة تتوقف هنا أولًا. راجع كل سؤال وتعليله، ثم اعتمدها فتُنشر، أو ارفضها فتُحذف. لا يصل أي سؤال إلى الطلاب قبل موافقتك.</p>
+    <div class="tip" style="margin-bottom:14px"><b>قبل الاعتماد:</b> تأكد من أن للسؤال إجابة صحيحة واحدة، وأن التعليل مطابق، وأن الأسئلة ليست مكررة لأسئلة الدرس الأصلية.</div>
     <div id="draftsBox">
       ${drafts.length ? drafts.map((d) => `
         <div class="box" data-draft="${esc(d.id)}" style="margin-bottom:16px">
@@ -1153,16 +1153,16 @@ async function reviewPage() {
             <button class="btn ghost" data-act="reject" data-id="${esc(d.id)}" type="button">ارفض المسودة</button>
           </div>
           <div class="small" data-msg="${esc(d.id)}" style="margin-top:8px"></div>
-        </div>`).join("") : `<div class="tip">مفيش مسودات مستنية المراجعة حاليًا. افتح أي درس واضغط «ولّد مسودة» عشان المساعد يكتب أسئلة جديدة منه.</div>`}
+        </div>`).join("") : `<div class="tip">لا توجد مسودات في انتظار المراجعة حاليًا. افتح أي درس واضغط «ولّد مسودة» ليكتب المساعد أسئلة جديدة منه.</div>`}
     </div>
     <h2 style="margin-top:26px">التدريبات المولّدة المنشورة (${published.length})</h2>
-    <p class="small">دي اللي اعتمدتها وظهرت للطلاب في صفحات دروسها. لو شفت فيها مشكلة تقدر تشيلها في أي وقت.</p>
+    <p class="small">هذه الأسئلة التي اعتمدتها وظهرت للطلاب في صفحات دروسها. إذا وجدت فيها مشكلة يمكنك إزالتها في أي وقت.</p>
     <div id="pubBox">
       ${published.length ? published.map((g) => `
         <div class="box" data-pub="${esc(g.id)}" style="margin-bottom:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between">
           <div><b>${esc(g.title)}</b><div class="small">${esc(g.count)} أسئلة · ${esc(day(g.at))} · <a href="#/lesson/${esc(g.lessonId)}">الدرس</a> · <a href="#/quiz/${esc(g.id)}">افتح التدريب</a></div></div>
           <button class="btn ghost" data-del="${esc(g.id)}" type="button">اشيله من المنصة</button>
-        </div>`).join("") : `<div class="tip">لسه ما فيش تدريب مولّد منشور.</div>`}
+        </div>`).join("") : `<div class="tip">لا يوجد تدريب مولّد منشور بعد.</div>`}
     </div>`;
   app.querySelectorAll("button[data-del]").forEach((btn) => {
     btn.addEventListener("click", async () => {
@@ -1227,7 +1227,7 @@ async function quranPage() {
   app.innerHTML = `
     <section class="quran-head">
       <h1>${ico("quran")} القرآن الكريم</h1>
-      <p>114 سورة كاملة بتلاوة ${esc((data.reciter || {}).name || "")} — ${esc((data.reciter || {}).style || "")}. التشغيل بإيدك، مفيش صوت بيشتغل لوحده.</p>
+      <p>114 سورة كاملة بتلاوة ${esc((data.reciter || {}).name || "")} — ${esc((data.reciter || {}).style || "")}. والتشغيل بيدك، ولا يعمل الصوت تلقائيًا.</p>
     </section>
     <button class="quran-rec-bar" id="qrecHome" type="button">
       <span class="quran-rec-ico">${ico("sound")}</span>
@@ -1250,7 +1250,7 @@ async function quranPage() {
       <a class="surah-card" href="#/quran/${s.n}">
         <span class="surah-num">${s.n}</span>
         <span><b>${esc(surahName(s.name))}</b><small>${esc(s.place)} · ${s.count} ${ayahWord(s.count)}</small></span>
-      </a>`).join("") : `<div class="tip">مفيش سورة بالاسم ده.</div>`;
+      </a>`).join("") : `<div class="tip">لا توجد سورة بهذا الاسم.</div>`;
   };
   document.getElementById("qsearch").addEventListener("input", draw);
   const recBar = document.getElementById("qrecHome");
@@ -1439,7 +1439,7 @@ async function tafsirPage(n) {
   try {
     const r = await fetch("/api/tafsir/" + n + "?v=1");
     const arr = await r.json();
-    document.getElementById("tfList").innerHTML = (arr || []).map((x, i) => `<article class="hx-h"><span class="hx-n">${i + 1}</span><p style="white-space:pre-wrap">${esc(x.text || "")}</p></article>`).join("") || `<p class="small">مفيش تفسير متاح للسورة دي.</p>`;
+    document.getElementById("tfList").innerHTML = (arr || []).map((x, i) => `<article class="hx-h"><span class="hx-n">${i + 1}</span><p style="white-space:pre-wrap">${esc(x.text || "")}</p></article>`).join("") || `<p class="small">لا يوجد تفسير متاح لهذه السورة.</p>`;
   } catch (e) {
     document.getElementById("tfList").innerHTML = `<p class="small">تعذّر تحميل التفسير. جرّب تحديث الصفحة.</p>`;
   }
@@ -1489,7 +1489,7 @@ function hadithHome() {
       }));
       res.innerHTML = hits.length
         ? `<div class="hx-hits">${hits.slice(0, 60).map((h) => `<a class="hx-hit" href="#/hadith/${h.c.id}/${h.ch.id}"><b>${esc(h.ch.name)}</b><span>${esc(h.c.title)} · ${h.ch.n} حديثًا</span></a>`).join("")}</div>`
-        : `<p class="small">مفيش باب بالاسم ده. جرّب كلمة أقصر.</p>`;
+        : `<p class="small">لا يوجد باب بهذا الاسم. جرّب كلمة أقصر.</p>`;
     });
   });
 }
@@ -1551,7 +1551,7 @@ async function hadithChapter(colId, secId) {
     const list = t ? items.filter((x) => x.t.indexOf(t) >= 0) : items;
     document.getElementById("hxList").innerHTML = list.length
       ? list.map((x) => `<article class="hx-h"><span class="hx-n">${esc(String(x.n))}</span><p>${esc(x.t)}</p></article>`).join("")
-      : `<p class="small">مفيش حديث فيه الكلمة دي في الباب.</p>`;
+      : `<p class="small">لا يوجد حديث فيه هذه الكلمة في الباب.</p>`;
   };
   draw("");
   const box = document.getElementById("hxSearch");
@@ -1606,8 +1606,8 @@ async function surahPage(n) {
         <button id="qsleep" type="button">مؤقت</button>
         <a class="qn-dl" id="qdl" href="/api/quran-audio/${n}?v=2&dl=1&r=${encodeURIComponent(rec.id || QP.reciterId || "")}&fn=${encodeURIComponent("سورة " + surahName(s.name))}" download aria-label="تحميل التلاوة">${ico("dl")}<span>تحميل</span></a>
       </div>
-      <button class="qn-pip" id="qpip" type="button" hidden>فقاعة بره المنصة</button>
-      <div class="small" id="qmsg" style="margin-top:10px;text-align:center">التلاوة بتشتغل لما تضغط تشغيل — مفيش تشغيل تلقائي.</div>
+      <button class="qn-pip" id="qpip" type="button" hidden>فقاعة خارج المنصة</button>
+      <div class="small" id="qmsg" style="margin-top:10px;text-align:center">التلاوة تعمل عند الضغط على تشغيل — لا يوجد تشغيل تلقائي.</div>
     </section>
     ${ayahs ? `<div class="box" style="margin-top:12px">
       <div class="card-head">${ico("book")}<span class="pill">نص السورة</span>
@@ -1635,7 +1635,7 @@ async function surahPage(n) {
   const track = document.getElementById("qtrack");
   const playBtn = document.getElementById("qplay");
   const msg = document.getElementById("qmsg");
-  const DEFAULT_MSG = "التلاوة بتشتغل لما تضغط تشغيل — مفيش تشغيل تلقائي.";
+  const DEFAULT_MSG = "التلاوة تعمل عند الضغط على تشغيل — لا يوجد تشغيل تلقائي.";
   let speed = 1;
   let repeat = false;
   let sleepTimer = null;
@@ -1646,7 +1646,7 @@ async function surahPage(n) {
   const clearWatch = () => { if (watch) { clearTimeout(watch); watch = null; } };
   const giveUp = () => {
     clearWatch();
-    msg.innerHTML = `التلاوة مش راضية تشتغل على الشبكة دي. <a href="${esc(direct)}" target="_blank" rel="noopener">افتح ملف التلاوة مباشرة</a>`;
+    msg.innerHTML = `التلاوة لا تعمل على هذه الشبكة. <a href="${esc(direct)}" target="_blank" rel="noopener">افتح ملف التلاوة مباشرة</a>`;
   };
   const armWatch = () => {
     clearWatch();
@@ -1871,7 +1871,7 @@ async function surahPage(n) {
     audio.addEventListener("pause", stopWave);
     audio.addEventListener("ended", stopWave);
   }
-  // ===== فقاعة بره المنصة (Picture-in-Picture) — أندرويد كروم فقط =====
+  // ===== فقاعة خارج المنصة (Picture-in-Picture) — أندرويد كروم فقط =====
   const pipBtn = document.getElementById("qpip");
   const pipSupported = () => {
     try {
@@ -1966,13 +1966,13 @@ async function surahPage(n) {
         stream.getTracks().forEach((tr) => { try { tr.stop(); } catch (e) {} });
         try { v.srcObject = null; } catch (e) {}
         v.remove();
-        if (pipBtn) pipBtn.textContent = "فقاعة بره المنصة";
+        if (pipBtn) pipBtn.textContent = "فقاعة خارج المنصة";
       }, { once: true });
       await v.requestPictureInPicture();
       pipBtn.textContent = "اقفل الفقاعة";
     } catch (e) {
       if (pipBtn) pipBtn.hidden = true;
-      setMsg("المتصفح ده مش بيسمح بالفقاعة بره المنصة — التلاوة شغالة عادي وانت جوّه المنصة.");
+      setMsg("هذا المتصفح لا يسمح بالفقاعة خارج المنصة — التلاوة تعمل بشكل عادي داخل المنصة.");
       try { const vv = document.querySelector("video"); if (vv) vv.remove(); } catch (err) {}
     }
   });
@@ -2137,7 +2137,7 @@ async function slidesPage() {
         <h3>${esc(f.title)}</h3>
         <div class="meta">${fmtSize(f.size)}</div>
         <a class="more" href="#/slide/${f.id}">افتح العرض ←</a>
-      </article>`).join("")}</div>` : `<div class="tip">لسه مفيش عروض مرفوعة${isTeacher ? " — ارفع أول عرض من الفورم فوق." : "."}</div>`}
+      </article>`).join("")}</div>` : `<div class="tip">لا توجد عروض مرفوعة بعد${isTeacher ? " — ارفع أول عرض من الفورم فوق." : "."}</div>`}
   `;
   const form = document.getElementById("upform");
   if (!form) return;
@@ -2185,7 +2185,7 @@ async function slidePage(id) {
     <h1 style="margin-top:10px">${esc(f.title)}</h1>
     <div class="small">${f.kind === "pdf" ? "PDF" : "بور بوينت"} · ${fmtSize(f.size)}</div>
     <div class="slide-wrap">${viewer}</div>
-    <p class="small">لو العرض مش ظاهر جوه الصفحة، <a href="${f.url}" target="_blank" rel="noopener">افتح الملف مباشرة</a>.</p>
+    <p class="small">إذا لم يظهر العرض داخل الصفحة، <a href="${f.url}" target="_blank" rel="noopener">افتح الملف مباشرة</a>.</p>
     ${ME && ME.role === "teacher" ? `<button class="btn ghost" id="delFile" type="button">احذف العرض</button>` : ""}
   `;
   const del = document.getElementById("delFile");
@@ -2209,7 +2209,7 @@ async function bookletPage(id) {
       <a class="btn lime" href="${n.url}" target="_blank" rel="noopener">افتح المذكرة في نافذة جديدة</a>
       <a class="btn ghost" href="${n.dl}" download>تحميل الملف ⤓</a>
     </div>
-    <p class="small">لو الملف مش ظاهر جوه الصفحة، استخدم «افتح المذكرة في نافذة جديدة» أو حمّله.</p>
+    <p class="small">إذا لم يظهر الملف داخل الصفحة، استخدم «افتح المذكرة في نافذة جديدة» أو حمّله.</p>
     ${ME && ME.role === "teacher" ? `<button class="btn ghost" id="delNote" type="button">احذف المذكرة</button>` : ""}
   `;
   const del = document.getElementById("delNote");
@@ -2948,7 +2948,7 @@ async function assistant() {
   const lessonId = (location.hash.split("?lesson=")[1] || "").trim();
   app.innerHTML = `
     <h1>المساعد الدراسي</h1>
-    <p class="small">اسأل في أي مادة دراسية، ويجيبك المساعد بالعربية: من محتوى المنصة لما يكون متاح، ومن المنهج العام لما المادة لسه مش منزّلة.</p>
+    <p class="small">اسأل في أي مادة دراسية، ويجيبك المساعد بالعربية: من محتوى المنصة لما يكون متاح، ومن المنهج العام عندما لا تكون المادة منشورة بعد.</p>
     <div class="ai-voice">
       <button id="voiceToggle" class="voice-toggle ${voiceOn() ? "on" : ""}" type="button" aria-pressed="${voiceOn() ? "true" : "false"}">
         ${voiceOn() ? "🔊 اسمع الردود تلقائيًا: شغّال" : "🔇 اسمع الردود تلقائيًا: مقفول"}

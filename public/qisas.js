@@ -157,4 +157,9 @@ window.QISAS = [
 ];
 
 // ملفات الصوت: تُضاف هنا عند وصول كل قصة بصوت المنصة
-window.QISAS_AUDIO = window.QISAS_AUDIO || {};
+window.QISAS_AUDIO = {
+  adam: ["/audio/qisas/adam-1.mp3", "/audio/qisas/adam-2.mp3", "/audio/qisas/adam-3.mp3"],
+  nuh: ["/audio/qisas/nuh-1.mp3", "/audio/qisas/nuh-2.mp3", "/audio/qisas/nuh-3.mp3"],
+  ibrahim: ["/audio/qisas/ibrahim-1.mp3", "/audio/qisas/ibrahim-2.mp3", "/audio/qisas/ibrahim-3.mp3"],
+  yusuf: ["/audio/qisas/yusuf-1.mp3", "/audio/qisas/yusuf-2.mp3", "/audio/qisas/yusuf-3.mp3"]
+};

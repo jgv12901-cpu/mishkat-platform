@@ -39,7 +39,7 @@
         <input name="password" type="password" required minlength="4" autocomplete="new-password" placeholder="٤ حروف أو أرقام على الأقل" />
         <div id="sterr"></div>
         <p><button class="btn lime" type="submit" style="width:100%">إنشاء الحساب</button></p>
-        <p class="small">عندك حساب؟ <a href="#/login">تسجيل الدخول</a></p>
+        <p class="small">هل لديك حساب؟ <a href="#/login">تسجيل الدخول</a></p>
       </form>`;
     document.getElementById("stsignup").addEventListener("submit", async (ev) => {
       ev.preventDefault();
@@ -91,7 +91,7 @@
         <input name="password" type="password" required autocomplete="current-password" />
         <div id="lerr"></div>
         <p><button class="btn" type="submit" style="width:100%">دخول</button></p>
-        <p class="small" style="margin:14px 0 6px">لسه ماعندكش حساب؟ مفيش بريد ولا تفعيل — كود طالب في ٣٠ ثانية.</p>
+        <p class="small" style="margin:14px 0 6px">ليس لديك حساب بعد؟ لا حاجة إلى بريد إلكتروني ولا تفعيل — سجّل باسمك في أقل من دقيقة.</p>
       </form>
       <a class="btn lime st-big-new" href="#/register">إنشاء حساب جديد</a>`;
     document.getElementById("stlogin").addEventListener("submit", async (ev) => {
@@ -145,11 +145,11 @@
       ${subjectRows ? `<div class="card"><h2>دروسك حسب المادة</h2><ul class="st-list">${subjectRows}</ul></div>` : ""}
       <div class="card">
         <div class="section-title"><h2>آخر دروسك</h2><a class="small" href="#/grades">ذاكر درس جديد ←</a></div>
-        ${d.lessons.length ? `<ul class="st-list">${d.lessons.slice(0, 12).map((l) => `<li><a href="#/lesson/${h(l.id)}">${h(l.title)}</a><span class="small">${h(fmtDate(l.at))}</span></li>`).join("")}</ul>` : `<p class="small">لسه ماعلّمتش أي درس إنك خلصته. افتح درس من «المواد والصفوف» وفي آخره اضغط «خلصت الدرس».</p>`}
+        ${d.lessons.length ? `<ul class="st-list">${d.lessons.slice(0, 12).map((l) => `<li><a href="#/lesson/${h(l.id)}">${h(l.title)}</a><span class="small">${h(fmtDate(l.at))}</span></li>`).join("")}</ul>` : `<p class="small">لم تحدد أي درس أكملته بعد. افتح درسًا من «المواد والصفوف» واضغط «خلصت الدرس» في آخره.</p>`}
       </div>
       <div class="card">
         <div class="section-title"><h2>آخر تدريباتك</h2><a class="small" href="#/quizzes">تدريب جديد ←</a></div>
-        ${d.attempts.length ? `<ul class="st-list">${d.attempts.slice(0, 12).map((a) => `<li><a href="#/attempt/${h(a.id)}">${h(a.quizTitle)}</a><b class="st-score">${a.score}/${a.total}</b></li>`).join("")}</ul>` : `<p class="small">لسه ماعملتش أي تدريب. جرّب تدريبًا قصيرًا وهتلاقي نتيجتك هنا.</p>`}
+        ${d.attempts.length ? `<ul class="st-list">${d.attempts.slice(0, 12).map((a) => `<li><a href="#/attempt/${h(a.id)}">${h(a.quizTitle)}</a><b class="st-score">${a.score}/${a.total}</b></li>`).join("")}</ul>` : `<p class="small">لم تؤدِّ أي تدريب بعد. ابدأ تدريبًا قصيرًا وستجد نتيجتك هنا.</p>`}
       </div>
       <div class="st-actions">
         <a class="btn ghost" href="#/leaderboard">لوحة المتصدرين</a>
@@ -186,7 +186,7 @@
           <span>${s.avg == null ? "—" : s.avg + "%"}</span>
           <span class="st-score">${s.points}</span>
         </a>`).join("")}
-      </div>` : `<div class="card"><p class="small">لسه مفيش طالب مسجّلين. ابعتلهم رابط المنصة ويعملوا حساب بكود في ٣٠ ثانية.</p></div>`}`;
+      </div>` : `<div class="card"><p class="small">لا يوجد طلاب مسجلون بعد. أرسل لهم رابط المنصة ليسجلوا حساباتهم.</p></div>`}`;
   }
 
   // ---------- المعلم: طالب واحد ----------
@@ -213,11 +213,11 @@
         <div class="st-stat"><b>${s.avg == null ? "—" : s.avg + "%"}</b><span>المتوسط</span></div>
         <div class="st-stat"><b>${s.points}</b><span>نقطة</span></div>
       </div>
-      <div class="card"><h2>الدروس اللي خلّصها</h2>
-        ${d.lessons.length ? `<ul class="st-list">${d.lessons.map((l) => `<li><a href="#/lesson/${h(l.id)}">${h(l.title)}</a><span class="small">${h(fmtDate(l.at))}</span></li>`).join("")}</ul>` : `<p class="small">لسه ماعلّمش أي درس.</p>`}
+      <div class="card"><h2>الدروس التي أكملها</h2>
+        ${d.lessons.length ? `<ul class="st-list">${d.lessons.map((l) => `<li><a href="#/lesson/${h(l.id)}">${h(l.title)}</a><span class="small">${h(fmtDate(l.at))}</span></li>`).join("")}</ul>` : `<p class="small">لم يحدد أي درس بعد.</p>`}
       </div>
       <div class="card"><h2>التدريبات ودرجاتها</h2>
-        ${d.attempts.length ? `<ul class="st-list">${d.attempts.map((a) => `<li><span>${h(a.quizTitle)}</span><b class="st-score">${a.score}/${a.total}</b></li>`).join("")}</ul>` : `<p class="small">لسه ماعملش تدريبات.</p>`}
+        ${d.attempts.length ? `<ul class="st-list">${d.attempts.map((a) => `<li><span>${h(a.quizTitle)}</span><b class="st-score">${a.score}/${a.total}</b></li>`).join("")}</ul>` : `<p class="small">لم يؤدِّ أي تدريب بعد.</p>`}
       </div>`;
   }
 
@@ -246,7 +246,7 @@
         btn.classList.add("ghost");
       } catch (e) {
         btn.disabled = false;
-        btn.textContent = "جرّب تاني";
+        btn.textContent = "حاول مرة أخرى";
       }
     });
   }
@@ -321,7 +321,7 @@
     const pct = Math.round((done.size / 114) * 100);
     app.innerHTML = `
       <h1>تحفيظ القرآن</h1>
-      <p class="small">علّم السور اللي حفظتها، وهيتحفظ تقدّمك على حسابك.</p>
+      <p class="small">حدد السور التي حفظتها، وسيُحفظ تقدمك في حسابك.</p>
       <div class="st-hifz-bar"><div class="st-hifz-fill" style="width:${pct}%"></div></div>
       <p class="small"><b id="hzCount">${done.size}</b> من ١١٤ سورة — <span id="hzPct">${pct}</span>%</p>
       <div class="st-hifz-grid">
@@ -442,7 +442,7 @@
     }
     app.innerHTML = `
       <h1>تغيير كلمة السر</h1>
-      <p class="small">كلمة السر بتاعتك على المنصة.</p>
+      <p class="small">كلمة المرور الخاصة بك على المنصة.</p>
       <form class="box st-form" id="stpwd">
         <label>كلمة السر الجديدة</label>
         <input name="password" type="password" required minlength="6" autocomplete="new-password" />
@@ -509,7 +509,7 @@
           <a class="st-set-btn" href="#/password">كلمة السر</a>
         </div>
         <div class="st-set-row">
-          <div class="st-set-txt"><b>تسجيل الخروج</b><span>تبقى مسجل الدخول على هذا الجهاز حتى تسجل الخروج بنفسك</span></div>
+          <div class="st-set-txt"><b>تسجيل الخروج</b><span>تبقى مسجلًا للدخول على هذا الجهاز حتى تسجل الخروج بنفسك</span></div>
           <a class="st-set-btn" href="#/logout">خروج</a>
         </div>` : `
         <div class="st-set-row">
@@ -1039,8 +1039,8 @@
         return;
       }
       const idx = list.indexOf(st);
-      const parts = ((window.QISAS_AUDIO || {})[st.id] || []).slice();
-      const audioBox = parts.length ? `
+      const qsParts = ((window.QISAS_AUDIO || {})[st.id] || []).slice();
+      const audioBox = qsParts.length ? `
         <div class="qs-audio">
           <button class="qs-listen" id="qsListen" type="button">${ico("sound")}<span>اسمع بصوت المنصة</span></button>
           <span class="qs-audio-hint" id="qsHint">القصة كاملة بصوت المنصة</span>
@@ -1060,8 +1060,8 @@
         </div>`;
       const lb = document.getElementById("qsListen");
       const QPX = window.__QP;
-      if (lb && parts.length && QPX) {
-        window.__QSA = { id: st.id, i: 0, parts: parts };
+      if (lb && qsParts.length && QPX) {
+        window.__QSA = { id: st.id, i: 0, parts: qsParts };
         const hint = document.getElementById("qsHint");
         const paint = () => {
           const on = !QPX.el.paused && (QPX.key || "") === "qisas:" + st.id;
@@ -1073,7 +1073,7 @@
           if ((QPX.key || "") === key && !QPX.el.paused) { QPX.el.pause(); paint(); return; }
           if ((QPX.key || "") !== key) {
             window.__QSA.i = 0;
-            QPX.openTrack(key, parts[0], "قصة " + st.t, "منصة مشكاة", "#/qisas/" + st.id);
+            QPX.openTrack(key, qsParts[0], "قصة " + st.t, "منصة مشكاة", "#/qisas/" + st.id);
           }
           const pr = QPX.el.play();
           if (pr && pr.catch) pr.catch(() => {});
@@ -1213,7 +1213,7 @@
     b.id = "adhanBubble";
     b.className = "adhan-bubble";
     b.innerHTML = '<span class="adhan-ico" aria-hidden="true">\u{1F54C}</span>' +
-      '<span class="adhan-txt"><b>الأذان — ' + (PR_NAMES[key] || "") + '</b><span class="small">بيشتغل دلوقتي</span></span>' +
+      '<span class="adhan-txt"><b>الأذان — ' + (PR_NAMES[key] || "") + '</b><span class="small">يعمل الآن</span></span>' +
       '<button type="button" class="adhan-btn" id="adhanMute" aria-label="إسكات الأذان">\u{1F50A}</button>' +
       '<button type="button" class="adhan-btn" id="adhanClose" aria-label="إغلاق">\u2715</button>';
     document.body.appendChild(b);
