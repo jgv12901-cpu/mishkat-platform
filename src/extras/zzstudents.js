@@ -58,12 +58,22 @@ async function stProfile(env, me) {
   } catch (e) {}
   const u = await env.DB.prepare("SELECT id, name, grade, role, code, avatar, created_at FROM users WHERE id = ?").bind(me.id).first();
   const me2 = await stMe(env, u);
-  const contacts = await env.DB.prepare("SELECT * FROM dm_contacts WHERE (a = ? OR b = ?) AND status = 'accepted'").bind(me.id, me.id).all();
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS friendships (id TEXT PRIMARY KEY, a TEXT, b TEXT, status TEXT, requested_by TEXT, created_at TEXT, accepted_at TEXT)").run();
+  } catch (e) {}
+  const contacts = await env.DB.prepare("SELECT * FROM friendships WHERE (a = ? OR b = ?) AND status = 'accepted'").bind(me.id, me.id).all();
   const friends = [];
   for (const c of (contacts.results || [])) {
     const otherId = c.a === me.id ? c.b : c.a;
     const f = await env.DB.prepare("SELECT id, name, role, grade, avatar FROM users WHERE id = ?").bind(otherId).first();
     if (f) friends.push({ id: f.id, name: f.name, role: f.role, grade: f.grade, avatar: f.avatar || null });
+  }
+  const frRows = await env.DB.prepare("SELECT * FROM friendships WHERE (a = ? OR b = ?) AND status = 'pending' AND requested_by <> ?").bind(me.id, me.id, me.id).all();
+  const friendRequests = [];
+  for (const f of (frRows.results || [])) {
+    const otherId = f.a === me.id ? f.b : f.a;
+    const u = await env.DB.prepare("SELECT id, name, role, avatar FROM users WHERE id = ?").bind(otherId).first();
+    if (u) friendRequests.push({ id: f.id, peer: { id: u.id, name: u.name, role: u.role, avatar: u.avatar || null } });
   }
   const pending = await env.DB.prepare("SELECT count(*) AS n FROM dm_contacts WHERE (a = ? OR b = ?) AND status = 'pending' AND requested_by <> ?").bind(me.id, me.id, me.id).first();
   const unread = await env.DB.prepare("SELECT count(*) AS n FROM dm_messages WHERE to_id = ? AND read_at IS NULL").bind(me.id).first();
@@ -76,7 +86,8 @@ async function stProfile(env, me) {
       hifz: (hifz && hifz.n) || 0, friends: friends.length,
       pendingRequests: (pending && pending.n) || 0, unread: (unread && unread.n) || 0
     },
-    friends
+    friends,
+    friendRequests
   };
 }
 
@@ -215,6 +226,14 @@ async function stApi(req, env, url) {
     if (!me) return json({ error: "يجب تسجيل الدخول أولًا" }, 401);
     const token = await stReportToken(env, me);
     return json({ token, path: "/#/report/" + token });
+  }
+
+  // الصداقة
+  if (path.indexOf("/friends") === 0) {
+    const me = await currentUser(req, env);
+    if (!me) return json({ error: "يجب تسجيل الدخول أولًا" }, 401);
+    const r = await frApi(req, env, url, path, method, me);
+    return r || json({ error: "المسار غير موجود" }, 404);
   }
 
   // مسارات التواصل بين الأعضاء (شات بطلب وقبول) — تحتاج تسجيل دخول
@@ -542,6 +561,83 @@ async function dmUnread(env, meId, threadId) {
     "SELECT count(*) AS n FROM dm_messages WHERE thread_id = ? AND to_id = ? AND read_at IS NULL"
   ).bind(threadId, meId).first();
   return (r && r.n) || 0;
+}
+
+// ===== الصداقة: طلب وقبول/رفض =====
+var __frReady = false;
+async function frTables(env) {
+  if (__frReady) return;
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS friendships (id TEXT PRIMARY KEY, a TEXT, b TEXT, status TEXT, requested_by TEXT, created_at TEXT, accepted_at TEXT)").run();
+    await env.DB.prepare("CREATE UNIQUE INDEX IF NOT EXISTS fr_pair ON friendships(a,b)").run();
+  } catch (e) {}
+  __frReady = true;
+}
+async function frGet(env, x, y) {
+  const [a, b] = x < y ? [x, y] : [y, x];
+  return env.DB.prepare("SELECT * FROM friendships WHERE a = ? AND b = ?").bind(a, b).first();
+}
+async function frApi(req, env, url, path, method, me) {
+  await frTables(env);
+  const meId = me.id;
+
+  if (path === "/friends" && method === "GET") {
+    const rows = await env.DB.prepare("SELECT * FROM friendships WHERE a = ? OR b = ? ORDER BY created_at DESC LIMIT 300").bind(meId, meId).all();
+    const friends = [], incoming = [], outgoing = [];
+    for (const f of (rows.results || [])) {
+      const otherId = f.a === meId ? f.b : f.a;
+      const u = await env.DB.prepare("SELECT id, name, role, grade, avatar FROM users WHERE id = ?").bind(otherId).first();
+      if (!u) continue;
+      const item = { id: f.id, peer: { id: u.id, name: u.name, role: u.role, grade: u.grade, avatar: u.avatar || null }, status: f.status, at: f.created_at };
+      if (f.status === "accepted") friends.push(item);
+      else if (f.status === "pending") (f.requested_by === meId ? outgoing : incoming).push(item);
+    }
+    return json({ friends, incoming, outgoing });
+  }
+
+  if (path === "/friends/request" && method === "POST") {
+    const body = await req.json().catch(() => ({}));
+    const peerId = String(body.peerId || "");
+    const peer = await env.DB.prepare("SELECT id, name FROM users WHERE id = ?").bind(peerId).first();
+    if (!peer) return json({ error: "العضو غير موجود" }, 404);
+    if (peer.id === meId) return json({ error: "لا يمكن إضافة نفسك" }, 400);
+    const ex = await frGet(env, meId, peer.id);
+    if (ex) {
+      if (ex.status === "accepted") return json({ ok: true, status: "accepted", message: "أنتما صديقان بالفعل" });
+      if (ex.status === "pending") {
+        if (ex.requested_by === meId) return json({ ok: true, status: "pending", message: "الطلب مرسل بالفعل" });
+        await env.DB.prepare("UPDATE friendships SET status = 'accepted', accepted_at = ? WHERE id = ?").bind(new Date().toISOString(), ex.id).run();
+        return json({ ok: true, status: "accepted", message: "تمت الصداقة" });
+      }
+      await env.DB.prepare("UPDATE friendships SET status = 'pending', requested_by = ?, created_at = ? WHERE id = ?").bind(meId, new Date().toISOString(), ex.id).run();
+      return json({ ok: true, status: "pending", message: "أُرسل طلب الصداقة" });
+    }
+    const [a, b] = meId < peer.id ? [meId, peer.id] : [peer.id, meId];
+    await env.DB.prepare("INSERT INTO friendships (id, a, b, status, requested_by, created_at, accepted_at) VALUES (?,?,?,?,?,?,?)")
+      .bind("fr_" + randomHex(8), a, b, "pending", meId, new Date().toISOString(), null).run();
+    return json({ ok: true, status: "pending", message: "أُرسل طلب الصداقة — بانتظار الموافقة" });
+  }
+
+  if (path === "/friends/respond" && method === "POST") {
+    const body = await req.json().catch(() => ({}));
+    const id = String(body.id || "");
+    const action = String(body.action || "");
+    const f = await env.DB.prepare("SELECT * FROM friendships WHERE id = ?").bind(id).first();
+    if (!f) return json({ error: "الطلب غير موجود" }, 404);
+    if (f.a !== meId && f.b !== meId) return json({ error: "غير مسموح" }, 403);
+    if (f.requested_by === meId) return json({ error: "هذا طلب أرسلته أنت" }, 400);
+    if (action === "accept") {
+      await env.DB.prepare("UPDATE friendships SET status = 'accepted', accepted_at = ? WHERE id = ?").bind(new Date().toISOString(), id).run();
+      return json({ ok: true, status: "accepted" });
+    }
+    if (action === "decline") {
+      await env.DB.prepare("UPDATE friendships SET status = 'declined' WHERE id = ?").bind(id).run();
+      return json({ ok: true, status: "declined" });
+    }
+    return json({ error: "إجراء غير معروف" }, 400);
+  }
+
+  return null;
 }
 
 async function dmApi(req, env, url, path, method, user) {

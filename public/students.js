@@ -729,6 +729,16 @@
     } catch (e) { alert(e.message); if (btn) { btn.disabled = false; btn.textContent = "طلب محادثة"; } }
   }
 
+  async function frRequest(peerId, btn) {
+    try {
+      if (btn) { btn.disabled = true; btn.textContent = "…"; }
+      const r = await fetch("/api/st/friends/request", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ peerId }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "تعذر إرسال الطلب");
+      if (btn) btn.textContent = d.status === "accepted" ? "صديق ✓" : "تم الإرسال ✓";
+    } catch (e) { alert(e.message); if (btn) { btn.disabled = false; btn.textContent = "صداقة +"; } }
+  }
+
   async function dmThreadPage(peerId) {
     const app = document.getElementById("app");
     app.innerHTML = `<a class="small" href="#/messages">← كل المحادثات</a><h1 id="dmPeer">…</h1><div id="dmMsgs" class="dm-thread"></div>
@@ -820,6 +830,15 @@
     return '<span class="mk-av" style="width:' + px + "px;height:" + px + "px;background:" + a.bg + '">' + inner + "</span>";
   }
 
+  async function frRespond(id, action) {
+    try {
+      const r = await fetch("/api/st/friends/respond", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, action }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || "تعذر التنفيذ");
+      profilePage();
+    } catch (e) { alert(e.message); }
+  }
+
   // ---------- حسابي ----------
   async function profilePage() {
     const app = document.getElementById("app");
@@ -860,6 +879,16 @@
         <div class="pf-stat"><b>${ac.unread || 0}</b><span>رسالة جديدة</span></div>
       </div>
 
+      ${(d.friendRequests || []).length ? `<h2 style="margin-top:20px">طلبات صداقة</h2>
+      <div class="dm-reqs">${(d.friendRequests || []).map((f) => `
+        <div class="dm-req">${avatarHTML(f.peer.avatar, 38, f.peer.name)}
+          <div class="dm-req-t"><b>${h(f.peer.name)}</b><span>يرغب في صداقتك</span></div>
+          <div class="dm-req-a">
+            <button class="st-set-btn on" data-facc="${h(f.id)}" type="button">قبول</button>
+            <button class="st-set-btn" data-fdec="${h(f.id)}" type="button">رفض</button>
+          </div>
+        </div>`).join("")}</div>` : ""}
+
       <h2 style="margin-top:20px">أصدقائي</h2>
       ${friends.length ? `<div class="st-set">${friends.map((f) => `
         <a class="dm-row" href="#/messages/${h(f.id)}">${avatarHTML(f.avatar, 38, f.name)}
@@ -881,6 +910,8 @@
         <div class="pf-grid">${AVATARS.map((a) => `<button class="pf-pick" type="button" data-av="${a.id}" title="${h(a.t)}">${avatarHTML(a.id, 64, u.name)}</button>`).join("")}</div>
       </div>`;
 
+    app.querySelectorAll("[data-facc]").forEach((b) => b.addEventListener("click", () => frRespond(b.getAttribute("data-facc"), "accept")));
+    app.querySelectorAll("[data-fdec]").forEach((b) => b.addEventListener("click", () => frRespond(b.getAttribute("data-fdec"), "decline")));
     const rp = document.getElementById("pfReport");
     if (rp) rp.addEventListener("click", async function () {
       const box = document.getElementById("pfReportBox");
@@ -939,12 +970,16 @@
         const cnt = document.getElementById("mbCount");
         if (cnt) cnt.textContent = d.count || 0;
         const grid = document.getElementById("mbGrid");
-        grid.innerHTML = list.length ? list.map((m) => `<button class="mb-card" type="button" data-id="${h(m.id)}">
-            ${avatarHTML(m.avatar, 56, m.name)}
-            <b>${h(m.name)}</b>
-            <span>${m.role === "teacher" ? "معلم" : "طالب"}</span>
-          </button>`).join("") : `<p class="small">لا توجد نتائج.</p>`;
+        grid.innerHTML = list.length ? list.map((m) => `<div class="mb-card">
+            <button class="mb-main" type="button" data-id="${h(m.id)}" title="طلب محادثة">
+              ${avatarHTML(m.avatar, 56, m.name)}
+              <b>${h(m.name)}</b>
+              <span>${m.role === "teacher" ? "معلم" : "طالب"}</span>
+            </button>
+            <button class="mb-fr" type="button" data-fr="${h(m.id)}">صداقة +</button>
+          </div>`).join("") : `<p class="small">لا توجد نتائج.</p>`;
         grid.querySelectorAll("[data-id]").forEach((b) => b.addEventListener("click", () => dmRequest(b.getAttribute("data-id"), b)));
+        grid.querySelectorAll("[data-fr]").forEach((b) => b.addEventListener("click", () => frRequest(b.getAttribute("data-fr"), b)));
       } catch (e) {
         document.getElementById("mbGrid").innerHTML = `<div class="err">${h(e.message)}</div>`;
       }
