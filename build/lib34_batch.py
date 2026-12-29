@@ -1,7 +1,14 @@
 import json, os
-SRCS = ['/downloads/batch3-98ea227f.json', '/downloads/batch4-c51475b2.json']
+SRCS = ['/downloads/batch5-a17854f5.json', '/downloads/batch6-2c1c02eb.json']
 LIC = 'CC BY-SA 4.0 — نص كلاسيكي من ويكي مصدر، مع نسبة المصدر'
 existing = sorted(int(f[:-5]) for f in os.listdir('public/texts') if f.endswith('.json') and f[:-5].isdigit())
+existing_titles = set()
+for _f in os.listdir('public/texts'):
+    if _f.endswith('.json') and _f[:-5].isdigit():
+        try:
+            existing_titles.add(json.load(open('public/texts/' + _f, encoding='utf-8')).get('title', '').strip())
+        except Exception:
+            pass
 n = max(existing) + 1
 sql = []
 def q(x):
@@ -9,6 +16,8 @@ def q(x):
 for src in SRCS:
     d = json.load(open(src, encoding='utf-8'))
     for b in d['books']:
+        if b['title'].strip() in existing_titles:
+            print('dup-title skip', b['title']); continue
         parts = []
         for c in b.get('chapters') or []:
             t = (c.get('title') or '').strip()
@@ -28,7 +37,8 @@ for src in SRCS:
                    % (n, q(b['title']), q(b.get('author', '')), q(b.get('category', 'حديث')), q(b.get('era', 'تراث عربي')),
                       q('نص كامل من ويكي مصدر، يُقرأ داخل المنصة مع نسبة المصدر والترخيص.'), q(slug),
                       q('ar.wikisource.org'), q(b.get('pd_basis', 'نسخة رقمية من ويكي مصدر')), q(LIC)))
+        existing_titles.add(b['title'].strip())
         print('added', n, b['title'], len(body), 'chars', len(chunks), 'parts')
         n += 1
-open('build/lib-helper34.sql', 'w', encoding='utf-8').write('\n'.join(sql) + '\n')
+open('build/lib-helper56.sql', 'w', encoding='utf-8').write('\n'.join(sql) + '\n')
 print('rows', len(sql) // 2)
