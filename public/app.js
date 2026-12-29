@@ -867,6 +867,7 @@ async function route() {
   try {
     if (window.MK_ROUTES && window.MK_ROUTES[parts[0]]) return window.MK_ROUTES[parts[0]](parts);
     if (parts.length === 0) { setTimeout(playDailyAyah, 350); return home(); }
+    if (parts[0] === "search") return window.MK_SEARCH ? window.MK_SEARCH.page(parts[1] ? decodeURIComponent(parts.slice(1).join("/")) : "") : home();
     if (parts[0] === "grades") return grades();
     if (parts[0] === "grade") return gradePage(parts[1]);
     if (parts[0] === "subject") return subjectPage(parts[1], parts[2], parts[3]);
@@ -995,6 +996,10 @@ async function home() {
           <a class="pill gold quran-pill" href="#/ulum/tajwid"><svg class="quran-pill-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.2c-2.4 0-4.2 1.6-4.2 3.8 0 2.4 2 4 4.2 4s4.2 1.4 4.2 3.2-1.8 3.2-4.2 3.2"/><path d="M12 3.4v1.8M12 19.4v1.8"/></svg><span>التجويد</span></a>
           <a class="pill gold quran-pill" href="#/ulum/fiqh"><svg class="quran-pill-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 6.4h14.8v11.2H4.6z"/><path d="M8.4 6.4v11.2M4.6 11.2h14.8"/></svg><span>الفقه</span></a>
         </div>
+        <form class="mk-search mk-search-home" id="mkHomeSearch" role="search">
+          <input id="mkHomeSearchInput" type="search" autocomplete="off" placeholder="ابحث في المنصة: درس، تدريب، كتاب، سورة، حديث…" aria-label="البحث في المنصة" />
+          <button class="btn lime" type="submit">ابحث</button>
+        </form>
         <h1 class="hero-marquee" aria-label="تعلّم، تدرّب، وشاهد نتيجتك فورًا"><span class="hero-marquee-track" aria-hidden="true"><span>تعلّم، تدرّب، وشاهد نتيجتك فورًا</span><span>تعلّم، تدرّب، وشاهد نتيجتك فورًا</span></span></h1>
         <div class="hero-marquee hero-ticker" aria-label="منصة مشكاة تشمل كل المواد ولكل الصفوف، ومحتواها يتوسع باستمرار: دروس مشروحة، وتدريبات تُصحَّح لحظيًا، ونتيجتك محفوظة لك وللمعلم، ومساعد دراسي يجيب أسئلتك من محتوى المنصة."><span class="hero-marquee-track" aria-hidden="true"><span>منصة مشكاة تشمل كل المواد ولكل الصفوف، ومحتواها يتوسع باستمرار: دروس مشروحة، وتدريبات تُصحَّح لحظيًا، ونتيجتك محفوظة لك وللمعلم، ومساعد دراسي يجيب أسئلتك من محتوى المنصة.</span><span>منصة مشكاة تشمل كل المواد ولكل الصفوف، ومحتواها يتوسع باستمرار: دروس مشروحة، وتدريبات تُصحَّح لحظيًا، ونتيجتك محفوظة لك وللمعلم، ومساعد دراسي يجيب أسئلتك من محتوى المنصة.</span></span></div>
         <div class="cta">
@@ -1007,6 +1012,13 @@ async function home() {
     </section>
     ${HOME_TAIL ? tail : ""}
   `;
+  const hs = document.getElementById("mkHomeSearch");
+  if (hs) hs.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const inp = document.getElementById("mkHomeSearchInput");
+    const v = ((inp && inp.value) || "").trim();
+    location.hash = v ? "#/search/" + encodeURIComponent(v) : "#/search";
+  });
 }
 
 function lessonCards(cat) {
