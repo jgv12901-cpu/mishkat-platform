@@ -1315,23 +1315,6 @@ async function subjectPage(gradeId, subjectId, term) {
   const lessons = sub.lessonList || [];
   const termOf = (l) => String((l && l.term) || "0");
   const count = (t) => lessons.filter((l) => termOf(l) === t).length;
-  if (!term && !(count("1") + count("2"))) {
-    app.innerHTML = `
-      <a class="small" href="#/grade/${esc(gradeId)}">← ${esc(g.name)}</a>
-      ${pgHero(esc(sub.name) + " — " + esc(g.name), lessons.length + " درسًا بالترتيب.", "book")}
-      <div class="grid">
-        ${lessons.map((l, i) => `
-          <a class="sec-tile note-tile" href="#/lesson/${esc(l.id)}">
-            <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
-            <strong>${esc(l.title)}</strong>
-            <small>الدرس ${arDigits(i + 1)}</small>
-          </a>`).join("") || '<p class="small">لا توجد دروس بعد.</p>'}
-      </div>
-      <div class="card" style="margin-top:14px">
-        <div class="meta">سيظهر تقسيم الفصل الدراسي الأول والثاني هنا بعد إثباته من توزيع مقرر وزارة التعليم، ولا يُنسب درس إلى فصل بالتخمين.</div>
-      </div>`;
-    return;
-  }
   if (!term) {
     const terms = ["1", "2"].concat(count("0") ? ["0"] : []);
     app.innerHTML = `
@@ -2522,24 +2505,6 @@ async function quizzesSubjectPage(gradeId, subjectId) {
   const subjectName = (cat.subjects.find((x) => x.id === subjectId) || {}).name || subjectId;
   const list = data.quizzes.filter((q) => q.grade === gradeId && q.subject === subjectId && !HIDDEN_BANK(q.id));
   const count = (t) => list.filter((q) => String(q.term || "0") === t).length;
-  const tagged = count("1") + count("2");
-  if (!tagged) {
-    app.innerHTML = `
-      <a class="small" href="#/quizzes/${esc(gradeId)}">← ${esc(gradeName)}</a>
-      ${pgHero("تدريبات " + subjectName + " — " + gradeName, "كل تدريب يُصحَّح لحظيًا مع بيان الإجابة وتعليلها.", "quiz")}
-      <div class="grid">
-        ${list.map((q) => `
-          <a class="sec-tile note-tile" href="#/quiz/${q.id}">
-            <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
-            <strong>${esc(q.title)}</strong>
-            <small>${q.count} أسئلة</small>
-          </a>`).join("") || '<p class="small">لا توجد تدريبات بعد.</p>'}
-      </div>
-      <div class="card" style="margin-top:14px">
-        <div class="meta">سيظهر تقسيم الفصل الدراسي الأول والثاني هنا بعد إثباته من توزيع مقرر وزارة التعليم، ولا يُنسب تدريب إلى فصل بالتخمين.</div>
-      </div>`;
-    return;
-  }
   const terms = ["1", "2"].concat(count("0") ? ["0"] : []);
   app.innerHTML = `
     <a class="small" href="#/quizzes/${esc(gradeId)}">← ${esc(gradeName)}</a>
