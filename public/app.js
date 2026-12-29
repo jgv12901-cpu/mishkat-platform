@@ -212,7 +212,7 @@ function navItems() {
     ["#/qudurat", "القدرات", "star"],
     ["#/games", "الألعاب", "pad"],
     ["#/wordle", "كلمة اليوم", "quiz"],
-    ["#/assistant", "المساعد الدراسي", "bot"],
+    ["#/assistant", "اسأل مشكاة", "bot"],
     ["#/library", "المكتبة", "book"],
     ["#/slides", "العروض", "present"],
   ];
@@ -225,7 +225,7 @@ function navItems() {
   if (ME && ME.role !== "teacher") items.push(["#/hifz", "تحفيظ القرآن", "quran"]);
   if (ME) items.push(["#/logout", "تسجيل الخروج", "login"]);
   if (ME && ME.role === "teacher") items.push(["#/content", "إضافة محتوى", "book"]);
-  if (ME && ME.role === "teacher") items.push(["#/review", "مراجعة أسئلة المساعد", "bot"]);
+  if (ME && ME.role === "teacher") items.push(["#/review", "مراجعة الأسئلة المولّدة", "bot"]);
   items.push(["#/quran", "القرآن الكريم", "quran"]);
   if (!ME) items.push(["#/login", "تسجيل الدخول", "login"]);
   items.push(["#/path", "مسار القدرات", "chart"]);
@@ -967,7 +967,7 @@ async function home() {
     ["#/hadith", "الحديث الشريف", '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.6h9.2c1.6 0 2.8 1.2 2.8 2.8v12H7.8C6.3 19.4 5 18.1 5 16.6Z"/><path d="M5 16.6c0-1.5 1.3-2.8 2.8-2.8H17"/><path d="M8.4 8.2h5.2M8.4 11h5.2"/></svg>'],
     ["#/tawhid", "التوحيد", '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.6 4.6a8.2 8.2 0 1 0 0 14.8 8.6 8.6 0 0 1 0-14.8Z"/><path d="M19.4 12.6l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3Z"/></svg>'],
     ["#/tafsir", "التفسير", '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 5.4c2.4-.9 5-.9 7.5.6 2.5-1.5 5.1-1.5 7.5-.6v11.8c-2.4-.9-5-.9-7.5.6-2.5-1.5-5.1-1.5-7.5-.6Z"/><path d="M8.6 8.6h2.6M8.6 11.4h2.6M14 8.6h2.6M14 11.4h2.6"/></svg>'],
-    ["#/assistant", "المساعد الدراسي", ico("bot")],
+    ["#/assistant", "اسأل مشكاة", ico("bot")],
     ["#/library", "المكتبة", ico("shelf")],
     ["#/slides", "العروض", ico("present")],
   ].map(([href, label, svg]) => `<a class="sec-chip" href="${href}"><span class="sec-chip-ico">${svg}</span><span class="sec-chip-t">${label}</span></a>`).join("");
@@ -1001,7 +1001,7 @@ async function home() {
         <div class="cta">
           <a class="btn lime" href="#/grades">${ico("book")}<span>ابدأ بالمذاكرة</span></a>
           <a class="btn ghost" href="#/quizzes">${ico("quiz")}<span>ابدأ تدريبًا</span></a>
-          <a class="btn ghost" href="#/assistant">${ico("bot")}<span>اسأل المساعد</span></a>
+          <a class="btn ghost" href="#/assistant">${ico("bot")}<span>اسأل مشكاة</span></a>
         </div>
       </div>
       <img class="hero-logo" src="/logo.jpg" alt="شعار منصة مشكاة" />
@@ -1746,7 +1746,7 @@ async function lesson(id) {
     ${genList.length ? `<div class="box" style="margin-top:16px">
       <div class="card-head">${ico("bot")}<span class="pill">من مساعد مشكاة</span></div>
       <h3 style="margin:6px 0 8px">تدريبات إضافية على الدرس</h3>
-      <p class="small" style="margin:0 0 10px">أسئلة إضافية ولّدها المساعد من نفس الدرس، وكل سؤال منها مرّ على مراجعة المعلم قبل النشر.</p>
+      <p class="small" style="margin:0 0 10px">أسئلة إضافية ولّدتها مشكاة من نفس الدرس، وكل سؤال منها مرّ على مراجعة المعلم قبل النشر.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         ${genList.map((g) => `<a class="btn ghost" href="#/quiz/${g.id}">${ico("quiz")}<span>${esc(g.title.replace(/^تدريب مولّد — /, ""))} (${g.count})</span></a>`).join("")}
       </div>
@@ -1754,7 +1754,7 @@ async function lesson(id) {
     ${ME && ME.role === "teacher" ? `<div class="box" style="margin-top:16px" id="genBox">
       <div class="card-head">${ico("bot")}<span class="pill">للمعلم</span></div>
       <h3 style="margin:6px 0 8px">مساعد المنصة: ولّد أسئلة جديدة من هذا الدرس</h3>
-      <p class="small" style="margin:0 0 10px">المساعد يكتب أسئلة جديدة من محتوى الدرس ويرسلها إلى طابور المراجعة. لا يظهر أي سؤال للطلاب قبل أن تعتمده بنفسك.</p>
+      <p class="small" style="margin:0 0 10px">مشكاة تكتب أسئلة جديدة من محتوى الدرس ويرسلها إلى طابور المراجعة. لا يظهر أي سؤال للطلاب قبل أن تعتمده بنفسك.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
         <select id="genCount" class="input" style="max-width:150px">
           <option value="3">3 أسئلة</option>
@@ -1769,7 +1769,7 @@ async function lesson(id) {
     ${lessonCards(l)}
     <div class="cta" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
       ${data.quiz ? `<a class="btn lime" href="#/quiz/${data.quiz.id}">اختبر نفسك في الدرس (${data.quiz.count} أسئلة)</a>` : ""}
-      <a class="btn ghost" href="#/assistant?lesson=${l.id}">اسأل المساعد عن الدرس</a>
+      <a class="btn ghost" href="#/assistant?lesson=${l.id}">اسأل مشكاة عن الدرس</a>
     </div>
     ${lessonQuiz ? `<div class="sticky-cta"><a class="btn lime" href="#/quiz/${lessonQuiz.id}">${ico("quiz")}<span>أسئلة الدرس الآن (${lessonQuiz.count})</span></a></div>` : ""}
   `;
@@ -1779,7 +1779,7 @@ async function lesson(id) {
       const box = document.getElementById("genMsg");
       const cnt = Number(document.getElementById("genCount").value) || 5;
       genBtn.disabled = true;
-      box.innerHTML = `<p class="small">المساعد بيكتب الأسئلة… ممكن ياخد نص دقيقة.</p>`;
+      box.innerHTML = `<p class="small">مشكاة بتكتب الأسئلة… ممكن ياخد نص دقيقة.</p>`;
       try {
         const res = await api("/drafts", { method: "POST", body: JSON.stringify({ lessonId: l.id, count: cnt }) });
         box.innerHTML = `<div class="tip"><b>جاهزة للمراجعة:</b> ${res.draft.count} أسئلة. <a href="#/review">راجعها واعتمدها من هنا</a> — ما ظهرتش للطلاب لحد ما توافق.</div>`;
@@ -1839,7 +1839,7 @@ async function lesson(id) {
 
 async function reviewPage() {
   if (!ME || ME.role !== "teacher") {
-    app.innerHTML = `<h1>مراجعة أسئلة المساعد</h1><div class="tip">هذه الصفحة للمعلم فقط. سجّل دخولك بحساب المعلم.</div>`;
+    app.innerHTML = `<h1>مراجعة الأسئلة المولّدة</h1><div class="tip">هذه الصفحة للمعلم فقط. سجّل دخولك بحساب المعلم.</div>`;
     return;
   }
   const data = await api("/drafts?status=pending");
@@ -1848,7 +1848,7 @@ async function reviewPage() {
   try { published = (await api("/gen-quizzes")).quizzes || []; } catch (e) { published = []; }
   const day = (iso) => String(iso || "").slice(0, 10);
   app.innerHTML = `
-    <h1>مراجعة أسئلة المساعد</h1>
+    <h1>مراجعة الأسئلة المولّدة</h1>
     <p class="small">مساعد مشكاة يولّد أسئلة تدريب جديدة من دروس المنصة، وكل مسودة تتوقف هنا أولًا. راجع كل سؤال وتعليله، ثم اعتمدها فتُنشر، أو ارفضها فتُحذف. لا يصل أي سؤال إلى الطلاب قبل موافقتك.</p>
     <div class="tip" style="margin-bottom:14px"><b>قبل الاعتماد:</b> تأكد من أن للسؤال إجابة صحيحة واحدة، وأن التعليل مطابق، وأن الأسئلة ليست مكررة لأسئلة الدرس الأصلية.</div>
     <div id="draftsBox">
@@ -1868,7 +1868,7 @@ async function reviewPage() {
             <button class="btn ghost" data-act="reject" data-id="${esc(d.id)}" type="button">ارفض المسودة</button>
           </div>
           <div class="small" data-msg="${esc(d.id)}" style="margin-top:8px"></div>
-        </div>`).join("") : `<div class="tip">لا توجد مسودات في انتظار المراجعة حاليًا. افتح أي درس واضغط «ولّد مسودة» ليكتب المساعد أسئلة جديدة منه.</div>`}
+        </div>`).join("") : `<div class="tip">لا توجد مسودات في انتظار المراجعة حاليًا. افتح أي درس واضغط «ولّد مسودة» لتكتب مشكاة أسئلة جديدة منه.</div>`}
     </div>
     <h2 style="margin-top:26px">التدريبات المولّدة المنشورة (${published.length})</h2>
     <p class="small">هذه الأسئلة التي اعتمدتها وظهرت للطلاب في صفحات دروسها. إذا وجدت فيها مشكلة يمكنك إزالتها في أي وقت.</p>
@@ -3947,11 +3947,11 @@ async function assistant() {
   const lessonId = (hash.split("?lesson=")[1] || "").split("&")[0].trim();
   const autoListen = /[?&]listen=1/.test(hash);
   app.innerHTML = `
-    <h1>مشكاة — المساعد الدراسي</h1>
-    <p class="small">اسأل في أي مادة دراسية، بالكتابة أو بالصوت. المساعد يجيبك بالعربية من محتوى المنصة، ومن المنهج العام لما يكون الموضوع غير منشور بعد.</p>
-    <p class="small">الرد بيظهر مكتوب. تقدر تسأل بصوتك، والمساعد يرد عليك كتابة.</p>
+    <h1>مشكاة</h1>
+    <p class="small">اسأل في أي مادة دراسية، بالكتابة أو بالصوت. مشكاة يجيبك بالعربية من محتوى المنصة، ومن المنهج العام لما يكون الموضوع غير منشور بعد.</p>
+    <p class="small">الرد بيظهر مكتوب. تقدر تسأل بصوتك، ومشكاة يرد عليك كتابة.</p>
     <div class="chat" id="chat">
-      <div class="msg bot">أهلًا ${esc(ME && ME.name ? ME.name : "بك")}! أنا مشكاة، مساعدك في كل المواد. اضغط زر الميكروفون واتكلم، أو اكتب سؤالك.</div>
+      <div class="msg bot">أهلًا ${esc(ME && ME.name ? ME.name : "بك")}! أنا مشكاة، معك في كل المواد. اضغط زر الميكروفون واتكلم، أو اكتب سؤالك.</div>
     </div>
     <div id="sttStatus" class="stt-status small" hidden></div>
     <form class="chat-input" id="aiform">
@@ -4024,7 +4024,7 @@ async function assistant() {
         else if (code === "no-speech") say("ما سمعتش صوت. اضغط الميكروفون واتكلم قريب منه.", "warn");
         else if (code === "audio-capture") say("مفيش ميكروفون متاح على الجهاز. اكتب سؤالك بدل الصوت.", "warn");
         else if (code === "network") say("خدمة الصوت محتاجة إنترنت وهي مش متاحة دلوقتي. اكتب سؤالك.", "warn");
-        else say("تعذّر الإدخال بالصوت (" + (code || "خطأ") + "). اكتب سؤالك والمساعد هيجاوب.", "warn");
+        else say("تعذّر الإدخال بالصوت (" + (code || "خطأ") + "). اكتب سؤالك وهيتم الرد عليه.", "warn");
       };
       rec.onend = () => {
         listening = false;
@@ -4034,7 +4034,7 @@ async function assistant() {
     } catch (e) {
       listening = false;
       if (micBtn) micBtn.classList.remove("on");
-      say("تعذّر تشغيل الميكروفون. اكتب سؤالك والمساعد هيجاوب.", "warn");
+      say("تعذّر تشغيل الميكروفون. اكتب سؤالك وهيتم الرد عليه.", "warn");
     }
   }
 

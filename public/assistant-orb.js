@@ -1,4 +1,4 @@
-/* مشكاة — كرة المساعد الدراسي العائمة (شكل زجاجي أزرق ثلاثي الأبعاد) */
+/* مشكاة — الكرة العائمة (شكل زجاجي أزرق ثلاثي الأبعاد) */
 (function () {
   var KEY = "mk_orb_pos";
   var MOVED = 6;
@@ -48,10 +48,10 @@
     a.id = "mkOrb";
     a.className = "mk-orb";
     a.href = "#/assistant?listen=1";
-    a.setAttribute("aria-label", "المساعد الدراسي");
-    a.setAttribute("title", "المساعد الدراسي");
+    a.setAttribute("aria-label", "اسأل مشكاة");
+    a.setAttribute("title", "اسأل مشكاة");
     a.innerHTML = '<span class="mk-orb-halo"></span>' + svg() +
-      '<span class="mk-orb-tip">المساعد</span>';
+      '<span class="mk-orb-tip">مشكاة</span>';
     document.body.appendChild(a);
 
     var saved = null;
@@ -109,6 +109,27 @@
       try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) {}
     });
     document.documentElement.classList.add("has-orb");
+
+    // الكرة ثابتة تحت، وبترتفع لوحدهلما يكون فيه زر ثابت أو مشغل صوت في الأسفل
+    function lift() {
+      var extra = 0;
+      var sels = [".sticky-cta", ".audio-bubble.on", ".mini-watch", ".adhan-bubble", ".pr-bar", ".q-bar"];
+      for (var i = 0; i < sels.length; i++) {
+        var el = document.querySelector(sels[i]);
+        if (!el) continue;
+        var r = el.getBoundingClientRect();
+        var cs = window.getComputedStyle(el);
+        if (r.height > 8 && r.top < window.innerHeight && cs.display !== "none" && cs.visibility !== "hidden") {
+          extra = Math.max(extra, Math.round(window.innerHeight - r.top) + 8);
+        }
+      }
+      a.style.setProperty("--orb-lift", extra + "px");
+    }
+    lift();
+    setInterval(lift, 700);
+    window.addEventListener("scroll", lift, { passive: true });
+    window.addEventListener("resize", lift);
+    window.addEventListener("scroll", lift, { passive: true });
   }
 
   if (document.readyState === "loading") {

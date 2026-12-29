@@ -818,7 +818,7 @@
     { id: "code", ic: "code", bg: "#22333f", t: "البرمجة" },
     { id: "note", ic: "note", bg: "#4d3a2b", t: "المذكرات" },
     { id: "shelf", ic: "shelf", bg: "#3f2f22", t: "المكتبة" },
-    { id: "bot", ic: "bot", bg: "#2d3a52", t: "المساعد" },
+    { id: "bot", ic: "bot", bg: "#2d3a52", t: "مشكاة" },
     { id: "kids", ic: "kids", bg: "#6b4520", t: "الصغار" },
     { id: "send", ic: "send", bg: "#1f4a5c", t: "الرسائل" },
     { id: "logo-gold", logo: 1, bg: "#141210", t: "شعار مشكاة" },
