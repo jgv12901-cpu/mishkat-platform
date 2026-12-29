@@ -919,15 +919,21 @@ h3[id^="sec-"]{scroll-margin-top:92px}
 }
 @media(prefers-reduced-motion:reduce){.hero-ticker .hero-marquee-track{animation:none;transform:none}}
 
-/* المشغل الصغير الدائم للقرآن */
-body.has-mini{padding-bottom:78px}
-.mini-player{position:fixed;left:0;right:0;bottom:0;z-index:90;display:flex;align-items:center;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#1b2333,#0e1420);border-top:1px solid #2b3750;color:#F0E4C6;box-shadow:0 -10px 26px rgba(0,0,0,.35)}
-.mini-player[hidden]{display:none}
-.mp-btn{flex:0 0 auto;width:42px;height:42px;border-radius:50%;border:1px solid #3c4c6d;background:#243149;color:#F3E3B4;display:grid;place-items:center;cursor:pointer}
-.mp-btn svg{width:20px;height:20px}
-.mp-meta{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
-.mp-meta b{font-size:15px;color:#F3E3B4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mp-meta span{font-size:11.5px;color:#bfb39a}
-.mp-open{flex:0 0 auto;border:1px solid rgba(217,184,92,.6);border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:700;color:#F3E3B4;text-decoration:none}
-.mp-close{flex:0 0 auto;width:32px;height:32px;border-radius:50%;border:0;background:transparent;color:#cdc1a2;font-size:16px;cursor:pointer;line-height:1}
-@media(max-width:420px){.mp-meta b{font-size:14px}.mp-open{padding:6px 11px}}
+/* فقاعة مشغل القرآن العائمة (زي هيد الماسنجر) */
+body.has-mini{padding-bottom:0}
+.q-bubble{position:fixed;right:14px;bottom:88px;z-index:95;width:58px;height:58px;touch-action:none}
+.q-bubble[hidden]{display:none}
+.qb-head{width:58px;height:58px;border-radius:50%;padding:0;border:2px solid rgba(217,184,92,.85);background:#141210;box-shadow:0 10px 24px rgba(0,0,0,.4),0 0 0 4px rgba(217,184,92,.12);display:grid;place-items:center;cursor:grab;overflow:hidden}
+.q-bubble.drag .qb-head{cursor:grabbing;box-shadow:0 14px 30px rgba(0,0,0,.5),0 0 0 6px rgba(217,184,92,.18)}
+.qb-head img{width:100%;height:100%;object-fit:cover;border-radius:50%;pointer-events:none}
+.qb-panel{position:absolute;right:0;bottom:68px;width:214px;background:linear-gradient(180deg,#1b2333,#0e1420);border:1px solid #2b3750;border-radius:16px;padding:11px 12px;color:#F0E4C6;box-shadow:0 14px 30px rgba(0,0,0,.45)}
+.qb-panel[hidden]{display:none}
+.qb-info{display:flex;flex-direction:column;line-height:1.35;margin-bottom:9px}
+.qb-info b{font-size:14.5px;color:#F3E3B4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qb-info span{font-size:11.5px;color:#bfb39a}
+.qb-row{display:flex;align-items:center;gap:7px}
+.qb-btn{width:38px;height:38px;border-radius:50%;border:1px solid #3c4c6d;background:#243149;color:#F3E3B4;display:grid;place-items:center;cursor:pointer;flex:0 0 auto}
+.qb-btn svg{width:18px;height:18px}
+.qb-open{flex:1;text-align:center;border:1px solid rgba(217,184,92,.6);border-radius:999px;padding:8px 10px;font-size:12.5px;font-weight:700;color:#F3E3B4;text-decoration:none}
+.qb-x{width:30px;height:30px;border-radius:50%;border:0;background:transparent;color:#cdc1a2;font-size:15px;cursor:pointer;flex:0 0 auto;line-height:1}
+@media(max-width:420px){.qb-panel{width:196px}}

@@ -315,18 +315,78 @@ function ensureMini() {
   if (m) return m;
   m = document.createElement("div");
   m.id = "miniPlayer";
-  m.className = "mini-player";
+  m.className = "q-bubble";
   m.hidden = true;
-  m.innerHTML = '<button class="mp-btn" id="mpToggle" type="button" aria-label="تشغيل">' + ico("play") + '</button>'
-    + '<div class="mp-meta"><b id="mpTitle"></b><span>القرآن الكريم · تلاوة</span></div>'
-    + '<a class="mp-open" id="mpOpen" href="#/quran">افتح</a>'
-    + '<button class="mp-close" id="mpClose" type="button" aria-label="إغلاق المشغل">✕</button>';
+  m.innerHTML = '<button class="qb-head" id="mpHead" type="button" aria-label="مشغل القرآن"><img src="/logo.jpg" alt="مشكاة" /></button>'
+    + '<div class="qb-panel" id="mpPanel" hidden>'
+    + '<div class="qb-info"><b id="mpTitle">القرآن الكريم</b><span>محمد صديق المنشاوي</span></div>'
+    + '<div class="qb-row">'
+    + '<button class="qb-btn" id="mpToggle" type="button" aria-label="تشغيل">' + ico("play") + '</button>'
+    + '<a class="qb-open" id="mpOpen" href="#/quran">افتح السورة</a>'
+    + '<button class="qb-x" id="mpClose" type="button" aria-label="إغلاق المشغل">✕</button>'
+    + '</div></div>';
   document.body.appendChild(m);
+
+  const head = m.querySelector("#mpHead");
+  const panel = m.querySelector("#mpPanel");
+  let dragged = false;
+  let sx = 0, sy = 0, ox = 0, oy = 0;
+  let dragging = false;
+
+  const clamp = (x, y) => {
+    const w = 58, pad = 6;
+    return {
+      x: Math.min(Math.max(pad, x), window.innerWidth - w - pad),
+      y: Math.min(Math.max(pad, y), window.innerHeight - w - pad)
+    };
+  };
+  const place = (x, y) => {
+    const p2 = clamp(x, y);
+    m.style.left = p2.x + "px";
+    m.style.top = p2.y + "px";
+    m.style.right = "auto";
+    m.style.bottom = "auto";
+    return p2;
+  };
+  const saved = (() => { try { return JSON.parse(localStorage.getItem("mk_qb_pos") || "null"); } catch (e) { return null; } })();
+  if (saved && typeof saved.x === "number") place(saved.x, saved.y);
+
+  head.addEventListener("pointerdown", (ev) => {
+    dragged = false;
+    dragging = true;
+    const r = m.getBoundingClientRect();
+    sx = ev.clientX; sy = ev.clientY; ox = r.left; oy = r.top;
+    try { head.setPointerCapture(ev.pointerId); } catch (e) {}
+    m.classList.add("drag");
+  });
+  head.addEventListener("pointermove", (ev) => {
+    if (!dragging) return;
+    const dx = ev.clientX - sx, dy = ev.clientY - sy;
+    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragged = true;
+    if (dragged) place(ox + dx, oy + dy);
+  });
+  const finish = (ev) => {
+    dragging = false;
+    m.classList.remove("drag");
+    if (dragged) {
+      const r = m.getBoundingClientRect();
+      try { localStorage.setItem("mk_qb_pos", JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top) })); } catch (e) {}
+    } else {
+      panel.hidden = !panel.hidden;
+    }
+  };
+  head.addEventListener("pointerup", finish);
+  head.addEventListener("pointercancel", () => { dragging = false; m.classList.remove("drag"); });
+
   m.querySelector("#mpToggle").addEventListener("click", () => {
     if (QP.el.paused) { const pr = QP.el.play(); if (pr && pr.catch) pr.catch(() => {}); }
     else QP.el.pause();
   });
-  m.querySelector("#mpClose").addEventListener("click", () => { QP.close(); updateMini(); });
+  m.querySelector("#mpClose").addEventListener("click", () => { QP.close(); panel.hidden = true; updateMini(); });
+  window.addEventListener("resize", () => {
+    const r = m.getBoundingClientRect();
+    if (m.style.left) place(r.left, r.top);
+  });
   return m;
 }
 
@@ -336,9 +396,11 @@ function updateMini() {
   const show = !!QP.n && !QP.el.paused && !onSurah;
   m.hidden = !show;
   document.body.classList.toggle("has-mini", show);
-  const fab = document.getElementById("quranFab");
-  if (fab && show) fab.hidden = true;
-  if (!show) return;
+  if (!show) {
+    const p = m.querySelector("#mpPanel");
+    if (p) p.hidden = true;
+    return;
+  }
   const t = m.querySelector("#mpTitle");
   const b = m.querySelector("#mpToggle");
   const a = m.querySelector("#mpOpen");
