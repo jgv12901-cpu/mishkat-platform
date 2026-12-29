@@ -21,6 +21,10 @@
       grades = cat.grades || [];
     } catch (e) {}
     app.innerHTML = `
+      <div class="st-switch" role="tablist" aria-label="دخول أو حساب جديد">
+        <a href="#/login" role="tab" aria-selected="false">تسجيل الدخول</a>
+        <a class="on" href="#/register" role="tab" aria-selected="true">حساب جديد</a>
+      </div>
       <h1>حساب طالب جديد</h1>
       <p class="small">اسمك وصفّك وكلمة سر — وهنطلعلك «كود الطالب» اللي تدخل بيه في أي وقت من أي جهاز. مفيش بريد ولا تفعيل.</p>
       <form class="box st-form" id="stsignup">
@@ -75,6 +79,10 @@
   async function loginPageV2() {
     const app = document.getElementById("app");
     app.innerHTML = `
+      <div class="st-switch" role="tablist" aria-label="دخول أو حساب جديد">
+        <a class="on" href="#/login" role="tab" aria-selected="true">تسجيل الدخول</a>
+        <a href="#/register" role="tab" aria-selected="false">حساب جديد</a>
+      </div>
       <h1>تسجيل الدخول</h1>
       <form class="box st-form" id="stlogin">
         <label>كود الطالب أو البريد الإلكتروني</label>
@@ -83,8 +91,9 @@
         <input name="password" type="password" required autocomplete="current-password" />
         <div id="lerr"></div>
         <p><button class="btn" type="submit" style="width:100%">دخول</button></p>
-        <p class="small">لسه ماعندكش حساب؟ <a href="#/register">أنشئ حساب طالب في ٣٠ ثانية</a></p>
-      </form>`;
+        <p class="small" style="margin:14px 0 6px">لسه ماعندكش حساب؟ مفيش بريد ولا تفعيل — كود طالب في ٣٠ ثانية.</p>
+      </form>
+      <a class="btn lime st-big-new" href="#/register">إنشاء حساب جديد</a>`;
     document.getElementById("stlogin").addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const f = ev.target;
