@@ -162,5 +162,8 @@ window.QISAS_AUDIO = {
   nuh: ["/audio/qisas/nuh-1.mp3", "/audio/qisas/nuh-2.mp3", "/audio/qisas/nuh-3.mp3"],
   ibrahim: ["/audio/qisas/ibrahim-1.mp3", "/audio/qisas/ibrahim-2.mp3", "/audio/qisas/ibrahim-3.mp3"],
   yusuf: ["/audio/qisas/yusuf-1.mp3", "/audio/qisas/yusuf-2.mp3", "/audio/qisas/yusuf-3.mp3", "/audio/qisas/yusuf-4.mp3"],
-  musa: ["/audio/qisas/musa-1.mp3", "/audio/qisas/musa-2.mp3", "/audio/qisas/musa-3.mp3"]
+  musa: ["/audio/qisas/musa-1.mp3", "/audio/qisas/musa-2.mp3", "/audio/qisas/musa-3.mp3"],
+  talut: ["/audio/qisas/talut-1.mp3", "/audio/qisas/talut-2.mp3"],
+  yunus: ["/audio/qisas/yunus-1.mp3", "/audio/qisas/yunus-2.mp3"],
+  kahf: ["/audio/qisas/kahf-1.mp3", "/audio/qisas/kahf-2.mp3", "/audio/qisas/kahf-3.mp3"]
 };

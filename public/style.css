@@ -8,8 +8,9 @@
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;max-width:100%;overflow-x:hidden}
 body{
-  font-family:"Segoe UI","Tahoma","Noto Naskh Arabic",system-ui,sans-serif;
-  background:var(--bg); color:var(--ink); line-height:1.8; font-size:17px;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Arabic","SF Pro Text","Segoe UI Variable Text","Segoe UI",Roboto,"Noto Sans Arabic","Helvetica Neue",Arial,system-ui,sans-serif;
+  background:var(--bg); color:var(--ink); line-height:1.72; font-size:17px;
+  -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
 }
 a{color:var(--gold-deep);text-decoration:none}
 .wrap{max-width:1080px;margin:0 auto;padding:0 20px}

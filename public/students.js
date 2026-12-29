@@ -1100,7 +1100,7 @@
     app.innerHTML = `
       ${pgHero("قصص من القرآن", "قصص الأنبياء والصالحين كما جاءت في القرآن الكريم، مصاغة بأسلوب ميسر مع بيان الدرس المستفاد.", "quran")}
       <div class="qs-grid">${list.map((st) => `
-        <a class="qs-card" href="#/qisas/${h(st.id)}">
+        <a class="qs-card${(((window.QISAS_AUDIO || {})[st.id] || []).length) ? " has-audio" : ""}" href="#/qisas/${h(st.id)}">
           <b>${h(st.t)}</b>
           <span>${h(st.refs)}</span>
           ${(((window.QISAS_AUDIO || {})[st.id] || []).length) ? `<em class="qs-badge">صوت</em>` : ""}
