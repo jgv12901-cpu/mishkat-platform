@@ -1360,3 +1360,17 @@ body:has(.audio-bubble.on) .mk-orb{opacity:0;pointer-events:none;transition:opac
 /* orb and audio bubble share the bottom corner: orb hides while the bubble shows, bubble sits above it */
 body.mk-bubble-on .mk-orb{opacity:0;pointer-events:none;transition:opacity .2s ease}
 @media(max-width:520px){.audio-bubble{bottom:calc(84px + env(safe-area-inset-bottom))}}
+
+/* hero-marquee inside the hero card: clip on mobile so it never spills past the rounded border */
+.hero{overflow:hidden}
+.hero .hero-marquee,.hero h1.hero-marquee{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;overflow:hidden;contain:paint}
+.hero .hero-marquee-track{min-width:0;max-width:100%}
+@media(max-width:430px){.hero .hero-marquee-track>span{padding-inline:.85rem}}
+
+/* phone: hero marquee wraps into a normal caption instead of scrolling off the card */
+@media(max-width:520px){
+  .hero .hero-marquee,.hero h1.hero-marquee{white-space:normal;overflow:visible;height:auto;-webkit-mask-image:none;mask-image:none;padding:7px 10px}
+  .hero .hero-marquee-track{animation:none;transform:none;width:auto;max-width:100%;display:block}
+  .hero .hero-marquee-track>span{display:none}
+  .hero .hero-marquee-track>span:first-child{display:block;white-space:normal;padding-inline:0;text-align:center;font-size:13px;line-height:1.75}
+}

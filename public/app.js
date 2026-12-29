@@ -189,12 +189,14 @@ function renderSoundButton() {
 }
 
 
+const AR_D = ["\u0660","\u0661","\u0662","\u0663","\u0664","\u0665","\u0666","\u0667","\u0668","\u0669"];
+const arNum = (n) => String(n).split("").map((d) => AR_D[+d] || d).join("");
 function arCount(n, forms) {
   const c = Number(n) || 0;
-  if (c === 1) return "1 " + forms.one;
-  if (c === 2) return "2 " + forms.two;
-  if (c >= 3 && c <= 10) return c + " " + forms.few;
-  return c + " " + forms.many;
+  if (c === 1) return arNum(c) + " " + forms.one;
+  if (c === 2) return forms.two;
+  if (c >= 3 && c <= 10) return arNum(c) + " " + forms.few;
+  return arNum(c) + " " + forms.many;
 }
 
 const BUILD_TAG = (() => {
@@ -1658,7 +1660,7 @@ async function gradePage(gid) {
   const cat = await getCatalog();
   const g = cat.grades.find((x) => x.id === gid);
   if (!g) { app.innerHTML = `<div class="err">الصف غير موجود.</div>`; return; }
-  const cards = g.subjects.map((s) => {
+  const cards = g.subjects.filter((x) => x.lessons || x.quizzes).map((s) => {
     const has = s.lessons || s.quizzes;
     const first = s.lessonList && s.lessonList.length ? s.lessonList[0] : null;
     const meta = `${arCount(s.lessons, {one:"درس", two:"درسان", few:"دروس", many:"درسًا"})} · ${arCount(s.quizzes, {one:"تدريب", two:"تدريبان", few:"تدريبات", many:"تدريبًا"})}`;
@@ -3425,12 +3427,12 @@ async function libraryPage() {
       <a class="sec-tile" href="#/ebooks"><span class="sec-icon">${ico("cap")}</span><strong>كتب خارجية</strong><small>نصوص كلاسيكية في الملك العام، تُقرأ داخل المنصة</small></a>
       <a class="sec-tile" href="#/summaries"><span class="sec-icon">${ico("check")}</span><strong>الملخصات</strong><small>خلاصة كل درس في نقاط سريعة للمراجعة</small></a>
     </div>
-    <div class="section-title"><h2>مواد متاحة</h2><span class="small">${groups.length} مادة</span></div>
+    <div class="section-title"><h2>مواد متاحة</h2><span class="small">${arCount(groups.length, { one: "مادة", two: "مادتان", few: "مواد", many: "مادة" })}</span></div>
     <div class="grid">
       ${groups.map((g) => { const n = namesFor(cat, g.grade, g.subject); return `<article class="card">
         <div class="card-head">${ico("book")}<span class="pill">${esc(n.grade)}</span></div>
         <h3>${esc(n.subject)}</h3>
-        <div class="meta">${g.lessons.length} درسًا</div>
+        <div class="meta">${arCount(g.lessons.length, { one: "درس", two: "درسان", few: "دروس", many: "درسًا" })}</div>
         <p style="margin:8px 0 0;display:flex;gap:12px;flex-wrap:wrap">
           <a href="#/note/${g.key}">مذكرة</a>
           <a href="#/book/${g.key}">كتاب</a>

@@ -1,0 +1,3 @@
+DELETE FROM library_books WHERE n = 112;
+INSERT OR REPLACE INTO files (id,title,filename,mime,size,chunks,uploaded_by,created_at,kind) VALUES ('ws:تلبيس إبليس','تلبيس إبليس','تلبيس إبليس.txt','text/plain',940969,48,'wikisource','2026-12-29T20:00:00.000Z','library');
+INSERT OR REPLACE INTO library_books (n,title,author,category,era,note,file_id,created_at,parts,cleared,src_item,edition,rights_basis) VALUES (112,'تلبيس إبليس','ابن الجوزي','علوم شرعية','القرن السادس الهجري','نص كامل من ويكي مصدر، يُقرأ داخل المنصة مع نسبة المصدر والترخيص.','ws:تلبيس إبليس','2026-12-29T20:00:00.000Z',1,1,'ar.wikisource.org','المؤلف متوفى سنة 1201م — العمل في الملك العام، والنص بترخيص CC BY-SA 4.0','CC BY-SA 4.0 — نص كلاسيكي من ويكي مصدر، مع نسبة المصدر');
