@@ -493,7 +493,7 @@
           <button class="st-set-btn" id="setDemo" type="button">تجربة</button>
         </div>
         <div class="st-set-row">
-          <div class="st-set-txt"><b>الأذان</b><span>يُؤذَّن في وقته وفق توقيت جهازك، دون أي شريط على الشاشة</span></div>
+          <div class="st-set-txt"><b>الأذان</b><span>يُؤذَّن في وقته وفق توقيت جهازك، وتظهر فقاعة صغيرة باسم الصلاة مع زر إسكات</span></div>
           <button class="st-set-btn ${adhanOff ? "" : "on"}" id="setAdhan" type="button">${adhanOff ? "متوقف" : "مفعّل"}</button>
         </div>
         <div class="st-set-row">
@@ -1235,6 +1235,7 @@
     if (tb) tb.classList.toggle("on", armed);
   }
   function prBubble(key) {
+    try { window.__MK_ADHAN_DONE = window.__MK_ADHAN_DONE || null; } catch (e) {}
     const old = document.getElementById("adhanBubble");
     if (old) old.remove();
     const b = document.createElement("div");
@@ -1255,6 +1256,7 @@
     });
     document.getElementById("adhanClose").addEventListener("click", () => {
       try { if (au) { au.pause(); au.currentTime = 0; } } catch (e) {}
+      try { if (window.__MK_ADHAN_DONE) window.__MK_ADHAN_DONE(); } catch (e) {}
       b.remove();
     });
     if (au) au.addEventListener("ended", () => b.remove(), { once: true });
@@ -1262,7 +1264,8 @@
   function prPlayAdhan(key) {
     const dayKey = "mk_adhan_day_" + new Date().toDateString() + "_" + key;
     if (localStorage.getItem(dayKey) === "1") return;
-    localStorage.setItem(dayKey, "1");
+    const markDone = () => { try { localStorage.setItem(dayKey, "1"); } catch (e) {} };
+    try { window.__MK_ADHAN_DONE = markDone; } catch (e) {}
     // الفقاعة تظهر دائمًا في وقت الأذان، حتى لو المتصفح منع تشغيل الصوت تلقائيًا
     try { prBubble(key); } catch (e) {}
     try {
@@ -1270,7 +1273,8 @@
       prState.audio.muted = false;
       prState.audio.currentTime = 0;
       const pr = prState.audio.play();
-      if (pr && pr.catch) pr.catch(() => {});
+      if (pr && pr.then) pr.then(markDone).catch(() => {});
+      else markDone();
     } catch (e) {}
   }
   var PR_TZ_CITY = {
