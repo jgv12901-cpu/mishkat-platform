@@ -146,3 +146,9 @@
 .st-hifz-item.on .st-hifz-t{color:#f2d372;font-weight:700}
 .st-hifz-item.on .st-hifz-n{background:#C9A227;color:#1f1a10}
 @media(max-width:480px){.st-hifz-grid{grid-template-columns:repeat(2,1fr)}}
+
+/* زرار تسجيل الخروج في الهيدر (للمسجّلين) */
+.auth-btn-ghost{
+  background:transparent;color:#f2d372;border:1px solid rgba(201,162,39,.75);
+}
+.auth-btn-ghost[hidden]{display:none}

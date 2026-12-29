@@ -617,9 +617,11 @@
   // بعض صفحات الدرس بتعيد الرسم بعد جلب بيانات إضافية، فبنعيد الحقن بعد الرسم
   // الرسم بيتم بعد جلب الكتالوج (بياخد ثواني على شبكة بطيئة)، فبنpoll بدل توقيت ثابت
   function syncAuthBtn() {
+    const logged = !!(typeof ME !== "undefined" && ME);
     const a = document.getElementById("authBtn");
-    if (!a) return;
-    a.hidden = !!(typeof ME !== "undefined" && ME);
+    if (a) a.hidden = logged;
+    const b = document.getElementById("logoutBtn");
+    if (b) b.hidden = !logged;
   }
   function pollInject() {
     let n = 0;
