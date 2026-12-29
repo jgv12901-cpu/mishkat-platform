@@ -254,3 +254,4 @@ node build.mjs && node --check dist/worker.mjs && ./node_modules/.bin/wrangler d
 - ١:٤٥ م: مواقيت الصلاة + الأذان: /api/st/prayer (بروكسي Aladhan، method=4 أم القرى)، شريط في الرئيسية بعدّاد، قائمة مواقيت اليوم، «فعّل الأذان» (ضغطة = إذن + localStorage mk_adhan)، فقاعة أذان بإسكات/إغلاق. ملف الأذان public/audio/adhan.mp3 مصدره ويكيميديا كومنز «Beautiful adhan.ogg» رخصة CC0 (ملك عام) — محوّل من ogg بـffmpeg.
 - ١:٤٥ م: الاسم اتشال من الهيدر (بقى «منصة تعليمية» بس) + سطر الحقوق في الفوتر: «جميع الحقوق محفوظة لإدارة مشكاة الأستاذ حمادة جمعة».
 - ٤٤ ملف صوت سلمى (بخاري ١٨، مسلم ٩٤–١١٢، أبو داود ١–٨). باقي الملفات بتركّب بنفس الطريقة.
+- **مهم**: ملفات الصوت (public/audio/) مش في git (مستثناة في .gitignore). ملفات صوت سلمى موجودة في /workspace/mishkat/public/audio/voice/ وعلى الـworker المنشور. لو الـworkspace اتعمله rebuild لازم تتجاب تاني من Main. نسخة احتياطية في /workspace/narration/voice-backup/ (اتعملت ١:٤٦ م).
