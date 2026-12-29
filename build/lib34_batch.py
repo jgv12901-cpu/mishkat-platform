@@ -1,5 +1,5 @@
 import json, os
-SRCS = ['/downloads/batch5-a17854f5.json', '/downloads/batch6-2c1c02eb.json']
+SRCS = ['/downloads/batch7-0fcabd7f.json']
 LIC = 'CC BY-SA 4.0 — نص كلاسيكي من ويكي مصدر، مع نسبة المصدر'
 existing = sorted(int(f[:-5]) for f in os.listdir('public/texts') if f.endswith('.json') and f[:-5].isdigit())
 existing_titles = set()
@@ -40,5 +40,5 @@ for src in SRCS:
         existing_titles.add(b['title'].strip())
         print('added', n, b['title'], len(body), 'chars', len(chunks), 'parts')
         n += 1
-open('build/lib-helper56.sql', 'w', encoding='utf-8').write('\n'.join(sql) + '\n')
+open('build/lib-helper7.sql', 'w', encoding='utf-8').write('\n'.join(sql) + '\n')
 print('rows', len(sql) // 2)
