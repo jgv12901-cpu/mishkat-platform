@@ -30,7 +30,6 @@ UA = {"User-Agent": "MishkatLibrary/1.0 (educational; contact hamada@mishkat.sa)
 QUERY = (
     'language:(Arabic) AND mediatype:texts AND format:(PDF) '
     'AND date:[* TO 1930-12-31] AND -collection:(inlibrary) '
-    'AND -collection:(inlibrary)'
 )
 
 
@@ -168,7 +167,11 @@ def main():
             title = clean(d.get("title"))
             if not ident or not title or ident in seen or title in have_titles:
                 continue
-            if not (is_arabic(title) or is_arabic(str(d.get("creator") or ""))):
+            if not is_arabic(title):
+                continue
+            if len(ARABIC.findall(title)) < 6:
+                continue
+            if re.search(r"ترجم(ه|ة)\s*معاني|Dari|Brahui|Pashto|Urdu|اردو", title, re.I):
                 continue
             creator = d.get("creator")
             if isinstance(creator, list):
