@@ -47,6 +47,7 @@ const ICONS = {
   note: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h7l5 5v13H6z"/><path d="M13 3v5h5"/><path d="M9 13.2h6M9 16.6h4"/></svg>',
   shelf: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.6h4.1v13H4zM9.4 5.6h4.1v13H9.4z"/><path d="m15.2 6.4 4 1.1-3.3 11.9-4-1.1"/></svg>',
   gear: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M19.2 13.6a7.7 7.7 0 0 0 0-3.2l1.9-1.3-1.9-3.3-2.2.9a7.6 7.6 0 0 0-2.8-1.6L13.8 2.5h-3.6l-.4 2.6a7.6 7.6 0 0 0-2.8 1.6l-2.2-.9L2.9 9.1l1.9 1.3a7.7 7.7 0 0 0 0 3.2l-1.9 1.3 1.9 3.3 2.2-.9a7.6 7.6 0 0 0 2.8 1.6l.4 2.6h3.6l.4-2.6a7.6 7.6 0 0 0 2.8-1.6l2.2.9 1.9-3.3z"/></svg>',
+  dl: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v10"/><path d="m8.2 9.8 3.8 3.8 3.8-3.8"/><path d="M4.2 16.5v2.3A1.7 1.7 0 0 0 5.9 20.5h12.2a1.7 1.7 0 0 0 1.7-1.7v-2.3"/></svg>',
   mute: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12L7.5 14.5H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/></svg>'
 };
 const ico = (k) => ICONS[k] || "";
@@ -226,6 +227,8 @@ function navItems() {
   if (ME && ME.role === "teacher") items.push(["#/review", "مراجعة أسئلة المساعد", "bot"]);
   items.push(["#/quran", "القرآن الكريم", "quran"]);
   if (!ME) items.push(["#/login", "تسجيل الدخول", "login"]);
+  items.push(["#/path", "مسار القدرات", "chart"]);
+  items.push(["#/qisas", "قصص من القرآن", "quran"]);
   items.push(["#/creations", "إبداعاتي", "palette"]);
   items.push(["#/research", "البحث العلمي", "cap"]);
   if (ME) items.push(["#/profile", "حسابي", "user"]);
@@ -431,10 +434,11 @@ function ensureMini() {
     + '<div class="qb-panel" id="mpPanel" hidden>'
     + '<div class="qb-info"><b id="mpTitle">القرآن الكريم</b><span>محمد صديق المنشاوي</span></div>'
     + '<div class="qb-row">'
+    + '<span class="qb-time" id="mpTime">0:00</span>'
     + '<button class="qb-btn" id="mpToggle" type="button" aria-label="تشغيل">' + ico("play") + '</button>'
     + '<a class="qb-open" id="mpOpen" href="#/quran">افتح السورة</a>'
     + '<button class="qb-x" id="mpClose" type="button" aria-label="إغلاق المشغل">✕</button>'
-    + '</div></div>';
+    + '</div><div class="qb-prog"><i id="mpProg"></i></div></div>';
   document.body.appendChild(m);
 
   const head = m.querySelector("#mpHead");
@@ -442,7 +446,8 @@ function ensureMini() {
   let dragged = false;
   let sx = 0, sy = 0, ox = 0, oy = 0;
   let dragging = false;
-  let docked = (() => { try { return localStorage.getItem("mk_qb_dock") === "1"; } catch (e) { return false; } })();
+  // الافتراضي: شريط ثابت تحت (زي ما طلب) — ولو سحبه لفوق يبقى فقاعة عايمة
+  let docked = (() => { try { const v = localStorage.getItem("mk_qb_dock"); return v === null ? true : v === "1"; } catch (e) { return true; } })();
   const setDock = (on) => {
     docked = !!on;
     m.classList.toggle("docked", docked);
@@ -548,6 +553,7 @@ function updateMini() {
   let ownerVisible = false;
   if (key.indexOf("quran:") === 0) ownerVisible = /^#\/quran\/\d+/.test(hash);
   else if (key.indexOf("lesson:") === 0) ownerVisible = hash.indexOf("#/lesson/" + key.slice(7)) === 0;
+  else if (key.indexOf("qisas:") === 0) ownerVisible = hash.indexOf("#/qisas/" + key.slice(6)) === 0;
   // الفقاعة تفضل موجودة طول ما فيه تلاوة مفتوحة — حتى لو وقّفها أو قفل صفحة السورة
   const show = !!key && !ownerVisible;
   m.hidden = !show;
@@ -562,6 +568,26 @@ function updateMini() {
   const b = m.querySelector("#mpToggle");
   const a = m.querySelector("#mpOpen");
   if (t) t.textContent = QP.title || "مشكاة";
+  const tm = m.querySelector("#mpTime");
+  const pr = m.querySelector("#mpProg");
+  const fmt = (v) => { const x = Math.max(0, Math.floor(v || 0)); return Math.floor(x / 60) + ":" + String(x % 60).padStart(2, "0"); };
+  const paint = () => {
+    const el = QP.el;
+    if (tm) tm.textContent = fmt(el.currentTime) + (el.duration ? " / " + fmt(el.duration) : "");
+    if (pr) pr.style.width = el.duration ? Math.min(100, (el.currentTime / el.duration) * 100) + "%" : "0%";
+  };
+  paint();
+  if (!m.__qsub) {
+    m.__qsub = true;
+    QP.el.addEventListener("timeupdate", () => {
+      if (m.hidden) return;
+      const tmx = m.querySelector("#mpTime"), prx = m.querySelector("#mpProg");
+      const el = QP.el;
+      const f = (v) => { const x = Math.max(0, Math.floor(v || 0)); return Math.floor(x / 60) + ":" + String(x % 60).padStart(2, "0"); };
+      if (tmx) tmx.textContent = f(el.currentTime) + (el.duration ? " / " + f(el.duration) : "");
+      if (prx) prx.style.width = el.duration ? Math.min(100, (el.currentTime / el.duration) * 100) + "%" : "0%";
+    });
+  }
   if (a) a.setAttribute("href", QP.href || "#/");
   if (b) b.innerHTML = QP.el.paused ? ico("play") : ico("pause");
 }
@@ -735,6 +761,7 @@ async function home() {
           <a class="pill gold quran-pill" href="#/hadith"><svg class="quran-pill-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.6h9.2c1.6 0 2.8 1.2 2.8 2.8v12H7.8C6.3 19.4 5 18.1 5 16.6Z"/><path d="M5 16.6c0-1.5 1.3-2.8 2.8-2.8H17"/><path d="M8.4 8.2h5.2M8.4 11h5.2"/></svg><span>الحديث الشريف</span></a>
           <a class="pill gold quran-pill" href="#/tawhid"><svg class="quran-pill-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.6 4.6a8.2 8.2 0 1 0 0 14.8 8.6 8.6 0 0 1 0-14.8Z"/><path d="M19.4 12.6l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3Z"/></svg><span>التوحيد</span></a>
           <a class="pill gold quran-pill" href="#/tafsir"><svg class="quran-pill-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 5.4c2.4-.9 5-.9 7.5.6 2.5-1.5 5.1-1.5 7.5-.6v11.8c-2.4-.9-5-.9-7.5.6-2.5-1.5-5.1-1.5-7.5-.6Z"/><path d="M8.6 8.6h2.6M8.6 11.4h2.6M14 8.6h2.6M14 11.4h2.6"/></svg><span>التفسير</span></a>
+          <a class="pill gold quran-pill" href="#/qisas"><svg class="quran-pill-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 6.2c0-1.1.9-2 2-2h4.3c1.1 0 2 .9 2 2v12.6c0-.9-.7-1.6-1.6-1.6H6.2c-1.1 0-2-.9-2-2Z"/><path d="M19.8 6.2c0-1.1-.9-2-2-2h-4.3c-1.1 0-2 .9-2 2v12.6c0-.9.7-1.6 1.6-1.6h4.7c1.1 0 2-.9 2-2Z"/><path d="M7.2 8.6h2.6M7.2 11.2h2.6M14.2 8.6h2.6"/></svg><span>قصص من القرآن</span></a>
         </div>
         <h1 class="hero-marquee" aria-label="تعلّم، تدرّب، وشاهد نتيجتك فورًا"><span class="hero-marquee-track" aria-hidden="true"><span>تعلّم، تدرّب، وشاهد نتيجتك فورًا</span><span>تعلّم، تدرّب، وشاهد نتيجتك فورًا</span></span></h1>
         <div class="hero-marquee hero-ticker" aria-label="منصة مشكاة تشمل كل المواد ولكل الصفوف، ومحتواها يتوسع باستمرار: دروس مشروحة، وتدريبات تُصحَّح لحظيًا، ونتيجتك محفوظة لك وللمعلم، ومساعد دراسي يجيب أسئلتك من محتوى المنصة."><span class="hero-marquee-track" aria-hidden="true"><span>منصة مشكاة تشمل كل المواد ولكل الصفوف، ومحتواها يتوسع باستمرار: دروس مشروحة، وتدريبات تُصحَّح لحظيًا، ونتيجتك محفوظة لك وللمعلم، ومساعد دراسي يجيب أسئلتك من محتوى المنصة.</span><span>منصة مشكاة تشمل كل المواد ولكل الصفوف، ومحتواها يتوسع باستمرار: دروس مشروحة، وتدريبات تُصحَّح لحظيًا، ونتيجتك محفوظة لك وللمعلم، ومساعد دراسي يجيب أسئلتك من محتوى المنصة.</span></span></div>
@@ -1574,9 +1601,10 @@ async function surahPage(n) {
         <span class="t" id="qdur">--:--</span>
       </div>
       <div class="qn-controls">
-        <button id="qspeed" type="button">سرعة التلاوة ×١</button>
+        <button id="qspeed" type="button">السرعة ×١</button>
         <button id="qrepeat" type="button">تكرار</button>
         <button id="qsleep" type="button">مؤقت</button>
+        <a class="qn-dl" id="qdl" href="/api/quran-audio/${n}?v=2&dl=1&r=${encodeURIComponent(rec.id || QP.reciterId || "")}&fn=${encodeURIComponent("سورة " + surahName(s.name))}" download aria-label="تحميل التلاوة">${ico("dl")}<span>تحميل</span></a>
       </div>
       <button class="qn-pip" id="qpip" type="button" hidden>فقاعة بره المنصة</button>
       <div class="small" id="qmsg" style="margin-top:10px;text-align:center">التلاوة بتشتغل لما تضغط تشغيل — مفيش تشغيل تلقائي.</div>
@@ -1714,7 +1742,7 @@ async function surahPage(n) {
     const i = speeds.indexOf(speed);
     speed = speeds[(i + 1) % speeds.length];
     audio.playbackRate = speed;
-    ev.currentTarget.textContent = "سرعة التلاوة ×" + String(speed).replace(".", "٫");
+    ev.currentTarget.textContent = "السرعة ×" + String(speed).replace(".", "٫");
     ev.currentTarget.classList.toggle("on", speed !== 1);
   });
   document.getElementById("qrepeat").addEventListener("click", (ev) => {

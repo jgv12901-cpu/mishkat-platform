@@ -1066,7 +1066,7 @@ body.has-mini-dock{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
 .sec-chip-ico,.grade-medal,.qn-tool,.home-btn,.menu-btn,.sound-toggle,.hdr-av,.st-voice-btn,.quran-pill-ico,.btn .ico{
   position:relative;overflow:hidden;
 }
-.sec-chip-ico,.grade-medal,.qn-tool,.home-btn,.menu-btn,.sound-toggle,.hdr-av{
+.sec-chip-ico,.grade-medal,.qn-tool,.home-btn,.menu-btn,.sound-toggle{
   background-image:linear-gradient(140deg,rgba(201,162,39,.20),rgba(91,68,38,.10));
   border:1px solid rgba(201,162,39,.55);
   color:var(--mk-gold);
@@ -1076,10 +1076,10 @@ body.has-mini-dock{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
   0%,100%{box-shadow:inset 0 0 0 1px rgba(201,162,39,.55), 0 0 6px rgba(201,162,39,.18)}
   50%{box-shadow:inset 0 0 0 2px rgba(242,211,114,.95), 0 0 12px rgba(201,162,39,.38)}
 }
-.sec-chip-ico,.grade-medal,.qn-tool,.home-btn,.menu-btn,.sound-toggle,.hdr-av{animation:mkRing 3.2s ease-in-out infinite}
+.sec-chip-ico,.grade-medal,.qn-tool,.home-btn,.menu-btn,.sound-toggle{animation:mkRing 3.2s ease-in-out infinite}
 .sec-chip-ico .ico,.qn-tool .ico,.home-btn .ico,.menu-btn .ico,.sound-toggle .ico,.grade-medal-ico .ico{position:relative;z-index:1}
 @media (prefers-reduced-motion:reduce){
-  .sec-chip-ico,.grade-medal,.qn-tool,.home-btn,.menu-btn,.sound-toggle,.hdr-av,.sec-chip,.grade-card,.subj-card{animation:none}
+  .sec-chip-ico,.grade-medal,.qn-tool,.home-btn,.menu-btn,.sound-toggle,.sec-chip,.grade-card,.subj-card{animation:none}
   .ico{animation:none!important}
 }
 
@@ -1123,3 +1123,10 @@ body.has-mini-dock{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
   .pg-hero-mark{width:46px;height:46px;border-radius:14px}
   .pg-hero-t h1{font-size:18px}
 }
+
+
+/* شريط القرآن الثابت تحت: شريط تقدّم ووقت */
+.qb-time{font-size:11px;color:#bdb094;white-space:nowrap;flex:0 0 auto;font-variant-numeric:tabular-nums}
+.qb-prog{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.10);border-radius:0 0 16px 16px;overflow:hidden}
+.qb-prog i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#C9A227,#F2D372);transition:width .3s linear}
+.q-bubble.docked{overflow:hidden}

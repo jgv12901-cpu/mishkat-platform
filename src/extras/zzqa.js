@@ -60,12 +60,13 @@ worker_default.fetch = async function (req, env, ctx) {
   const n = Number(m[1]);
   if (!(n >= 1 && n <= 114)) return new Response("bad surah", { status: 400 });
   const padded = String(n).padStart(3, "0");
+  const wantDl = url.searchParams.get("dl") === "1";
   const rid = url.searchParams.get("r") || __QURAN_DEFAULT_RECITER;
   const map = typeof __QURAN_SERVERS !== "undefined" ? __QURAN_SERVERS : {};
   const base = map[rid] || __QURAN_AUDIO_BASE;
 
   const upstreamHeaders = { accept: "*/*", "user-agent": "Mozilla/5.0 (compatible; mishkat)" };
-  const range = req.headers.get("range");
+  const range = wantDl ? null : req.headers.get("range");
   if (range) upstreamHeaders.range = range;
 
   let up;
@@ -85,6 +86,12 @@ worker_default.fetch = async function (req, env, ctx) {
   out.set("accept-ranges", "bytes");
   out.set("cache-control", "no-store");
   out.set("vary", "range");
+  if (wantDl) {
+    const raw = (url.searchParams.get("fn") || "").replace(/[^\u0600-\u06FF0-9 \-]/g, "").trim().slice(0, 70);
+    const nice = raw || ("surah-" + padded);
+    out.set("content-disposition", "attachment; filename=\"mishkat-surah-" + padded + ".mp3\"; filename*=UTF-8''" + encodeURIComponent(nice) + ".mp3");
+    out.delete("vary");
+  }
   for (const h of ["content-length", "content-range", "etag", "last-modified"]) {
     const v = up.headers.get(h);
     if (v) out.set(h, v);

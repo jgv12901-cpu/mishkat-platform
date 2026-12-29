@@ -357,3 +357,47 @@
 .mb-main{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;font-family:inherit;color:inherit;cursor:pointer;padding:14px 8px 4px;width:100%}
 .mb-fr{font-family:inherit;font-size:11px;font-weight:800;border:1px solid #D9C89A;background:#F5EEDD;color:#5d5540;border-radius:999px;padding:5px 10px;margin-bottom:10px;cursor:pointer}
 .mb-fr:disabled{opacity:.7}
+
+/* قصص من القرآن */
+.qs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:8px 0 14px}
+.qs-card{position:relative;display:flex;flex-direction:column;gap:6px;padding:14px 12px;border-radius:18px;text-decoration:none;
+  background:radial-gradient(120% 120% at 50% 0%,#3a2f1c 0%,#241c12 60%,#171208 100%);
+  border:1px solid rgba(201,162,39,.55);color:#F6EDCF;animation:mkCardRing 3.4s ease-in-out infinite}
+.qs-card b{font-size:14.5px}
+.qs-card span{font-size:11px;color:#bdb094}
+.qs-body{background:#fffdf6;border:1px solid #E6DCC6;border-radius:18px;padding:16px;line-height:2;font-size:15px;color:#241c12}
+.qs-body p{margin:0 0 12px}
+.qs-body p:last-child{margin-bottom:0}
+.qs-lesson{margin-top:12px;background:#1f1a10;border:1px solid rgba(201,162,39,.55);border-radius:16px;padding:13px 14px;display:flex;flex-direction:column;gap:5px}
+.qs-lesson b{color:#F2D372;font-size:13px}
+.qs-lesson span{color:#F6EDCF;font-size:13.5px;line-height:1.7}
+
+/* مسار القدرات */
+.path-list{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+.path-card{display:flex;align-items:center;gap:12px;padding:14px;border-radius:18px;text-decoration:none;color:#F6EDCF;
+  background:radial-gradient(120% 120% at 50% 0%,#3a2f1c 0%,#241c12 60%,#171208 100%);
+  border:1px solid rgba(201,162,39,.55);animation:mkCardRing 3.4s ease-in-out infinite}
+.path-card.ok{border-color:rgba(242,211,114,.95)}
+.path-n{width:34px;height:34px;flex:0 0 auto;border-radius:50%;display:grid;place-items:center;font-weight:900;
+  background:linear-gradient(160deg,#F7E7B4,#C9A227);color:#2b2114}
+.path-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
+.path-t b{font-size:15px}
+.path-t small{font-size:11.5px;color:#bdb094;line-height:1.5}
+.path-go{flex:0 0 auto;font-size:11.5px;font-weight:800;color:#F2D372;border:1px solid rgba(242,211,114,.6);border-radius:999px;padding:6px 10px}
+
+/* معاينة الأيقونات */
+.ic-grid{display:flex;flex-direction:column;gap:8px;margin:10px 0 14px}
+.ic-row{display:grid;grid-template-columns:56px 1fr 56px;align-items:center;gap:10px;background:#fffdf6;border:1px solid #E6DCC6;border-radius:14px;padding:8px 10px}
+.ic-cell{display:grid;place-items:center}
+.ic-label{text-align:center;font-size:12.5px;color:#5d5540;font-weight:700}
+.ic-cell .sec-chip-ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center}
+.ic-cell .sec-chip-ico .ico{width:22px;height:22px;margin:0}
+.ic-new .sec-chip-ico .ico{color:#C9A227;fill:currentColor;stroke:none}
+
+/* قصص القرآن: زر الاستماع بصوت المنصة */
+.qs-audio{display:flex;align-items:center;gap:10px;margin:12px 0 4px;flex-wrap:wrap}
+.qs-listen{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:14px;border:1px solid #d9c187;background:linear-gradient(180deg,#FCF4DE,#F1E1B8);color:#7A5A16;font-weight:800;font-size:14.5px;font-family:inherit;cursor:pointer}
+.qs-listen .ico{width:18px;height:18px}
+.qs-listen.on{background:linear-gradient(180deg,#3a2c14,#241a0b);color:#F5E4B4;border-color:#8A6A1E}
+.qs-audio-hint{font-size:12.5px;color:#8b8070}
+.qs-badge{position:absolute;top:10px;left:10px;font-style:normal;font-size:11px;font-weight:800;color:#7A5A16;background:#FCF4DE;border:1px solid #E2CD96;border-radius:999px;padding:2px 8px}

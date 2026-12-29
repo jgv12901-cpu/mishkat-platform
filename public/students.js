@@ -1022,6 +1022,135 @@
     try { localStorage.setItem("mk_reg_seen", new Date().toISOString()); } catch (e) {}
   }
 
+
+  // ---------- قصص من القرآن ----------
+  function qisasList() { return (window.QISAS || []); }
+  function qisasPage(parts) {
+    const app = document.getElementById("app");
+    const list = qisasList();
+    if (!list.length) {
+      app.innerHTML = `<div class="card"><p class="small">جارٍ تحميل القصص…</p></div>`;
+      return;
+    }
+    if (parts && parts[1]) {
+      const st = list.find((x) => x.id === parts[1]);
+      if (!st) {
+        app.innerHTML = `<div class="card"><h2>القصة غير موجودة</h2><a class="btn" href="#/qisas">كل القصص</a></div>`;
+        return;
+      }
+      const idx = list.indexOf(st);
+      const parts = ((window.QISAS_AUDIO || {})[st.id] || []).slice();
+      const audioBox = parts.length ? `
+        <div class="qs-audio">
+          <button class="qs-listen" id="qsListen" type="button">${ico("sound")}<span>اسمع بصوت المنصة</span></button>
+          <span class="qs-audio-hint" id="qsHint">القصة كاملة بصوت المنصة</span>
+        </div>` : "";
+      app.innerHTML = `
+        <a class="small" href="#/qisas">← قصص من القرآن</a>
+        <section class="pg-hero" style="margin-top:10px">
+          <div class="pg-hero-mark">${ico("quran")}</div>
+          <div class="pg-hero-t"><h1>${h(st.t)}</h1><p>${h(st.refs)}</p></div>
+        </section>
+        ${audioBox}
+        <article class="qs-body">${st.p.map((x) => `<p>${h(x)}</p>`).join("")}</article>
+        <div class="qs-lesson"><b>الدرس المستفاد</b><span>${h(st.l)}</span></div>
+        <div class="qnav" style="margin-top:16px">
+          ${idx > 0 ? `<a class="btn ghost" href="#/qisas/${h(list[idx - 1].id)}">← ${h(list[idx - 1].t)}</a>` : `<span></span>`}
+          ${idx < list.length - 1 ? `<a class="btn ghost" href="#/qisas/${h(list[idx + 1].id)}">${h(list[idx + 1].t)} ←</a>` : `<span></span>`}
+        </div>`;
+      const lb = document.getElementById("qsListen");
+      const QPX = window.__QP;
+      if (lb && parts.length && QPX) {
+        window.__QSA = { id: st.id, i: 0, parts: parts };
+        const hint = document.getElementById("qsHint");
+        const paint = () => {
+          const on = !QPX.el.paused && (QPX.key || "") === "qisas:" + st.id;
+          lb.innerHTML = ico(on ? "pause" : "play") + "<span>" + (on ? "إيقاف مؤقت" : "اسمع بصوت المنصة") + "</span>";
+          lb.classList.toggle("on", on);
+        };
+        lb.addEventListener("click", () => {
+          const key = "qisas:" + st.id;
+          if ((QPX.key || "") === key && !QPX.el.paused) { QPX.el.pause(); paint(); return; }
+          if ((QPX.key || "") !== key) {
+            window.__QSA.i = 0;
+            QPX.openTrack(key, parts[0], "قصة " + st.t, "منصة مشكاة", "#/qisas/" + st.id);
+          }
+          const pr = QPX.el.play();
+          if (pr && pr.catch) pr.catch(() => {});
+          paint();
+        });
+        QPX.sub(paint);
+        if (!window.__QSABOUND) {
+          window.__QSABOUND = true;
+          QPX.el.addEventListener("ended", () => {
+            const q = window.__QSA;
+            if (!q || !q.parts || (QPX.key || "") !== "qisas:" + q.id) return;
+            if (q.i + 1 < q.parts.length) {
+              q.i += 1;
+              QPX.el.src = q.parts[q.i];
+              QPX.el.load();
+              const pr = QPX.el.play();
+              if (pr && pr.catch) pr.catch(() => {});
+            }
+          });
+        }
+      }
+      return;
+    }
+    app.innerHTML = `
+      ${pgHero("قصص من القرآن", "قصص الأنبياء والصالحين كما جاءت في القرآن الكريم، مصاغة بأسلوب ميسر مع بيان الدرس المستفاد.", "quran")}
+      <div class="qs-grid">${list.map((st) => `
+        <a class="qs-card" href="#/qisas/${h(st.id)}">
+          <b>${h(st.t)}</b>
+          <span>${h(st.refs)}</span>
+          ${(((window.QISAS_AUDIO || {})[st.id] || []).length) ? `<em class="qs-badge">صوت</em>` : ""}
+        </a>`).join("")}</div>
+      <p class="small">هذه القصص صياغة تعليمية مستندة إلى آيات القرآن الكريم، ولا تُغني عن الرجوع إلى كتب التفسير المعتمدة.</p>`;
+  }
+
+
+  // ---------- مسار القدرات: تأسيس ← تدريب ← مراجعة ← اختبار ----------
+  async function pathPage() {
+    const app = document.getElementById("app");
+    let lessons = [], banks = [], me = null;
+    try {
+      const d = await api("/lessons");
+      lessons = (d.lessons || []).filter((l) => l.subject === "qudurat");
+    } catch (e) {}
+    try {
+      const q = await api("/quizzes");
+      banks = (q.quizzes || []).filter((x) => x.subject === "qudurat");
+    } catch (e) {}
+    if (typeof ME !== "undefined" && ME) { try { me = await api("/st/me"); } catch (e) {} }
+    const done = new Set(((me && me.lessons) || []).map((l) => l.id));
+    const doneQ = lessons.filter((l) => done.has(l.id)).length;
+    const pct = lessons.length ? Math.round((doneQ / lessons.length) * 100) : 0;
+    const totalQ = banks.reduce((n, b) => n + (b.count || 0), 0);
+    const stages = [
+      { n: "١", t: "التأسيس", d: "دروس الشرح من الصفر: المفاهيم والقواعد والأمثلة المحلولة.", href: "#/qudurat", cta: "ابدأ التأسيس", ok: pct >= 60 },
+      { n: "٢", t: "التدريب", d: "بنوك أسئلة على كل نوع، بتصحيح فوري وتعليل لكل إجابة.", href: "#/qudurat", cta: "ادخل التدريبات", ok: false },
+      { n: "٣", t: "المراجعة", d: "ملخصات ومذكرات مركزة قبل الاختبار.", href: "#/library", cta: "راجع", ok: false },
+      { n: "٤", t: "الاختبار", d: "محاكاة كاملة بنمط الاختبار الحقيقي لتقيس جاهزيتك.", href: "#/qudurat", cta: "اختبر نفسك", ok: false }
+    ];
+    app.innerHTML = `
+      ${pgHero("مسار القدرات", "خطة من أربع مراحل: تأسيس، ثم تدريب، ثم مراجعة، ثم اختبار — مع متابعة تقدّمك في كل مرحلة.", "star")}
+      <div class="st-set" style="padding:14px">
+        <div class="pf-stat" style="border:0;background:none;text-align:start;padding:0">
+          <b style="font-size:22px">${doneQ} / ${lessons.length}</b><span>درس تأسيس أنجزته${lessons.length ? " · " + pct + "%" : ""}</span>
+        </div>
+        <div class="lb-bar" style="margin-top:8px"><i style="width:${pct}%"></i></div>
+        <p class="small" style="margin:10px 0 0">${banks.length} بنك تدريب و${totalQ} سؤالًا في القدرات.</p>
+      </div>
+      <div class="path-list">
+        ${stages.map((s) => `<a class="path-card ${s.ok ? "ok" : ""}" href="${s.href}">
+          <span class="path-n">${s.n}</span>
+          <span class="path-t"><b>${h(s.t)}</b><small>${h(s.d)}</small></span>
+          <span class="path-go">${h(s.cta)}</span>
+        </a>`).join("")}
+      </div>`;
+  }
+
+
   window.MK_ROUTES = window.MK_ROUTES || {};
   window.MK_ROUTES.logout = logoutPage;
   window.MK_ROUTES.password = passwordPage;
@@ -1036,6 +1165,8 @@
   window.MK_ROUTES.messages = messagesPage;
   window.MK_ROUTES.profile = profilePage;
   window.MK_ROUTES.members = membersPage;
+  window.MK_ROUTES.qisas = qisasPage;
+  window.MK_ROUTES.path = pathPage;
   window.MK_ROUTES.registrations = registrationsPage;
   window.MK_ROUTES.students = teacherStudentsPage;
   window.MK_ROUTES.student = (parts) => studentDetailPage(parts[1]);

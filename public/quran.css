@@ -67,6 +67,10 @@
 .qn-controls button{flex:1;padding:12px 6px;font-size:13.5px;font-weight:700;background:none;border:0;color:#6f6555;font-family:inherit;cursor:pointer}
 .qn-controls button + button{border-right:1px solid #efe7d5}
 .qn-controls button.on{background:linear-gradient(180deg,#FCF4DE,#F3E5C0);color:#8A6A1E}
+.qn-controls a.qn-dl{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;padding:12px 6px;font-size:13.5px;font-weight:700;color:#8A6A1E;text-decoration:none;font-family:inherit}
+.qn-controls a.qn-dl{border-right:1px solid #efe7d5}
+.qn-controls a.qn-dl .ico{width:16px;height:16px}
+.qn-controls a.qn-dl:active{background:linear-gradient(180deg,#FCF4DE,#F3E5C0)}
 @media(max-width:560px){
   .qn-brand{font-size:16.5px}
   .qn-surah{font-size:27px}
