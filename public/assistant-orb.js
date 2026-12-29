@@ -34,12 +34,32 @@
       '<ellipse cx="50" cy="50" rx="30" ry="38" fill="none" stroke="#cfefff" stroke-opacity=".28" stroke-width="1.3" stroke-dasharray="6 14"/>' +
       '</g>' +
       '<g>' +
-      '<path d="M45 27a5.2 5.2 0 0 1 10 0" fill="none" stroke="#ffffff" stroke-opacity=".95" stroke-width="2.6" stroke-linecap="round"/>' +
-      '<path d="M39.6 30.4h20.8a2.4 2.4 0 0 1 2.4 2.4v1.6H37.2v-1.6a2.4 2.4 0 0 1 2.4-2.4Z" fill="#ffffff" fill-opacity=".97"/>' +
-      '<path d="M37.8 35.4h24.4v4.4H37.8Z" fill="#ffffff" fill-opacity=".82"/>' +
-      '<path d="M37.6 40.6h24.8v17.6a12.4 12.4 0 0 1-12.4 12.4 12.4 12.4 0 0 1-12.4-12.4Z" fill="#ffffff" fill-opacity=".95"/>' +
-      '<path d="M41.8 73h16.4l1.4 3.4a2 2 0 0 1-1.9 2.7H42.3a2 2 0 0 1-1.9-2.7Z" fill="#ffffff" fill-opacity=".88"/>' +
-      '<text x="50" y="59" text-anchor="middle" font-family="-apple-system,Segoe UI,Noto Sans Arabic,Arial,sans-serif" font-size="19" font-weight="700" fill="#1b5fa8">؟</text>' +
+      '<defs><radialGradient id="bulbGlow" cx="50%" cy="50%" r="50%">' +
+      '<stop offset="0%" stop-color="#fff0b8" stop-opacity=".9"/>' +
+      '<stop offset="60%" stop-color="#ffd964" stop-opacity=".45"/>' +
+      '<stop offset="100%" stop-color="#ffd964" stop-opacity="0"/>' +
+      '</radialGradient>' +
+      '<linearGradient id="bulbGold" x1="0" y1="0" x2="0.4" y2="1">' +
+      '<stop offset="0%" stop-color="#fbeaa8"/>' +
+      '<stop offset="45%" stop-color="#e6c765"/>' +
+      '<stop offset="100%" stop-color="#c9a227"/>' +
+      '</linearGradient></defs>' +
+      '<circle cx="50" cy="74" r="25" fill="url(#bulbGlow)"/>' +
+      '<g stroke="#f0d98d" stroke-width="2.1" stroke-linecap="round" stroke-opacity=".95">' +
+      '<path d="M50 38v5"/><path d="M33 45l3.4 3.4"/><path d="M67 45l-3.4 3.4"/>' +
+      '<path d="M27 66h5"/><path d="M68 66h5"/>' +
+      '</g>' +
+      '<path d="M50 50a15 15 0 0 0-9 27.2v4.2h18v-4.2A15 15 0 0 0 50 50Z" fill="url(#bulbGold)" stroke="#f6e3a4" stroke-width="1.2"/>' +
+      '<path d="M42.8 82.2h14.4v3.4H42.8Z" fill="#b8931f"/>' +
+      '<path d="M43.4 86.6h13.2v3.2H43.4Z" fill="#a2821a"/>' +
+      '<path d="M44.2 90.8h11.6v4.2H44.2Z" fill="#8a6d1f"/>' +
+      '<text x="50" y="75" text-anchor="middle" font-family="-apple-system,Segoe UI,Noto Sans Arabic,Arial,sans-serif" font-size="15" font-weight="700" fill="#4a3a10">؟</text>' +
+      '</g>' +
+      '<path d="M50 27.5a13.6 13.6 0 0 0-8 24.6v4.4h16v-4.4a13.6 13.6 0 0 0-8-24.6Z" fill="#fffdf2" stroke="#ffe9a8" stroke-width="1.4"/>' +
+      '<path d="M43.4 58.6h13.2v3.2H43.4Z" fill="#f3d98a"/>' +
+      '<path d="M43.9 63h12.2v2.8H43.9Z" fill="#e3c46a"/>' +
+      '<path d="M44.6 67.2h10.8v2.6H44.6Z" fill="#d0ae52"/>' +
+      '<text x="50" y="52.5" text-anchor="middle" font-family="-apple-system,Segoe UI,Noto Sans Arabic,Arial,sans-serif" font-size="15" font-weight="700" fill="#a9761a">؟</text>' +
       '</g>' +
       '</svg>';
   }
