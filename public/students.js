@@ -513,79 +513,67 @@
       prState.audio.play().then(() => prBubble(key)).catch(() => {});
     } catch (e) {}
   }
+  var PR_TZ_CITY = {
+    "Asia/Riyadh": [24.7136, 46.6753], "Africa/Cairo": [30.0444, 31.2357],
+    "Asia/Dubai": [25.2048, 55.2708], "Asia/Kuwait": [29.3759, 47.9774],
+    "Asia/Qatar": [25.2854, 51.531], "Asia/Amman": [31.9539, 35.9106],
+    "Asia/Beirut": [33.8938, 35.5018], "Africa/Casablanca": [33.5731, -7.5898],
+    "Africa/Algiers": [36.7538, 3.0588], "Africa/Tunis": [36.8065, 10.1815],
+    "Asia/Baghdad": [33.3152, 44.3661], "Europe/London": [51.5074, -0.1278],
+    "America/New_York": [40.7128, -74.006]
+  };
+  function prTzCoords() {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+      if (PR_TZ_CITY[tz]) return { lat: PR_TZ_CITY[tz][0], lng: PR_TZ_CITY[tz][1] };
+    } catch (e) {}
+    return { lat: 24.7136, lng: 46.6753 };
+  }
+  function prUnlock() {
+    try {
+      if (!prState.audio) prState.audio = new Audio("/audio/adhan.mp3");
+      prState.audio.muted = true;
+      const p = prState.audio.play();
+      if (p && p.then) p.then(() => { prState.audio.pause(); prState.audio.currentTime = 0; prState.audio.muted = false; }).catch(() => { prState.audio.muted = false; });
+    } catch (e) {}
+  }
+  // مفيش أي شريط أو مواقيت ظاهرة — بس الأذان بيشتغل في وقته مع فقاعته
   async function injectPrayerBar() {
-    if (location.hash && location.hash !== "#/" && location.hash !== "#") return;
-    const app = document.getElementById("app");
-    if (!app || document.getElementById("prBar")) return;
-    const hero = app.querySelector(".hero");
-    if (!hero) return;
-    const c = prCoords();
+    if (prState.started) return;
+    prState.started = true;
+    const c = prCoords() || prTzCoords();
     if (!prState.data) {
-      try {
-        prState.data = await api("/st/prayer?lat=" + c.lat + "&lng=" + c.lng);
-      } catch (e) { return; }
+      try { prState.data = await api("/st/prayer?lat=" + c.lat + "&lng=" + c.lng); } catch (e) { prState.started = false; return; }
     }
-    const bar = document.createElement("div");
-    bar.id = "prBar";
-    bar.className = "pr-bar";
-    bar.innerHTML = '<div class="pr-top"><span class="pr-ico" aria-hidden="true">\u{1F54C}</span>' +
-      '<span class="pr-next" id="prNext">مواقيت الصلاة…</span></div>' +
-      '<div class="pr-acts"><button type="button" class="pr-btn" id="prToggle">فعّل الأذان</button>' +
-      '<button type="button" class="pr-link" id="prTimes">المواقيت</button></div>';
-    const noor = document.getElementById("noorBar");
-    if (noor && noor.parentNode === hero) hero.insertBefore(bar, noor.nextSibling);
-    else hero.insertBefore(bar, hero.firstChild);
-    prRender();
-    document.getElementById("prToggle").addEventListener("click", () => {
-      const armed = localStorage.getItem("mk_adhan") === "1";
-      if (armed) {
-        localStorage.removeItem("mk_adhan");
-        prRender();
-        return;
-      }
-      localStorage.setItem("mk_adhan", "1");
-      try {
-        if (!prState.audio) prState.audio = new Audio("/audio/adhan.mp3");
-        prState.audio.volume = 0;
-        prState.audio.play().then(() => { prState.audio.pause(); prState.audio.currentTime = 0; prState.audio.volume = 1; }).catch(() => {});
-      } catch (e) {}
-      prRender();
+    const unlock = () => { if (localStorage.getItem("mk_adhan_off") !== "1") prUnlock(); };
+    document.addEventListener("pointerdown", unlock, { once: true });
+    document.addEventListener("touchstart", unlock, { once: true });
+    prState.timer = setInterval(() => {
+      if (localStorage.getItem("mk_adhan_off") === "1") return;
+      const now = new Date();
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+      const t = prState.data && prState.data.timings;
+      if (!t) return;
+      for (const k of PR_ORDER) if (prMinutes(t[k]) === nowMin) prPlayAdhan(k);
+    }, 20000);
+  }
+  // مفتاح صغير في القائمة الجانبية لإيقاف/تشغيل الأذان (مش ظاهر على الشاشة)
+  function injectAdhanToggle() {
+    const d = document.getElementById("drawer");
+    if (!d || d.querySelector("#adhanDrawerToggle")) return;
+    const off = localStorage.getItem("mk_adhan_off") === "1";
+    const b = document.createElement("button");
+    b.type = "button";
+    b.id = "adhanDrawerToggle";
+    b.className = "adhan-toggle-link";
+    b.textContent = off ? "الأذان: متوقف — شغّله" : "الأذان: شغّال — وقفه";
+    b.addEventListener("click", () => {
+      const wasOff = localStorage.getItem("mk_adhan_off") === "1";
+      if (wasOff) localStorage.removeItem("mk_adhan_off"); else localStorage.setItem("mk_adhan_off", "1");
+      b.textContent = wasOff ? "الأذان: شغّال — وقفه" : "الأذان: متوقف — شغّله";
+      if (wasOff) prUnlock();
     });
-    document.getElementById("prTimes").addEventListener("click", () => {
-      const old = document.getElementById("prSheet");
-      if (old) { old.remove(); return; }
-      const sheet = document.createElement("div");
-      sheet.id = "prSheet";
-      sheet.className = "pr-sheet";
-      sheet.innerHTML = '<b>مواقيت اليوم — ' + (prCoords().city || "موقعك") + '</b>' +
-        PR_ORDER.map((k) => '<div class="pr-row"><span>' + PR_NAMES[k] + '</span><b>' + prAr(prState.data.timings[k]) + '</b></div>').join("") +
-        '<div class="pr-row"><span>الشروق</span><b>' + prAr(prState.data.timings.Sunrise) + '</b></div>' +
-        '<button type="button" class="pr-btn" id="prLocate">حدّد موقعي بدقة</button>';
-      hero.appendChild(sheet);
-      document.getElementById("prLocate").addEventListener("click", () => {
-        if (!navigator.geolocation) return;
-        navigator.geolocation.getCurrentPosition((pos) => {
-          try { localStorage.setItem("mk_geo", JSON.stringify({ lat: pos.coords.latitude, lng: pos.coords.longitude, city: "موقعك" })); } catch (e) {}
-          prState.data = null;
-          const b = document.getElementById("prBar");
-          if (b) b.remove();
-          const sh = document.getElementById("prSheet");
-          if (sh) sh.remove();
-          injectPrayerBar();
-        }, () => {}, { timeout: 8000, maximumAge: 600000 });
-      });
-    });
-    if (!prState.timer) {
-      prState.timer = setInterval(() => {
-        prRender();
-        if (localStorage.getItem("mk_adhan") === "1") {
-          const now = new Date();
-          const nowMin = now.getHours() * 60 + now.getMinutes();
-          const t = prState.data && prState.data.timings;
-          if (t) for (const k of PR_ORDER) if (prMinutes(t[k]) === nowMin) prPlayAdhan(k);
-        }
-      }, 20000);
-    }
+    d.appendChild(b);
   }
 
   // ---------- صوت سلمى لكل حديث (لو الملف موجود) ----------
@@ -777,6 +765,7 @@
       injectNoorBar();
       injectHadithVoices();
       injectPrayerBar();
+      injectAdhanToggle();
       syncAuthBtn();
       if (n > 30) clearInterval(t);
     }, 700);

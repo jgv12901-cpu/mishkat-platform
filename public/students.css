@@ -194,3 +194,6 @@
 .foot-rights{display:block;margin-top:6px;font-size:11px;color:#8b8266}
 .pr-bar{max-width:340px}
 .pr-top{justify-content:center}
+
+/* مفتاح الأذان في القائمة الجانبية (مش ظاهر على الشاشة) */
+.adhan-toggle-link{display:block;width:100%;margin-top:10px;padding:9px 10px;border-radius:10px;border:1px dashed rgba(201,162,39,.6);background:transparent;color:#f2d372;font-family:inherit;font-size:12px;cursor:pointer;text-align:center}
