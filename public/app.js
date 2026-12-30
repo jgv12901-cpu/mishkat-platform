@@ -1091,7 +1091,19 @@ async function home() {
     ["#/slides", "العروض", ico("present")],
     ["#/works", "أعمال مشكاة الأصلية", ico("star")],
   ].map(([href, label, svg]) => `<a class="sec-chip" href="${href}"><span class="sec-chip-ico">${svg}</span><span class="sec-chip-t">${label}</span></a>`).join("");
+  const lastLesson = (() => { try { return JSON.parse(localStorage.getItem("mk_last_lesson") || "null"); } catch (e) { return null; } })();
+  const gradeRow = `<div class="card">
+      <div class="card-head">${ico("book")}<b>ادخل على صفك مباشرة</b></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+        ${(cat.grades || []).map((g) => `<a class="pill" href="#/grades/${esc(g.id)}">${esc(g.name)}</a>`).join("")}
+      </div>
+    </div>`;
+  const resumeRow = (lastLesson && lastLesson.id) ? `<a class="card" href="#/lesson/${esc(lastLesson.id)}" style="display:flex;gap:10px;align-items:center;justify-content:space-between;text-decoration:none">
+      <span><b>كمّل من حيث وقفت</b><br><span class="small">${esc(lastLesson.title || "")}${lastLesson.kicker ? " · " + esc(lastLesson.kicker) : ""}</span></span>
+      <span class="btn">افتح الدرس</span>
+    </a>` : "";
   const tail = `
+    ${gradeRow}
     <section class="sec-grid" aria-label="أقسام المنصة">${secChips}</section>
     <div class="stats home-stats">
       <div class="stat home-stat">${ico("book")}<b>${totalLessons}</b><span>درسًا مشروحًا</span></div>
@@ -1100,6 +1112,7 @@ async function home() {
       <div class="stat home-stat">${ico("star")}<b>${cat.subjects.length}</b><span>مواد دراسية</span></div>
     </div>`;
   app.innerHTML = `
+    ${resumeRow}
     <section class="hero">
       <div>
         <div class="hero-pills">
@@ -1829,6 +1842,7 @@ async function lesson(id) {
   app.innerHTML = `<div class="mk-skel" aria-hidden="true"><div class="mk-skel-h"></div><div class="mk-skel-c"></div><div class="mk-skel-c"></div><div class="mk-skel-c"></div></div>`;
   const data = await api("/lessons/" + id);
   const l = data.lesson;
+  try { localStorage.setItem("mk_last_lesson", JSON.stringify({ id: l.id, title: l.title, kicker: l.kicker || "", t: Date.now() })); } catch (e) {}
   document.documentElement.classList.toggle("kids", isKidsGrade(l.grade));
   const lessonQuiz = data.quiz || (await fallbackQuiz(l));
   const hasAudio = await lessonAudioReady(l.id);

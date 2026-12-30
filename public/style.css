@@ -1404,3 +1404,6 @@ body.mk-bubble-on .mk-orb{opacity:0;pointer-events:none;transition:opacity .2s e
 @media(max-width:1024px){
   .topbar .nav{display:none}
 }
+
+/* كارت «كمّل من حيث وقفت»: الزر في سطر واحد */
+a.card .btn{white-space:nowrap;flex:none}
