@@ -1408,3 +1408,11 @@ body .audio-bubble.open .ab-bar{flex:1 1 100%;order:9}
 .poem-txt b{font-weight:700;font-size:15px}
 .poem-txt small{color:#6b7280;font-size:12px}
 .poem-dur{flex:0 0 auto;color:#6b7280;font-size:12px;font-variant-numeric:tabular-nums}
+
+/* ===== صفحة القصيدة: النص والتظليل مع الصوت ===== */
+.poem-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.poem-bar .btn{display:inline-flex;align-items:center;gap:8px}
+.poem-sheet{line-height:2.15;padding:18px 16px}
+.bayt{margin:0 0 10px;padding:4px 8px;border-radius:10px;color:#2b2b2b;transition:color .18s,background .18s}
+.bayt.now{color:#1257c9;font-weight:700;background:#eaf1ff}
+@media (prefers-color-scheme:dark){.bayt{color:#e8e2d2}.bayt.now{color:#8fbaff;background:rgba(70,120,220,.16)}}

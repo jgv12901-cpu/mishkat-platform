@@ -1023,6 +1023,7 @@ async function route() {
     if (parts[0] === "tahsili") return tahsiliPage();
     if (parts[0] === "works") return worksPage();
     if (parts[0] === "sheer") return sheerPage();
+    if (parts[0] === "poem") return poemPage(parts[1]);
     if (parts[0] === "contact") return contactPage();
     if (parts[0] === "inbox") return inboxPage();
     if (parts[0] === "thread") return threadPage(parts[1]);
@@ -3670,50 +3671,12 @@ async function libTextPage(b) {
       box.style.display = "block";
       box.innerHTML = `<h2 style="margin:0 0 4px">الاستماع</h2>
         <p class="small" style="margin:0 0 12px">تسجيلات صوتية لمختارات من الكتاب، بقراءة مشكّلة. اختر المقطع ليبدأ التشغيل.</p>
-        <div class="poem-list">${poems.map((p) => `<button class="poem-row" type="button" data-id="${esc(p.id)}" data-file="${esc(p.file)}" data-title="${esc(p.title)}" data-sec="${Number(p.sec) || 0}">
+        <div class="poem-list">${poems.map((p) => `<a class="poem-row" href="#/poem/${esc(p.id)}">
           <span class="poem-play">${ico("play") || "▶"}</span>
           <span class="poem-txt"><b>${esc(p.title)}</b><small>${esc(p.poet)}</small></span>
           <span class="poem-dur">${fmt(p.sec)}</span>
-        </button>`).join("")}</div>`;
-      const bookTitle = entry.title || b.title || "";
-      const rows = Array.from(box.querySelectorAll(".poem-row"));
-      const paintRows = () => {
-        const onKey = QP.n || "";
-        const playing = !QP.base.paused;
-        rows.forEach((r) => {
-          const mine = onKey === "poem:" + r.getAttribute("data-id");
-          r.classList.toggle("on", mine);
-          const slot = r.querySelector(".poem-play");
-          if (slot) slot.innerHTML = mine && playing ? ico("pause") : ico("play");
-        });
-      };
-      rows.forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const id = btn.getAttribute("data-id");
-          const file = btn.getAttribute("data-file");
-          const t = btn.getAttribute("data-title");
-          const key = "poem:" + id;
-          // نفس المقطع شغّال؟ وقفة/تكملة
-          if ((QP.n || "") === key && QP.base.getAttribute("src")) {
-            if (QP.base.paused) { const p1 = QP.base.play(); if (p1 && p1.catch) p1.catch(() => {}); }
-            else QP.base.pause();
-            setTimeout(paintRows, 60);
-            return;
-          }
-          // لو فيه مشغّل تاني متبنّى (زي فقاعة الأذان) نرجّع المشغّل الأساسي الأول
-          try {
-            const prev = QP.el;
-            if (prev && prev !== QP.base) { prev.pause(); QP.release(); }
-          } catch (e) {}
-          const vq = d && d.v ? "?v=" + d.v : "";
-          QP.openTrack(key, "/audio/poems/" + file + vq, t, bookTitle, "#/k/" + n);
-          const pr = QP.base.play();
-          if (pr && pr.catch) pr.catch(() => {});
-          setTimeout(paintRows, 80);
-        });
-      });
-      QP.sub(paintRows);
-      paintRows();
+        </a>`).join("")}</div>`;
+      // التشغيل بقى جوه صفحة القصيدة نفسها
     } catch (e) {}
   })();
   const sent = document.getElementById("ftSent");
@@ -3912,6 +3875,77 @@ async function libBookPage(n) {
       ${(b.parts | 0) > 1 ? `<p class="small">هذا الكتاب كبير، فقُسّم إلى ${b.parts} أجزاء لتسهيل القراءة والتحميل.</p>` : ""}
     </div>
     ${innerWidth >= 820 ? `<div class="card" style="padding:8px"><iframe src="${esc(b.url)}" style="width:100%;height:72vh;border:0;border-radius:12px" title="${esc(b.title)}"></iframe></div>` : `<p class="small">الكتاب يُقرأ داخل المنصة على الشاشات الكبيرة، وعلى الجوال استخدم زر «اقرأ الكتاب» أو حمّله.</p>`}`;
+}
+
+async function poemPage(id) {
+  if (!id) { location.hash = "#/sheer"; return; }
+  let d = null;
+  try { const r = await fetch("/poems/" + encodeURIComponent(id) + ".json", { cache: "no-store" }); if (r.ok) d = await r.json(); } catch (e) {}
+  if (!d) {
+    app.innerHTML = `<div class="card"><h2>القصيدة غير موجودة</h2><a class="btn" href="#/sheer">قصائد المنصة</a></div>`;
+    return;
+  }
+  const mmss = (v) => { v = Math.max(0, Math.floor(v || 0)); return Math.floor(v / 60) + ":" + String(v % 60).padStart(2, "0"); };
+  app.innerHTML = `
+    <a class="small" href="#/k/${d.book}">← ${esc(d.bookTitle || "الكتاب")}</a>
+    ${pgHero(d.title, d.poet, "shelf")}
+    <div class="card poem-bar">
+      <button class="btn lime" id="poemPlay" type="button">${ico("play")}<span>اسمع القصيدة</span></button>
+      <span class="small" id="poemPos">0:00 / ${mmss(d.duration)}</span>
+    </div>
+    <article class="card poem-sheet" id="poemSheet">
+      ${d.verses.map((v, i) => `<p class="bayt" data-i="${i}" data-t="${v.start == null ? "" : v.start}">${esc(v.text)}</p>`).join("")}
+    </article>
+    <p class="small" style="text-align:center">تسجيل صوتي · منصة مشكاة</p>`;
+
+  const rows = Array.from(document.querySelectorAll(".poem-sheet .bayt"));
+  const btn = document.getElementById("poemPlay");
+  const pos = document.getElementById("poemPos");
+  const key = "poem:" + d.id;
+  const starts = rows.map((r) => (r.getAttribute("data-t") === "" ? null : Number(r.getAttribute("data-t"))));
+  let lastActive = -1;
+  const paint = () => {
+    const el = QP.base;
+    const mine = (QP.n || "") === key;
+    const t = mine ? el.currentTime || 0 : 0;
+    btn.innerHTML = (mine && !el.paused ? ico("pause") : ico("play")) + "<span>" + (mine && !el.paused ? "إيقاف مؤقت" : "اسمع القصيدة") + "</span>";
+    pos.textContent = mmss(t) + " / " + mmss(d.duration);
+    if (!mine) { rows.forEach((r) => r.classList.remove("now")); lastActive = -1; return; }
+    let idx = -1;
+    for (let i = 0; i < starts.length; i++) {
+      const st = starts[i];
+      if (st == null) continue;
+      if (t >= st - 0.05) idx = i;
+    }
+    if (idx !== lastActive) {
+      rows.forEach((r, i) => r.classList.toggle("now", i === idx));
+      lastActive = idx;
+      const cur = rows[idx];
+      if (cur && !el.paused) {
+        const box = cur.getBoundingClientRect();
+        if (box.top < 90 || box.bottom > innerHeight - 60) {
+          const y = cur.getBoundingClientRect().top + window.scrollY - innerHeight * 0.4;
+          try { window.scrollTo({ top: Math.max(0, y), behavior: "smooth" }); } catch (e) { window.scrollTo(0, Math.max(0, y)); }
+        }
+      }
+    }
+  };
+  btn.addEventListener("click", () => {
+    const el = QP.base;
+    if ((QP.n || "") === key && el.getAttribute("src")) {
+      if (el.paused) { const p1 = el.play(); if (p1 && p1.catch) p1.catch(() => {}); }
+      else el.pause();
+    } else {
+      try { const prev = QP.el; if (prev && prev !== QP.base) { prev.pause(); QP.release(); } } catch (e) {}
+      QP.openTrack(key, d.audio, d.title, d.poet, "#/poem/" + d.id);
+      const pr = QP.base.play();
+      if (pr && pr.catch) pr.catch(() => {});
+    }
+    setTimeout(paint, 80);
+  });
+  QP.base.addEventListener("timeupdate", paint);
+  QP.sub(() => setTimeout(paint, 40));
+  paint();
 }
 
 async function booksPage() {
