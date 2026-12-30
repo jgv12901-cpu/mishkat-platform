@@ -1073,6 +1073,7 @@ async function getCatalog() {
 const HOME_TAIL = true;
 
 async function home() {
+  app.innerHTML = `<div class="mk-skel" aria-hidden="true"><div class="mk-skel-h"></div><div class="mk-skel-c"></div><div class="mk-skel-c"></div><div class="mk-skel-c"></div></div>`;
   const cat = await getCatalog();
   const totalLessons = cat.grades.reduce((n, g) => n + g.subjects.reduce((m, s) => m + s.lessons, 0), 0);
   const totalQuizzes = cat.grades.reduce((n, g) => n + g.subjects.reduce((m, s) => m + s.quizzes, 0), 0);
@@ -1374,6 +1375,7 @@ function watchArt(lesson, i) {
 }
 
 async function watchPage(id) {
+  app.innerHTML = `<div class="mk-skel" aria-hidden="true"><div class="mk-skel-h"></div><div class="mk-skel-c"></div><div class="mk-skel-c"></div></div>`;
   const data = await api("/lessons/" + id);
   const l = data && data.lesson;
   if (!l) { app.innerHTML = `<div class="err">الدرس غير موجود.</div>`; return; }
@@ -1824,6 +1826,7 @@ async function lessonAudioReady(id) {
 }
 
 async function lesson(id) {
+  app.innerHTML = `<div class="mk-skel" aria-hidden="true"><div class="mk-skel-h"></div><div class="mk-skel-c"></div><div class="mk-skel-c"></div><div class="mk-skel-c"></div></div>`;
   const data = await api("/lessons/" + id);
   const l = data.lesson;
   document.documentElement.classList.toggle("kids", isKidsGrade(l.grade));

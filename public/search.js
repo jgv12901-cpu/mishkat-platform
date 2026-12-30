@@ -91,6 +91,26 @@
     return LOADING;
   }
 
+  function words(s) { return (" " + s + " ").split(/\s+/).filter(Boolean); }
+
+  function score(it, nq, toks) {
+    var sc = 0;
+    var tw = words(it.nt), sw = words(it.ns);
+    if (it.nt === nq) sc += 40;
+    else if (it.nt.indexOf(nq) === 0) sc += 24;
+    else if (tw.indexOf(nq) >= 0) sc += 20;
+    else if (it.nt.indexOf(nq) >= 0) sc += 14;
+    toks.forEach(function (t) {
+      if (tw.indexOf(t) >= 0) sc += 8;
+      else if (it.nt.indexOf(t) === 0) sc += 6;
+      else if (it.nt.indexOf(t) >= 0) sc += 4;
+      if (sw.indexOf(t) >= 0) sc += 3;
+      else if (it.ns.indexOf(t) >= 0) sc += 1;
+    });
+    if (toks.length > 1 && it.nt.indexOf(nq) >= 0) sc += 4;
+    return sc;
+  }
+
   function search(q, cap) {
     cap = cap || 12;
     var nq = norm(q);
@@ -100,24 +120,22 @@
     IDX.forEach(function (it) {
       var hay = it.nt + " " + it.ns;
       for (var i = 0; i < toks.length; i++) { if (hay.indexOf(toks[i]) < 0) return; }
-      var sc = 0;
-      if (it.nt === nq) sc += 12;
-      if (it.nt.indexOf(nq) === 0) sc += 8;
-      else if (it.nt.indexOf(nq) >= 0) sc += 5;
-      toks.forEach(function (t) {
-        if (it.nt.indexOf(t) === 0) sc += 3; else if (it.nt.indexOf(t) >= 0) sc += 2;
-        if (it.ns.indexOf(t) >= 0) sc += 1;
-      });
+      var sc = score(it, nq, toks);
       hits.push({ it: it, sc: sc });
     });
     hits.sort(function (a, b) { return b.sc - a.sc || a.it.title.length - b.it.title.length; });
+    // نتايج ضعيفة أوي (الكلمة ظهرت في نص الدرس بس) مش بنعرضها إلا لو مفيش غيرها
+    var strong = hits.filter(function (h) { return h.sc >= 6; });
+    var use = strong.length ? strong : hits.slice(0, 6);
     var groups = [], seen = {};
-    hits.forEach(function (h) {
+    use.forEach(function (h) {
       var g = h.it.g;
-      if (!seen[g]) { seen[g] = { g: g, items: [] }; groups.push(seen[g]); }
+      if (!seen[g]) { seen[g] = { g: g, items: [], best: h.sc }; groups.push(seen[g]); }
+      if (h.sc > seen[g].best) seen[g].best = h.sc;
       if (seen[g].items.length < cap) seen[g].items.push(h.it);
     });
-    return { all: hits, groups: groups };
+    groups.sort(function (a, b) { return b.best - a.best; });
+    return { all: use, groups: groups };
   }
 
   function resultRow(it) {
