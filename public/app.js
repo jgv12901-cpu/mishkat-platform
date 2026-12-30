@@ -1177,7 +1177,7 @@ async function route() {
     if (parts[0] === "review") return reviewPage();
     if (parts[0] === "quiz") return quiz(parts[1]);
     if (parts[0] === "assistant") return assistant();
-    if (parts[0] === "notes") return notesPage();
+    if (parts[0] === "notes") return notesPage(parts[1]);
     if (parts[0] === "slides") return slidesPage();
     if (parts[0] === "slide") return slidePage(parts[1]);
     if (parts[0] === "booklet") return bookletPage(parts[1]);
@@ -1187,9 +1187,9 @@ async function route() {
       location.hash = "#/"; return;
     }
     if (parts[0] === "k") return libBookPage(parts[1]);
-    if (parts[0] === "books") return booksPage();
+    if (parts[0] === "books") return booksPage(parts[1]);
     if (parts[0] === "book") return bookPage(parts[1]);
-    if (parts[0] === "summaries") return summariesPage();
+    if (parts[0] === "summaries") return summariesPage(parts[1]);
     if (parts[0] === "summary") return summaryPage(parts[1]);
     if (parts[0] === "note") return notePage(parts[1]);
     if (parts[0] === "me") return mePage();
@@ -1207,6 +1207,13 @@ async function route() {
     try { MINIWATCH.sync(); } catch (e) {}
     try { if (false) TTS.mount(); } catch (e) {}
   }
+}
+
+async function getNotesPdf() {
+  if (window.__NOTES_PDF) return window.__NOTES_PDF;
+  window.__NOTES_PDF = [];
+  try { window.__NOTES_PDF = await (await fetch("/notes/index.json", { cache: "force-cache" })).json(); } catch (e) {}
+  return window.__NOTES_PDF;
 }
 
 async function getCatalog() {
@@ -1934,6 +1941,7 @@ async function ulumPage(key, topicIdx) {
 
 async function subjectPage(gradeId, subjectId, term) {
   const cat = await getCatalog();
+  try { await getNotesPdf(); } catch (e) {}
   const g = (cat.grades || []).find((x) => x.id === gradeId);
   const sub = g && (g.subjects || []).find((x) => x.id === subjectId);
   if (!g || !sub) { app.innerHTML = `<div class="err">المادة غير موجودة.</div>`; return; }
@@ -1945,6 +1953,12 @@ async function subjectPage(gradeId, subjectId, term) {
     app.innerHTML = `
       <a class="small" href="#/grade/${esc(gradeId)}">← ${esc(g.name)}</a>
       ${pgHero(esc(sub.name) + " — " + esc(g.name), "اختر الفصل الدراسي لعرض دروسه بالترتيب.", "book")}
+      <div class="tile-row">
+        <a class="sec-tile" href="#/note/${esc(gradeId)}-${esc(subjectId)}"><span class="sec-icon">${ico("book")}</span><strong>مذكرة المادة</strong><small>مذكرة ${esc(sub.name)} كاملة</small></a>
+        <a class="sec-tile" href="#/book/${esc(gradeId)}-${esc(subjectId)}"><span class="sec-icon">${ico("cap")}</span><strong>كتاب المادة</strong><small>كتاب ${esc(sub.name)} من محتوى المنصة</small></a>
+        <a class="sec-tile" href="#/summaries/${esc(gradeId)}"><span class="sec-icon">${ico("check")}</span><strong>الملخصات</strong><small>ملخص كل درس في نقاط</small></a>
+        ${(() => { const pm = (window.__NOTES_PDF || []).find((b) => b.grade === gradeId && b.subject === subjectId); return pm ? `<a class="sec-tile" href="${esc(pm.file)}" target="_blank" rel="noopener"><span class="sec-icon">${ico("book")}</span><strong>${esc(pm.title)} PDF</strong><small>${arCount(pm.pages || 0, { one: "صفحة", two: "صفحتان", few: "صفحات", many: "صفحة" })} جاهزة للطباعة</small></a>` : ""; })()}
+      </div>
       <div class="grid">
         ${terms.map((t) => `
           <a class="sec-tile note-tile" href="#/subject/${esc(gradeId)}/${esc(subjectId)}/${t}">
@@ -1999,10 +2013,20 @@ async function gradePage(gid) {
         <strong>كتب الصف</strong>
         <small>كتاب كل مادة للفصلين من بوابة عين</small>
       </a>
-      <a class="sec-tile note-tile" href="#/books">
+      <a class="sec-tile note-tile" href="#/books/${esc(gid)}">
         <span class="sec-icon note-tile-ico">${ico("cap")}</span>
         <strong>كتاب المنصة</strong>
         <small>كتاب كل مادة من محتوى مشكاة، بفهرس وفصول كاملة</small>
+      </a>
+      <a class="sec-tile note-tile" href="#/notes/${esc(gid)}">
+        <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
+        <strong>المذكرات</strong>
+        <small>مذكرة كل مادة، تُقرأ وتُطبع أو تُحفظ PDF</small>
+      </a>
+      <a class="sec-tile note-tile" href="#/summaries/${esc(gid)}">
+        <span class="sec-icon note-tile-ico">${ico("check")}</span>
+        <strong>الملخصات</strong>
+        <small>خلاصة كل درس في نقاط سريعة</small>
       </a>
       ${["g10", "g11", "g12"].indexOf(gid) >= 0 ? `<a class="sec-tile note-tile" href="#/qudurat">
         <span class="sec-icon note-tile-ico">${ico("star")}</span>
@@ -3881,28 +3905,38 @@ function namesFor(cat, gradeId, subjectId) {
 
 async function libraryPage() {
   const cat = await getCatalog();
-  const data = await api("/lessons");
-  const groups = Object.values(groupLessons(data.lessons));
+  const books = (await api("/library/catalog").catch(() => ({ books: [] }))).books || [];
   app.innerHTML = `
-    ${pgHero("المكتبة", "كل مواد المنصة في مكان واحد: مذكرات للمراجعة، وكتب كاملة، وملخصات سريعة.", "shelf")}
+    ${pgHero("المكتبة", "كتب كاملة تُقرأ داخل المنصة: فهرس مرقّم، وقسم للأدب العربي والشعر.", "shelf")}
     <div class="tile-row">
-      <a class="sec-tile" href="#/notes"><span class="sec-icon">${ico("book")}</span><strong>المذكرات</strong><small>مذكرة لكل صف ومادة، تُقرأ وتُطبع أو تُحفظ PDF</small></a>
-      <a class="sec-tile" href="#/index"><span class="sec-icon">${ico("shelf")}</span><strong>فهرس الكتب</strong><small>كتب كاملة بصيغة PDF داخل المنصة، لكل كتاب رقم ثابت تبحث به</small></a>
-      <a class="sec-tile" href="#/index/أدب"><span class="sec-icon">${ico("book")}</span><strong>الأدب والشعر</strong><small>المعلقات ودواوين الشعر والأدب الأندلسي والموشحات — نصوص كاملة</small></a>
-      <a class="sec-tile" href="#/summaries"><span class="sec-icon">${ico("check")}</span><strong>الملخصات</strong><small>خلاصة كل درس في نقاط سريعة للمراجعة</small></a>
+      <a class="sec-tile" href="#/index"><span class="sec-icon">${ico("shelf")}</span><strong>فهرس الكتب</strong><small>كتب كاملة بصيغة PDF ونصوص، لكل كتاب رقم ثابت تبحث به</small></a>
+      <a class="sec-tile" href="#/index/أدب"><span class="sec-icon">${ico("book")}</span><strong>الأدب والشعر</strong><small>نشأة الأدب وتطوره، وأمهات الكتب، والدواوين الشعرية — نصوص كاملة</small></a>
     </div>
-    <div class="section-title"><h2>مواد متاحة</h2><span class="small">${arCount(groups.length, { one: "مادة", two: "مادتان", few: "مواد", many: "مادة" })}</span></div>
+    <div class="card"><div class="meta">${arCount(books.length, { one: "كتاب", two: "كتابان", few: "كتب", many: "كتابًا" })} في المكتبة، كلها نصوص ملك عام أو بإذن، وتُقرأ كاملة داخل المنصة.</div></div>`;
+}
+async function adabHubPage(books) {
+  const sec = ULUM.adab;
+  const adabBooks = books.filter((b) => /أدب/.test(b.category || ""));
+  const sheerBooks = books.filter((b) => /شعر/.test(b.category || "") || /ديوان|معلقات|مختارات|أشعار/.test(b.title || ""));
+  const row = (b) => `<a class="bk-row" href="#/k/${b.n}">
+      <b class="bk-n">${b.n}</b>
+      <span class="bk-t"><strong>${esc(b.title)}</strong><small>${esc(b.author || "")}${b.era ? " · " + esc(b.era) : ""}</small></span>
+    </a>`;
+  app.innerHTML = `
+    <a class="small" href="#/library">← المكتبة</a>
+    ${pgHero("الأدب العربي", "الشعر والنثر عبر العصور: نشأة الأدب وتطوره، وأمهات الكتب، والدواوين الشعرية — نصوص كاملة تُقرأ داخل المنصة.", "book")}
+    <div class="section-title"><h2>نشأة الأدب العربي وتطوره</h2><span class="small">${arCount(sec.topics.length, { one: "موضوع", two: "موضوعان", few: "موضوعات", many: "موضوعًا" })}</span></div>
     <div class="grid">
-      ${groups.map((g) => { const n = namesFor(cat, g.grade, g.subject); return `<article class="card">
-        <div class="card-head">${ico("book")}<span class="pill">${esc(n.grade)}</span></div>
-        <h3>${esc(n.subject)}</h3>
-        <div class="meta">${arCount(g.lessons.length, { one: "درس", two: "درسان", few: "دروس", many: "درسًا" })}</div>
-        <p style="margin:8px 0 0;display:flex;gap:12px;flex-wrap:wrap">
-          <a href="#/note/${g.key}">مذكرة</a>
-          <a href="#/book/${g.key}">كتاب</a>
-        </p>
-      </article>`; }).join("")}
-    </div>`;
+      ${sec.topics.map((t, i) => `<a class="sec-tile note-tile" href="#/ulum/adab/${i}">
+        <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
+        <strong>${esc(t.t)}</strong>
+        <small>الموضوع ${arDigits(i + 1)}</small>
+      </a>`).join("")}
+    </div>
+    <div class="section-title"><h2>أمهات الكتب</h2><span class="small">${arCount(adabBooks.length, { one: "كتاب", two: "كتابان", few: "كتب", many: "كتابًا" })}</span></div>
+    <div class="card"><div class="bk-list">${adabBooks.map(row).join("") || '<p class="small">الكتب بتتجهّز.</p>'}</div></div>
+    <div class="section-title"><h2>الشعر والدواوين</h2><a class="small" href="#/sheer">كل الشعر ←</a></div>
+    <div class="card"><div class="bk-list">${sheerBooks.map(row).join("") || '<p class="small">الدواوين بتتجهّز.</p>'}</div></div>`;
 }
 
 async function indexPage(wantCat) {
@@ -3914,21 +3948,10 @@ async function indexPage(wantCat) {
   books.forEach((b) => { const k = b.category || "عام"; (cats[k] = cats[k] || []).push(b); });
   const catKeys = Object.keys(cats);
   let activeCat = wantCat && catKeys.includes(wantCat) ? wantCat : "";
-  // دروس الأدب: تظهر في قسم الأدب فوق الكتب
-  let adabLessons = [];
-  if (activeCat === "أدب" || wantCat === "أدب") {
-    try { const ld = await api("/lessons"); adabLessons = (ld.lessons || []).filter((l) => l.subject === "adab"); } catch (e) {}
-  }
+  // قسم الأدب العربي: قسم عام للأدب كله، وما فيه محتوى صفوف
+  if (wantCat === "أدب") { return adabHubPage(books); }
   app.innerHTML = `
     <a class="small" href="#/library">← المكتبة</a>
-    ${adabLessons.length ? `<div class="section-title"><h2>دروس الأدب</h2><span class="small">${arCount(adabLessons.length, { one: "درس", two: "درسان", few: "دروس", many: "درسًا" })} مشروحة</span></div>
-    <div class="grid">
-      ${adabLessons.map((l) => `<a class="sec-tile note-tile" href="#/lesson/${esc(l.id)}">
-        <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
-        <strong>${esc(l.title)}</strong>
-        <small>${esc(l.kicker || "درس أدب")}</small>
-      </a>`).join("")}
-    </div>` : ""}
     ${pgHero("فهرس الكتب", "كل كتاب له رقم ثابت. اكتب الرقم في الخانة، أو اختر من الفهرس، والكتاب يفتح داخل المنصة.", "shelf")}
     ${(() => {
       const all = mkReadAll();
@@ -4462,24 +4485,38 @@ async function poemPage(id) {
   paint();
 }
 
-async function booksPage() {
+async function booksPage(gid) {
   const cat = await getCatalog();
   const data = await api("/lessons");
   const groups = Object.values(groupLessons(data.lessons));
+  if (!gid) {
+    app.innerHTML = `
+      <a class="small" href="#/grades">← كل الصفوف</a>
+      ${pgHero("كتاب المنصة", "كتاب كل مادة من محتوى مشكاة. اختر صفك لعرض كتبه.", "cap")}
+      <div class="grid">
+        ${(cat.grades || []).map((g) => `<a class="sec-tile note-tile" href="#/books/${esc(g.id)}">
+          <span class="sec-icon note-tile-ico">${ico("cap")}</span>
+          <strong>كتب ${esc(g.name)}</strong>
+          <small>كتاب كل مادة من محتوى المنصة</small>
+        </a>`).join("")}
+      </div>`;
+    return;
+  }
+  const g = (cat.grades || []).find((x) => x.id === gid);
+  if (!g) { app.innerHTML = '<div class="err">الصف غير موجود.</div>'; return; }
+  const mine = groups.filter((x) => x.grade === gid);
   app.innerHTML = `
-    <div style="margin-bottom:12px"><a class="btn ghost" href="#/library">← المكتبة</a></div>
-    <h1>كتب المنصة</h1>
-    <p class="small">كتاب لكل صف ومادة، بفهرس وفصول كاملة من محتوى المنصة، جاهز للقراءة والطباعة أو الحفظ PDF.</p>
+    <a class="small" href="#/grade/${esc(gid)}">← ${esc(g.name)}</a>
+    ${pgHero("كتاب المنصة — " + g.name, "كتاب كل مادة من محتوى مشكاة، بفهرس وفصول كاملة، جاهز للقراءة والطباعة أو الحفظ PDF.", "cap")}
     <div class="grid">
-      ${groups.map((g) => { const n = namesFor(cat, g.grade, g.subject); return `<article class="card">
-        <div class="card-head">${ico("cap")}<span class="pill">${esc(n.grade)}</span></div>
-        <h3>كتاب ${esc(n.subject)}</h3>
-        <div class="meta">${g.lessons.length} فصلًا</div>
-        <a class="more" href="#/book/${g.key}">افتح الكتاب ←</a>
-      </article>`; }).join("")}
+      ${mine.map((x) => `<article class="card">
+        <div class="card-head">${ico("cap")}<span class="pill">${esc(g.name)}</span></div>
+        <h3>كتاب ${esc((cat.subjects.find((y) => y.id === x.subject) || {}).name || x.subject)}</h3>
+        <div class="meta">${arCount(x.lessons.length, { one: "فصل", two: "فصلان", few: "فصول", many: "فصلًا" })}</div>
+        <a class="more" href="#/book/${esc(x.key)}">افتح الكتاب ←</a>
+      </article>`).join("") || '<p class="small">كتب هذا الصف بتتجهّز.</p>'}
     </div>`;
 }
-
 async function bookPage(key) {
   const cat = await getCatalog();
   const data = await api("/lessons");
@@ -4490,7 +4527,7 @@ async function bookPage(key) {
   const n = namesFor(cat, gradeId, subjectId);
   app.innerHTML = `
     <div class="no-print" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
-      <a class="btn ghost" href="#/books">← كل الكتب</a>
+      <a class="btn ghost" href="#/books/${esc(gradeId)}">← كتب الصف</a>
       <button class="btn lime" id="printBook">${ico("cap")}<span>اطبع أو احفظ PDF</span></button>
     </div>
     <article class="note-sheet">
@@ -4531,33 +4568,46 @@ function summarize(lesson) {
   return points;
 }
 
-async function summariesPage() {
+async function summariesPage(gid) {
   const cat = await getCatalog();
   const data = await api("/lessons");
   const groups = Object.values(groupLessons(data.lessons));
-  app.innerHTML = `
-    <div style="margin-bottom:12px"><a class="btn ghost" href="#/library">← المكتبة</a></div>
-    <h1>الملخصات</h1>
-    <p class="small">خلاصة كل درس في نقاط قصيرة للمراجعة السريعة قبل الاختبار.</p>
-    ${groups.map((g) => { const n = namesFor(cat, g.grade, g.subject); return `
-      <div class="section-title"><h2>${esc(n.subject)} — ${esc(n.grade)}</h2><a class="small" href="#/book/${g.key}">الكتاب ←</a></div>
+  if (!gid) {
+    app.innerHTML = `
+      <a class="small" href="#/grades">← كل الصفوف</a>
+      ${pgHero("الملخصات", "خلاصة كل درس في نقاط قصيرة للمراجعة السريعة. اختر صفك.", "check")}
       <div class="grid">
-        ${g.lessons.map((l) => `<article class="card">
+        ${(cat.grades || []).map((g) => `<a class="sec-tile note-tile" href="#/summaries/${esc(g.id)}">
+          <span class="sec-icon note-tile-ico">${ico("check")}</span>
+          <strong>ملخصات ${esc(g.name)}</strong>
+          <small>نقاط سريعة لكل درس</small>
+        </a>`).join("")}
+      </div>`;
+    return;
+  }
+  const g = (cat.grades || []).find((x) => x.id === gid);
+  if (!g) { app.innerHTML = '<div class="err">الصف غير موجود.</div>'; return; }
+  const mine = groups.filter((x) => x.grade === gid);
+  app.innerHTML = `
+    <a class="small" href="#/grade/${esc(gid)}">← ${esc(g.name)}</a>
+    ${pgHero("الملخصات — " + g.name, "خلاصة كل درس في نقاط قصيرة للمراجعة السريعة قبل الاختبار.", "check")}
+    ${mine.map((x) => { const n = (cat.subjects.find((y) => y.id === x.subject) || {}).name || x.subject; return `
+      <div class="section-title"><h2>${esc(n)}</h2><a class="small" href="#/book/${esc(x.key)}">الكتاب ←</a></div>
+      <div class="grid">
+        ${x.lessons.map((l) => `<article class="card">
           <div class="card-head">${ico("check")}<h3 style="margin:0">${esc(l.title)}</h3></div>
-          <div class="meta">${esc(l.kicker)}</div>
-          <a class="more" href="#/summary/${l.id}">افتح الملخص ←</a>
+          <div class="meta">${esc(l.kicker || "")}</div>
+          <a class="more" href="#/summary/${esc(l.id)}">افتح الملخص ←</a>
         </article>`).join("")}
-      </div>`; }).join("")}
-  `;
+      </div>`; }).join("") || '<p class="small">ملخصات هذا الصف بتتجهّز.</p>'}`;
 }
-
 async function summaryPage(id) {
   const data = await api("/lessons/" + id);
   const l = data.lesson;
   const points = summarize(l);
   app.innerHTML = `
     <div class="no-print" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
-      <a class="btn ghost" href="#/summaries">← كل الملخصات</a>
+      <a class="btn ghost" href="#/summaries/${esc(l.grade)}">← ملخصات الصف</a>
       <button class="btn lime" id="printSum">${ico("check")}<span>اطبع أو احفظ PDF</span></button>
     </div>
     <article class="note-sheet">
@@ -4582,7 +4632,7 @@ async function summaryPage(id) {
   if (btn) btn.addEventListener("click", () => window.print());
 }
 
-async function notesPage() {
+async function notesPage(gid) {
   const cat = await getCatalog();
   const data = await api("/lessons");
   const groups = {};
@@ -4591,42 +4641,52 @@ async function notesPage() {
     groups[key] = groups[key] || { grade: l.grade, subject: l.subject, lessons: [] };
     groups[key].lessons.push(l);
   }
-  const cards = Object.entries(groups).map(([key, g]) => {
-    const gradeName = (cat.grades.find((x) => x.id === g.grade) || {}).name || g.grade;
-    const subjectName = (cat.subjects.find((x) => x.id === g.subject) || {}).name || g.subject;
+  if (!gid) {
+    app.innerHTML = `
+      <a class="small" href="#/grades">← كل الصفوف</a>
+      ${pgHero("المذكرات", "مذكرة لكل مادة، تُقرأ وتُطبع أو تُحفظ PDF. اختر صفك.", "book")}
+      <div class="grid">
+        ${(cat.grades || []).map((g) => `<a class="sec-tile note-tile" href="#/notes/${esc(g.id)}">
+          <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
+          <strong>مذكرات ${esc(g.name)}</strong>
+          <small>مذكرة لكل مادة</small>
+        </a>`).join("")}
+      </div>`;
+    return;
+  }
+  const g = (cat.grades || []).find((x) => x.id === gid);
+  if (!g) { app.innerHTML = '<div class="err">الصف غير موجود.</div>'; return; }
+  const cards = Object.entries(groups).filter(([, x]) => x.grade === gid).map(([key, x]) => {
+    const subjectName = (cat.subjects.find((y) => y.id === x.subject) || {}).name || x.subject;
     return `<a class="sec-tile note-tile" href="#/note/${key}">
       <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
       <strong>مذكرة ${esc(subjectName)}</strong>
-      <small>${esc(gradeName)}</small>
+      <small>${esc(g.name)}</small>
     </a>`;
   }).join("");
   let pdfs = [];
-  try {
-    const r = await fetch("/notes/index.json", { cache: "no-store" });
-    pdfs = await r.json();
-  } catch (e) { pdfs = []; }
-  const pdfCards = (pdfs || []).map((b) => {
-    const gradeName = (cat.grades.find((x) => x.id === b.grade) || {}).name || b.grade;
-    const subjectName = (cat.subjects.find((x) => x.id === b.subject) || {}).name || b.subject;
-    return `<a class="sec-tile note-tile" href="${esc(b.file)}" target="_blank" rel="noopener">
-      <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
-      <strong>${esc(b.title || subjectName)}</strong>
-      <small>${esc(gradeName)} · ${arCount(b.pages || 0, { one: "صفحة", two: "صفحتان", few: "صفحات", many: "صفحة" })} · PDF</small>
-    </a>`;
-  }).join("");
+  try { pdfs = await (await fetch("/notes/index.json", { cache: "no-store" })).json(); } catch (e) { pdfs = []; }
+  const minePdf = (pdfs || []).filter((b) => b.grade === gid);
+  const pdfCards = minePdf.map((b) => `<a class="sec-tile note-tile" href="${esc(b.file)}" target="_blank" rel="noopener">
+      <span class="sec-icon note-tile-ico">${ico("book")}</span>
+      <strong>${esc(b.title)}</strong>
+      <small>${arCount(b.pages || 0, { one: "صفحة", two: "صفحتان", few: "صفحات", many: "صفحة" })} · PDF جاهز للطباعة</small>
+    </a>`).join("");
   app.innerHTML = `
-    <h1>المذكرات</h1>
-    <p class="small">مذكرة لكل صف ومادة: خلاصة الدروس والأمثلة والتنبيهات في صفحة واحدة، جاهزة للقراءة والطباعة أو الحفظ PDF.</p>
-    ${pdfCards ? `<div class="section-title"><h2>كتيبات جاهزة</h2><span class="small">${arCount(pdfs.length, { one: "كتيب", two: "كتيبان", few: "كتيبات", many: "كتيبًا" })}</span></div>
+    <a class="small" href="#/grade/${esc(gid)}">← ${esc(g.name)}</a>
+    ${pgHero("المذكرات — " + g.name, "مذكرة لكل مادة، تُقرأ وتُطبع أو تُحفظ PDF.", "book")}
+    ${pdfCards ? `<div class="section-title"><h2>مذكرات جاهزة PDF</h2><span class="small">${arCount(minePdf.length, { one: "مذكرة", two: "مذكرتان", few: "مذكرات", many: "مذكرة" })}</span></div>
     <div class="grid">${pdfCards}</div>` : ""}
     <div class="section-title"><h2>مذكرات المنصة</h2><span class="small">من دروس المنصة</span></div>
-    <div class="grid">${cards || '<p class="small">لا توجد مذكرات بعد.</p>'}</div>`;
+    <div class="grid">${cards || '<p class="small">مذكرات هذا الصف بتتجهّز.</p>'}</div>`;
 }
-
 async function notePage(key) {
   const cat = await getCatalog();
   const data = await api("/lessons");
-  const [gradeId, subjectId] = String(key || "").split("-");
+  const kk = String(key || "");
+  const dash = kk.indexOf("-");
+  const gradeId = dash > 0 ? kk.slice(0, dash) : kk;
+  const subjectId = dash > 0 ? kk.slice(dash + 1) : "";
   const list = data.lessons.filter((l) => l.grade === gradeId && l.subject === subjectId);
   if (!list.length) {
     app.innerHTML = '<div class="err">المذكرة غير موجودة</div>';
@@ -4637,7 +4697,7 @@ async function notePage(key) {
   const subjectName = (cat.subjects.find((s) => s.id === subjectId) || {}).name || subjectId;
   app.innerHTML = `
     <div class="no-print" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
-      <a class="btn ghost" href="#/notes">← كل المذكرات</a>
+      <a class="btn ghost" href="#/notes/${esc(gradeId)}">← مذكرات الصف</a>
       <button class="btn lime" id="printNote">${ico("book")}<span>اطبع أو احفظ PDF</span></button>
     </div>
     <article class="note-sheet">
@@ -5192,6 +5252,13 @@ async function assistant() {
       const res = await api("/ai/chat", { method: "POST", body: JSON.stringify({ question, lessonId: lessonId || null }) });
       pending.textContent = res.answer;
       pending.dataset.text = res.answer;
+      const lk = Array.isArray(res.links) ? res.links : [];
+      if (lk.length) {
+        const box = document.createElement("div");
+        box.className = "ai-links";
+        box.innerHTML = lk.map((l) => `<a class="ai-link" href="${esc(l.url)}"><b>${esc(l.title)}</b><span>${esc(l.kind)}${l.meta ? " · " + esc(l.meta) : ""}</span></a>`).join("");
+        pending.appendChild(box);
+      }
       say("");
     } catch (e) {
       pending.textContent = "تعذّر الوصول للمساعد الآن: " + e.message;

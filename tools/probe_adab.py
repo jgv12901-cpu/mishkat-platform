@@ -1,10 +1,21 @@
-import json,sys,time,base64
+import subprocess,json,sys,time,urllib.request,base64
 sys.path.insert(0,'tools')
-from cdp import WS, start_chrome
-proc,wsurl=start_chrome(9691,'/tmp/cdp-adab')
+from cdp import WS
+def start(port, profile):
+    subprocess.run(['rm','-rf',profile])
+    p=subprocess.Popen(['google-chrome','--headless=new','--disable-gpu','--no-sandbox','--hide-scrollbars',
+        '--autoplay-policy=no-user-gesture-required','--mute-audio',
+        '--user-data-dir='+profile,'--remote-debugging-port=%d'%port,'--window-size=390,760','about:blank'],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(60):
+        try:
+            v=json.load(urllib.request.urlopen('http://127.0.0.1:%d/json/version'%port,timeout=2))
+            return p, v['webSocketDebuggerUrl']
+        except Exception: time.sleep(0.5)
+proc,wsurl=start(9721,'/tmp/cdp-adab')
 ws=WS(wsurl); t=ws.call('Target.createTarget',{'url':'about:blank'})['result']['targetId']
 sess=ws.call('Target.attachToTarget',{'targetId':t,'flatten':True})['result']['sessionId']
-def cmd(m,p=None,timeout=150):
+def cmd(m,p=None,timeout=120):
     ws.id+=1; mid=ws.id
     ws.send({'id':mid,'method':m,'params':p or {},'sessionId':sess})
     t0=time.time()
@@ -14,19 +25,26 @@ def cmd(m,p=None,timeout=150):
         if time.time()-t0>timeout: raise TimeoutError(m)
 def js(e):
     r=cmd('Runtime.evaluate',{'expression':e,'returnByValue':True,'awaitPromise':True})
-    if r['result'].get('exceptionDetails'): return 'EXC: '+json.dumps(r['result']['exceptionDetails'])[:200]
     return r['result'].get('result',{}).get('value')
-def shot(n):
-    s=cmd('Page.captureScreenshot',{'format':'png'})
-    open('/downloads/'+n,'wb').write(base64.b64decode(s['result']['data']))
+def shot(path):
+    s=cmd('Page.captureScreenshot',{'format':'png','captureBeyondViewport':True})
+    open(path,'wb').write(base64.b64decode(s['result']['data']))
 cmd('Page.enable'); cmd('Runtime.enable')
-cmd('Emulation.setDeviceMetricsOverride',{'width':390,'height':760,'deviceScaleFactor':2,'mobile':True})
-cmd('Page.navigate',{'url':'https://mishkat.mishkat-edu.workers.dev/#/index/أدب'})
-time.sleep(9)
-print('adab lessons:', js("document.body.innerText.indexOf('دروس الأدب')>=0"), '|', js("[...document.querySelectorAll('a.sec-tile strong')].slice(0,5).map(x=>x.textContent).join(' · ')"))
-shot('m390-adab-lessons.png')
-cmd('Page.navigate',{'url':'https://mishkat.mishkat-edu.workers.dev/#/lesson/g10-adab-muallaqat'})
-time.sleep(8)
-print('lesson text len:', js("document.querySelector('main').innerText.length"), '| title:', js("(document.querySelector('main h1')||{}).textContent"))
-shot('m390-adab-lesson-page.png')
+cmd('Emulation.setDeviceMetricsOverride',{'width':390,'height':844,'deviceScaleFactor':2,'mobile':True})
+cmd('Emulation.setTouchEmulationEnabled',{'enabled':True,'maxTouchPoints':1})
+cmd('Page.navigate',{'url':'https://mishkat.mishkat-edu.workers.dev/#/index/%D8%A3%D8%AF%D8%A8'})
+time.sleep(12)
+print('hub:',js("(()=>{const h=[...document.querySelectorAll('.section-title h2')].map(x=>x.innerText);const tiles=[...document.querySelectorAll('.note-tile strong')].map(x=>x.innerText);const bk=[...document.querySelectorAll('.bk-row .bk-t strong')].map(x=>x.innerText);return {hash:location.hash,heads:h,tileCount:tiles.length,firstTiles:tiles.slice(0,3),books:bk};})()"))
+print('noGradeLessons:',js("document.querySelectorAll('a[href^=\"#/lesson/\"]').length"))
+shot('/downloads/m390-adab-hub.png')
+# open a topic
+print('topic:',js("(()=>{const a=document.querySelector('a[href^=\"#/ulum/adab/\"]'); if(!a) return 'none'; a.click(); return a.getAttribute('href');})()"))
+time.sleep(6)
+print('topicPage:',js("(()=>({hash:location.hash,h1:(document.querySelector('h1')||{}).innerText,paras:document.querySelectorAll('.card p').length}))()"))
+shot('/downloads/m390-adab-topic.png')
+# open new book 300
+cmd('Page.navigate',{'url':'https://mishkat.mishkat-edu.workers.dev/#/k/300'})
+time.sleep(10)
+print('book300:',js("(()=>({hash:location.hash,title:(document.querySelector('h1')||{}).innerText,textLen:(document.querySelector('main,#app,.reader,.bk-read')||document.body).innerText.length}))()"))
+shot('/downloads/m390-adab-book300.png')
 proc.terminate()

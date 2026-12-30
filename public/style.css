@@ -1229,9 +1229,9 @@ body.has-mini-dock{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
 .lesson-audio{ display:flex; gap:10px; flex-wrap:wrap }
 
 /* أمثلة الموضوعات في أقسام العلوم العربية */
-.ex-row{ display:flex; flex-direction:column; gap:3px; padding:10px 12px; border-radius:12px; background:rgba(201,162,39,.10); border:1px solid rgba(201,162,39,.32); margin-bottom:8px }
-.ex-row b{ font-size:14px; color:#F5E7C0 }
-.ex-row span{ font-size:12.5px; color:#cbbf9e }
+.ex-row{ display:flex; flex-direction:column; gap:3px; padding:10px 12px; border-radius:12px; background:rgba(201,162,39,.14); border:1px solid rgba(201,162,39,.38); margin-bottom:8px }
+.ex-row b{ font-size:14px; color:#2E2611 }
+.ex-row span{ font-size:12.5px; color:#6E5F3A }
 
 /* حركات رسومات الشرح المرئي */
 .watch-scene .ws-art{ width:104px; height:104px; opacity:.30; top:-18px }

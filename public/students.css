@@ -524,3 +524,11 @@
   .ig-assist .ig-main{display:flex}
   .ig-assist .dm-thread{min-height:56vh}
 }
+
+/* روابط المساعد العميقة */
+.ai-links{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.ai-link{display:block;text-decoration:none;background:#fff;border:1px solid #dbdbdb;border-radius:14px;padding:10px 12px;color:#111}
+.ai-link b{display:block;font-size:14px;color:#2b2413}
+.ai-link span{display:block;font-size:11.5px;color:#737373;margin-top:2px}
+.ai-link:active{border-color:#6a5cff;background:#f7f6ff}
+.ig-assist .msg.bot .ai-link{background:#fff}

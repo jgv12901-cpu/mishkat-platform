@@ -480,8 +480,15 @@ async function handleApi(req, env, url) {
     const now = (/* @__PURE__ */ new Date()).toISOString();
     if (user) await env.DB.prepare("INSERT INTO ai_messages (user_id, role, content, created_at) VALUES (?,?,?,?)").bind(user.id, "user", question, now).run();
     let answer = "";
+    let links = [];
     try {
-      answer = await aiAnswer(env, question, body.lessonId, user ? GRADE_NAME[user.grade] : "");
+      if (typeof __mkFind === "function") {
+        try { links = await __mkFind(env, question, 5); } catch (e) { links = []; }
+      }
+      const hint = links.length
+        ? "\n\n\u0645\u0648\u0627\u0631\u062f \u0645\u0648\u062c\u0648\u062f\u0629 \u0641\u064a \u0627\u0644\u0645\u0646\u0635\u0629 \u0648\u0645\u0637\u0627\u0628\u0642\u0629 \u0644\u0644\u0633\u0624\u0627\u0644 (\u0627\u0630\u0643\u0631 \u0623\u0633\u0645\u0627\u0621\u0647\u0627 \u0628\u0627\u062e\u062a\u0635\u0627\u0631 \u0648\u0642\u0644 \u0644\u0644\u0637\u0627\u0644\u0628 \u064a\u0636\u063a\u0637 \u0627\u0644\u0631\u0627\u0628\u0637\u060c \u0648\u0644\u0627 \u062a\u0643\u062a\u0628 \u0623\u064a \u0631\u0627\u0628\u0637 \u0628\u0646\u0641\u0633\u0643):\n" + links.map((l) => "- " + l.kind + ": " + l.title).join("\n")
+        : "";
+      answer = await aiAnswer(env, question + hint, body.lessonId, user ? GRADE_NAME[user.grade] : "");
     } catch (e) {
       answer = "";
     }
@@ -490,7 +497,7 @@ async function handleApi(req, env, url) {
       answer = l ? `\u0627\u0644\u0645\u0633\u0627\u0639\u062F \u0645\u0634\u063A\u0648\u0644 \u0627\u0644\u0622\u0646. \u0644\u0643\u0646 \u062E\u0644\u0627\u0635\u0629 \u062F\u0631\u0633 \xAB${l.title}\xBB: ${l.intro}${l.tip ? "\n" + l.tip : ""}` : "\u0627\u0644\u0645\u0633\u0627\u0639\u062F \u0645\u0634\u063A\u0648\u0644 \u0627\u0644\u0622\u0646\u060C \u062D\u0627\u0648\u0644 \u0628\u0639\u062F \u0642\u0644\u064A\u0644. \u0648\u064A\u0645\u0643\u0646\u0643 \u0645\u0631\u0627\u062C\u0639\u0629 \u0627\u0644\u062F\u0631\u0648\u0633 \u0648\u0627\u0644\u062A\u062F\u0631\u064A\u0628\u0627\u062A \u0641\u064A \u0627\u0644\u0645\u0646\u0635\u0629.";
     }
     if (user) await env.DB.prepare("INSERT INTO ai_messages (user_id, role, content, created_at) VALUES (?,?,?,?)").bind(user.id, "assistant", answer, (/* @__PURE__ */ new Date()).toISOString()).run();
-    return json({ answer });
+    return json({ answer, links });
   }
   if (path === "/messages" && method === "GET") {
     const user = await currentUser(req, env);
