@@ -7,6 +7,13 @@
   "file": "/notes/g1-islamic.pdf"
  },
  {
+  "title": "مذكرة الدراسات الاجتماعية",
+  "grade": "g1",
+  "subject": "social",
+  "pages": 19,
+  "file": "/notes/g1-social.pdf"
+ },
+ {
   "title": "مذكرة الرياضيات",
   "grade": "g1",
   "subject": "math",
@@ -33,6 +40,13 @@
   "subject": "arabic",
   "pages": 28,
   "file": "/notes/g1-arabic.pdf"
+ },
+ {
+  "title": "مذكرة المهارات الرقمية",
+  "grade": "g1",
+  "subject": "digital",
+  "pages": 19,
+  "file": "/notes/g1-digital.pdf"
  },
  {
   "title": "مذكرة الأحياء ١",
@@ -462,6 +476,13 @@
   "file": "/notes/g2-islamic.pdf"
  },
  {
+  "title": "مذكرة الدراسات الاجتماعية",
+  "grade": "g2",
+  "subject": "social",
+  "pages": 19,
+  "file": "/notes/g2-social.pdf"
+ },
+ {
   "title": "مذكرة الرياضيات",
   "grade": "g2",
   "subject": "math",
@@ -490,11 +511,25 @@
   "file": "/notes/g2-arabic.pdf"
  },
  {
+  "title": "مذكرة المهارات الرقمية",
+  "grade": "g2",
+  "subject": "digital",
+  "pages": 19,
+  "file": "/notes/g2-digital.pdf"
+ },
+ {
   "title": "مذكرة التربية الإسلامية",
   "grade": "g3",
   "subject": "islamic",
   "pages": 47,
   "file": "/notes/g3-islamic.pdf"
+ },
+ {
+  "title": "مذكرة الدراسات الاجتماعية",
+  "grade": "g3",
+  "subject": "social",
+  "pages": 19,
+  "file": "/notes/g3-social.pdf"
  },
  {
   "title": "مذكرة الرياضيات",
@@ -523,6 +558,13 @@
   "subject": "arabic",
   "pages": 33,
   "file": "/notes/g3-arabic.pdf"
+ },
+ {
+  "title": "مذكرة المهارات الرقمية",
+  "grade": "g3",
+  "subject": "digital",
+  "pages": 19,
+  "file": "/notes/g3-digital.pdf"
  },
  {
   "title": "مذكرة التربية الإسلامية",

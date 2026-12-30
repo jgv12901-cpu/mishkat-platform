@@ -52,6 +52,9 @@ h1,h2,h3{font-family:'Noto Kufi Arabic',sans-serif;margin:0}
 """
 def build(g,s,gname,sname,out):
     les,qz=collect(g,s)
+    extra=os.path.join(ROOT,'content','notes-extra',f'{g}-{s}.json')
+    if os.path.exists(extra):
+        les=json.load(open(extra,encoding='utf-8')); qz={}
     if not les: return 0
     parts=[]
     parts.append(f"""<div class="page cover"><div class="brand">مشكاة</div>
@@ -73,15 +76,16 @@ def build(g,s,gname,sname,out):
         parts.append(f"""<div class="page lesson"><div class="kick"><span class="tag">الدرس {ar(i)}</span> {esc(l.get("kicker",""))}</div>
           <h2 class="h">{esc(l.get('title',''))}</h2>
           <div class="card">{esc(l.get('intro',''))}</div>{secs}</div>""")
-        q=qz.get(l.get('id'))
+        q=qz.get(l.get('id')) or ({'questions': l['questions']} if l.get('questions') else None)
         if q and q.get('questions'):
             qs=''.join(f'<div class="q"><div class="qq">{ar(k)}. {esc(x.get("q",""))}</div>'+
                 ''.join(f'<div class="opt">{esc(o)}</div>' for o in (x.get('options') or []))+'</div>'
                 for k,x in enumerate(q['questions'],1))
             ans=' · '.join(f'{ar(k)}- {esc((x.get("options") or [""])[x.get("correct",0)])}' for k,x in enumerate(q['questions'],1))
             keys.append(f'<div class="q"><b>{ar(i)}. {esc(l.get("title",""))}</b><div class="key">{ans}</div></div>')
+            qi=q.get('intro','')
             parts.append(f"""<div class="page"><h2 class="h">تدريب: {esc(l.get('title',''))}</h2>
-              <div class="card">{esc(q.get('intro',''))}</div>{qs}
+              {f'<div class="card">{esc(qi)}</div>' if qi else ''}{qs}
               <div class="card" style="font-size:9.5pt;color:#6e5f3a">لا تنظر في مفتاح الإجابة قبل أن تُكمل التدريب كله.</div></div>""")
     if keys:
         parts.append(f'<div class="page"><h2 class="h">مفتاح الإجابة</h2><div class="card">{"".join(keys)}</div></div>')
