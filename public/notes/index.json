@@ -460,5 +460,313 @@
   "subject": "islamic",
   "pages": 32,
   "file": "/notes/g11-islamic.pdf"
+ },
+ {
+  "title": "مذكرة الرياضيات ٣",
+  "grade": "g12",
+  "subject": "math",
+  "pages": 32,
+  "file": "/notes/g12-math.pdf"
+ },
+ {
+  "title": "مذكرة الفيزياء ٣",
+  "grade": "g12",
+  "subject": "physics",
+  "pages": 32,
+  "file": "/notes/g12-physics.pdf"
+ },
+ {
+  "title": "مذكرة الكيمياء ٣",
+  "grade": "g12",
+  "subject": "chemistry",
+  "pages": 32,
+  "file": "/notes/g12-chemistry.pdf"
+ },
+ {
+  "title": "مذكرة الأحياء ٣",
+  "grade": "g12",
+  "subject": "biology",
+  "pages": 32,
+  "file": "/notes/g12-biology.pdf"
+ },
+ {
+  "title": "مذكرة الكفايات اللغوية ٣",
+  "grade": "g12",
+  "subject": "arabic",
+  "pages": 32,
+  "file": "/notes/g12-arabic.pdf"
+ },
+ {
+  "title": "مذكرة اللغة الإنجليزية ٣",
+  "grade": "g12",
+  "subject": "english",
+  "pages": 32,
+  "file": "/notes/g12-english.pdf"
+ },
+ {
+  "title": "مذكرة الدراسات الإسلامية ٣",
+  "grade": "g12",
+  "subject": "islamic",
+  "pages": 32,
+  "file": "/notes/g12-islamic.pdf"
+ },
+ {
+  "title": "مذكرة المهارات الرقمية ٢",
+  "grade": "g11",
+  "subject": "digital",
+  "pages": 32,
+  "file": "/notes/g11-digital.pdf"
+ },
+ {
+  "title": "مذكرة المهارات الرقمية ٣",
+  "grade": "g12",
+  "subject": "digital",
+  "pages": 32,
+  "file": "/notes/g12-digital.pdf"
+ },
+ {
+  "title": "مذكرة الفقه (المسار الشرعي) ٢",
+  "grade": "g11",
+  "subject": "fiqh",
+  "pages": 32,
+  "file": "/notes/g11-fiqh.pdf"
+ },
+ {
+  "title": "مذكرة الفقه (المسار الشرعي) ٣",
+  "grade": "g12",
+  "subject": "fiqh",
+  "pages": 32,
+  "file": "/notes/g12-fiqh.pdf"
+ },
+ {
+  "title": "مذكرة الاقتصاد (مسار إدارة الأعمال) ٢",
+  "grade": "g11",
+  "subject": "econ",
+  "pages": 32,
+  "file": "/notes/g11-econ.pdf"
+ },
+ {
+  "title": "مذكرة إدارة الأعمال (مسار إدارة الأعمال) ٣",
+  "grade": "g12",
+  "subject": "biz",
+  "pages": 32,
+  "file": "/notes/g12-biz.pdf"
+ },
+ {
+  "title": "مذكرة علوم الحاسب والبرمجة ٢",
+  "grade": "g11",
+  "subject": "cs",
+  "pages": 32,
+  "file": "/notes/g11-cs.pdf"
+ },
+ {
+  "title": "مذكرة علوم الحاسب ٣",
+  "grade": "g12",
+  "subject": "cs",
+  "pages": 32,
+  "file": "/notes/g12-cs.pdf"
+ },
+ {
+  "title": "مذكرة التوحيد (المسار الشرعي) ٢",
+  "grade": "g11",
+  "subject": "tawhid",
+  "pages": 32,
+  "file": "/notes/g11-tawhid.pdf"
+ },
+ {
+  "title": "مذكرة التوحيد (المسار الشرعي) ٣",
+  "grade": "g12",
+  "subject": "tawhid",
+  "pages": 32,
+  "file": "/notes/g12-tawhid.pdf"
+ },
+ {
+  "title": "مذكرة مبادئ إدارة الأعمال (مسار إدارة الأعمال) ٢",
+  "grade": "g11",
+  "subject": "biz",
+  "pages": 32,
+  "file": "/notes/g11-biz.pdf"
+ },
+ {
+  "title": "مذكرة الاقتصاد (مسار إدارة الأعمال) ٣",
+  "grade": "g12",
+  "subject": "econ",
+  "pages": 32,
+  "file": "/notes/g12-econ.pdf"
+ },
+ {
+  "title": "مذكرة الرياضيات المتقدمة (مسار الحاسب والهندسة) ٢",
+  "grade": "g11",
+  "subject": "advmath",
+  "pages": 32,
+  "file": "/notes/g11-advmath.pdf"
+ },
+ {
+  "title": "مذكرة الرياضيات المتقدمة (مسار الحاسب والهندسة) ٣",
+  "grade": "g12",
+  "subject": "advmath",
+  "pages": 32,
+  "file": "/notes/g12-advmath.pdf"
+ },
+ {
+  "title": "مذكرة الحديث (المسار الشرعي) ٢",
+  "grade": "g11",
+  "subject": "hadith",
+  "pages": 32,
+  "file": "/notes/g11-hadith.pdf"
+ },
+ {
+  "title": "مذكرة الحديث (المسار الشرعي) ٣",
+  "grade": "g12",
+  "subject": "hadith",
+  "pages": 32,
+  "file": "/notes/g12-hadith.pdf"
+ },
+ {
+  "title": "مذكرة الصحة والحياة ٢",
+  "grade": "g11",
+  "subject": "health",
+  "pages": 32,
+  "file": "/notes/g11-health.pdf"
+ },
+ {
+  "title": "مذكرة الصحة والحياة ٣",
+  "grade": "g12",
+  "subject": "health",
+  "pages": 32,
+  "file": "/notes/g12-health.pdf"
+ },
+ {
+  "title": "مذكرة التفسير (المسار الشرعي) ٢",
+  "grade": "g11",
+  "subject": "tafsir",
+  "pages": 32,
+  "file": "/notes/g11-tafsir.pdf"
+ },
+ {
+  "title": "مذكرة التفسير (المسار الشرعي) ٣",
+  "grade": "g12",
+  "subject": "tafsir",
+  "pages": 32,
+  "file": "/notes/g12-tafsir.pdf"
+ },
+ {
+  "title": "مذكرة النحو (المسار الشرعي) ٢",
+  "grade": "g11",
+  "subject": "nahw",
+  "pages": 32,
+  "file": "/notes/g11-nahw.pdf"
+ },
+ {
+  "title": "مذكرة النحو (المسار الشرعي) ٣",
+  "grade": "g12",
+  "subject": "nahw",
+  "pages": 32,
+  "file": "/notes/g12-nahw.pdf"
+ },
+ {
+  "title": "مذكرة المحاسبة (مسار إدارة الأعمال) ٢",
+  "grade": "g11",
+  "subject": "acc",
+  "pages": 32,
+  "file": "/notes/g11-acc.pdf"
+ },
+ {
+  "title": "مذكرة المحاسبة (مسار إدارة الأعمال) ٣",
+  "grade": "g12",
+  "subject": "acc",
+  "pages": 32,
+  "file": "/notes/g12-acc.pdf"
+ },
+ {
+  "title": "مذكرة البلاغة ٢",
+  "grade": "g11",
+  "subject": "balagha",
+  "pages": 32,
+  "file": "/notes/g11-balagha.pdf"
+ },
+ {
+  "title": "مذكرة الدراسات الأدبية والبلاغة ٣",
+  "grade": "g12",
+  "subject": "adab",
+  "pages": 32,
+  "file": "/notes/g12-adab.pdf"
+ },
+ {
+  "title": "مذكرة الكفايات اللغوية — المهارات ٢",
+  "grade": "g11",
+  "subject": "kafayat-skills",
+  "pages": 32,
+  "file": "/notes/g11-kafayat-skills.pdf"
+ },
+ {
+  "title": "مذكرة الكفايات اللغوية — المهارات ٣",
+  "grade": "g12",
+  "subject": "kafayat-skills",
+  "pages": 32,
+  "file": "/notes/g12-kafayat-skills.pdf"
+ },
+ {
+  "title": "مذكرة لغتي الجميلة",
+  "grade": "g4",
+  "subject": "arabic",
+  "pages": 32,
+  "file": "/notes/g4-arabic.pdf"
+ },
+ {
+  "title": "مذكرة العلوم",
+  "grade": "g4",
+  "subject": "science",
+  "pages": 32,
+  "file": "/notes/g4-science.pdf"
+ },
+ {
+  "title": "مذكرة التربية الإسلامية",
+  "grade": "g4",
+  "subject": "islamic",
+  "pages": 32,
+  "file": "/notes/g4-islamic.pdf"
+ },
+ {
+  "title": "مذكرة الدراسات الاجتماعية",
+  "grade": "g4",
+  "subject": "social",
+  "pages": 32,
+  "file": "/notes/g4-social.pdf"
+ },
+ {
+  "title": "مذكرة اللغة الإنجليزية",
+  "grade": "g4",
+  "subject": "english",
+  "pages": 32,
+  "file": "/notes/g4-english.pdf"
+ },
+ {
+  "title": "مذكرة المهارات الرقمية",
+  "grade": "g4",
+  "subject": "digital",
+  "pages": 32,
+  "file": "/notes/g4-digital.pdf"
+ },
+ {
+  "title": "مذكرة التربية الفنية",
+  "grade": "g4",
+  "subject": "art",
+  "pages": 32,
+  "file": "/notes/g4-art.pdf"
+ },
+ {
+  "title": "مذكرة التربية البدنية",
+  "grade": "g4",
+  "subject": "pe",
+  "pages": 32,
+  "file": "/notes/g4-pe.pdf"
+ },
+ {
+  "title": "مذكرة المهارات الحياتية والأسرية",
+  "grade": "g4",
+  "subject": "life",
+  "pages": 32,
+  "file": "/notes/g4-life.pdf"
  }
 ]
