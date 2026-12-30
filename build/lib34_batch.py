@@ -3,10 +3,13 @@ SRCS = ['/downloads/batch16-eea5ac5f.json']
 LIC = 'CC BY-SA 4.0 — نص كلاسيكي من ويكي مصدر، مع نسبة المصدر'
 existing = sorted(int(f[:-5]) for f in os.listdir('public/texts') if f.endswith('.json') and f[:-5].isdigit())
 existing_titles = set()
+existing_authors = {}
 for _f in os.listdir('public/texts'):
     if _f.endswith('.json') and _f[:-5].isdigit():
         try:
-            existing_titles.add(json.load(open('public/texts/' + _f, encoding='utf-8')).get('title', '').strip())
+            _j = json.load(open('public/texts/' + _f, encoding='utf-8'))
+            existing_titles.add(_j.get('title', '').strip())
+            existing_authors[_j.get('title', '').strip()] = _j.get('author', '')
         except Exception:
             pass
 n = max(existing) + 1
@@ -20,7 +23,13 @@ for src in SRCS:
         if any(x in b['title'] for x in EXCLUDE):
             print('EXCLUDED', b['title']); continue
         if b['title'].strip() in existing_titles:
-            print('dup-title skip', b['title']); continue
+            # نفس العنوان لمؤلف مختلف = كتاب تاني، نميّزه باسم المؤلف
+            if b.get('author') and b['author'].strip() and b['author'].strip() not in (existing_authors.get(b['title'].strip()) or ''):
+                b['title'] = b['title'].strip() + ' — ' + b['author'].strip()
+                if b['title'] in existing_titles:
+                    print('dup-title skip', b['title']); continue
+            else:
+                print('dup-title skip', b['title']); continue
         parts = []
         for c in b.get('chapters') or []:
             t = (c.get('title') or '').strip()
