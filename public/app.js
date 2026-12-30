@@ -4254,7 +4254,7 @@ function bkFindAudio(idx, b) {
 }
 const BKP = (() => {
   const el = mkRegisterAudio(new Audio());
-  let book = null, ci = 0, pi = 0, bar = null, saveT = 0;
+  let book = null, ci = 0, pi = 0, bar = null, saveT = 0, pendingSeek = 0;
   const key = () => "mk_bk_" + (book && book.id ? book.id : "");
   function store() {
     if (!book) return;
@@ -4285,9 +4285,11 @@ const BKP = (() => {
     if (pi >= list.length) { if (ci < book.chapters.length - 1) { ci++; pi = 0; } else { pi = list.length - 1; } }
     const url = parts()[pi];
     if (!url) return;
+    pendingSeek = restoreT > 1 ? restoreT : 0;
+    if (restoreT > 1) el.addEventListener("loadedmetadata", function () { try { el.currentTime = restoreT; } catch (e) {} }, { once: true });
     el.src = url;
-    el.addEventListener("loadedmetadata", function () { if (restoreT) { try { el.currentTime = restoreT; } catch (e) {} } }, { once: true });
     const pr = el.play(); if (pr && pr.catch) pr.catch(function () {});
+    if (restoreT > 1) setTimeout(function () { try { if (Math.abs(el.currentTime - restoreT) > 8) el.currentTime = restoreT; } catch (e) {} }, 450);
     paint(); store();
   }
   el.addEventListener("ended", function () {
@@ -4298,6 +4300,8 @@ const BKP = (() => {
   });
   el.addEventListener("timeupdate", function () {
     if (bar) { const d = el.duration || 0; bar.querySelector(".bk-bar i").style.width = d ? Math.round((el.currentTime / d) * 100) + "%" : "0%"; }
+    // لحد ما القفزة للوضع المحفوظ تخلص، مانسجلش الموضع الجديد
+    if (pendingSeek) { if (Math.abs(el.currentTime - pendingSeek) > 8) return; pendingSeek = 0; }
     if (Math.abs(el.currentTime - saveT) > 4) { saveT = el.currentTime; store(); }
   });
   el.addEventListener("play", paint); el.addEventListener("pause", paint);
