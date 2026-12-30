@@ -1,0 +1,10 @@
+INSERT OR REPLACE INTO files (id,title,filename,mime,size,chunks,uploaded_by,created_at,kind) VALUES ('ws:البيان والتبيين','البيان والتبيين','البيان والتبيين.txt','text/plain',806345,10,'wikisource','2026-12-30T05:00:00.000Z','library');
+UPDATE library_books SET parts=1, cleared=1, title='البيان والتبيين', author='أبو عثمان الجاحظ', file_id='ws:البيان والتبيين' WHERE n=224;
+INSERT OR REPLACE INTO files (id,title,filename,mime,size,chunks,uploaded_by,created_at,kind) VALUES ('ws:أعلام النبوة','أعلام النبوة','أعلام النبوة.txt','text/plain',286711,4,'wikisource','2026-12-30T05:00:00.000Z','library');
+UPDATE library_books SET parts=1, cleared=1, title='أعلام النبوة', author='أبو الحسن الماوردي', file_id='ws:أعلام النبوة' WHERE n=233;
+INSERT OR REPLACE INTO files (id,title,filename,mime,size,chunks,uploaded_by,created_at,kind) VALUES ('ws:المنخول من تعليقات الأصول','المنخول من تعليقات الأصول','المنخول من تعليقات الأصول.txt','text/plain',282598,4,'wikisource','2026-12-30T05:00:00.000Z','library');
+UPDATE library_books SET parts=1, cleared=1, title='المنخول من تعليقات الأصول', author='أبو حامد الغزالي', file_id='ws:المنخول من تعليقات الأصول' WHERE n=234;
+INSERT OR REPLACE INTO files (id,title,filename,mime,size,chunks,uploaded_by,created_at,kind) VALUES ('ws:المسالك والممالك','المسالك والممالك','المسالك والممالك.txt','text/plain',220995,3,'wikisource','2026-12-30T05:00:00.000Z','library');
+UPDATE library_books SET parts=1, cleared=1, title='المسالك والممالك', author='ابن خرداذبة', file_id='ws:المسالك والممالك' WHERE n=236;
+INSERT OR REPLACE INTO files (id,title,filename,mime,size,chunks,uploaded_by,created_at,kind) VALUES ('ws:الأمالي','الأمالي','الأمالي.txt','text/plain',187991,3,'wikisource','2026-12-30T05:00:00.000Z','library');
+UPDATE library_books SET parts=1, cleared=1, title='الأمالي', author='عبد الرحمن بن إسحاق الزجاجي', file_id='ws:الأمالي' WHERE n=238;
