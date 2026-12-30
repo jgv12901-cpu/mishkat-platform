@@ -525,7 +525,7 @@ const QP = (() => {
 
 // ===== فقاعة الصوت العائمة: تظهر أول ما تخرج من صفحة الصوت وهو شغّال، وتتبع المقطع الحالي =====
 // نسخة ملفات صوت الدروس: تترفع عند استبدال أي تسجيل عشان الكاش ميمسكش القديم
-const LESSON_AUDIO_V = 5;
+const LESSON_AUDIO_V = 6;
 
 const AUDIO_BUBBLE = (() => {
   let box = null, card = null, prog = null, ttlEl = null, subEl = null, playBtn = null, openEl = null, timer = null, shrinkT = null, timeEl = null;
@@ -3478,13 +3478,23 @@ async function quiz(id) {
     nav = { no: set.no, total, nextId: set.no < total ? `qd-${set.sec}-s${set.no + 1}` : null };
   }
   let sib = null;
+  const chain = (() => {
+    try {
+      const c = JSON.parse(localStorage.getItem("mk_qchain") || "{}");
+      if (c.grade === q.grade && c.subject === q.subject && Date.now() - (c.at || 0) < 3 * 3600 * 1000) return c;
+    } catch (e) {}
+    return { grade: q.grade, subject: q.subject, done: [], questions: 0, at: Date.now() };
+  })();
   try {
     const all = (await api("/quizzes")).quizzes
-      .filter((x) => x.grade === q.grade && x.subject === q.subject)
+      .filter((x) => x.grade === q.grade && x.subject === q.subject && x.id !== q.id)
       .sort((a, b) => (a.order || 0) - (b.order || 0));
-    const i = all.findIndex((x) => x.id === q.id);
-    if (all.length > 1) sib = (i >= 0 ? all[(i + 1) % all.length] : all[0]).id;
+    const fresh = all.filter((x) => !(chain.done || []).includes(x.id));
+    const pool = fresh.length ? fresh : all;
+    if (pool.length) sib = pool[0].id;
   } catch (e) {}
+  chain.done = [...(chain.done || []).filter((x) => x !== q.id), q.id];
+  chain.at = Date.now();
   app.innerHTML = `
     <a class="small" href="#/quizzes">← رجوع للتدريبات</a>
     <h1 style="margin-top:10px">${esc(q.title)}</h1>
@@ -3685,7 +3695,9 @@ async function quiz(id) {
     btn.disabled = true;
     try {
       const res = await api(`${/^gq-/.test(q.id) ? "/gen-quizzes" : "/quizzes"}/${q.id}/submit`, { method: "POST", body: JSON.stringify({ answers }) });
-      showResult(res, nav, sib);
+      chain.questions = (chain.questions || 0) + q.questions.length;
+      try { localStorage.setItem("mk_qchain", JSON.stringify(chain)); } catch (e) {}
+      showResult(res, nav, sib, chain);
     } catch (e) {
       (document.getElementById("qerr") || {}).innerHTML = `<div class="err">${esc(e.message)}</div>`;
       btn.disabled = false;
@@ -3693,7 +3705,8 @@ async function quiz(id) {
   });
 }
 
-function showResult(res, nav, sib) {
+function showResult(res, nav, sib, chain) {
+  setTimeout(() => { const r = document.getElementById("qchainReset"); if (r) r.addEventListener("click", () => { try { localStorage.removeItem("mk_qchain"); } catch (e) {} }); }, 0);
   const { attempt, detail } = res;
   const guest = !ME;
   const pct = Math.round((attempt.score / attempt.total) * 100);
@@ -3710,7 +3723,7 @@ function showResult(res, nav, sib) {
         ${nav && nav.nextId ? `<a class="btn lime" href="#/quiz/${nav.nextId}">المجموعة التالية (${nav.no + 1} من ${nav.total}) ←</a>` : ""}
         ${nav && !nav.nextId ? `<span class="btn ghost">أتممت كل مجموعات هذه السلسلة (${nav.total} مجموعة)</span>` : ""}
         ${guest ? `<a class="btn lime" href="#/login">سجّل الدخول لحفظ نتيجتك</a>` : `<a class="btn ghost" href="#/me">نتائجي</a>`}
-        ${sib ? `<a class="btn ghost" href="#/quiz/${sib}">تدريب آخر في نفس المادة ←</a>` : `<a class="btn ghost" href="#/quizzes">تدريب آخر</a>`}
+        ${chain && chain.questions >= 40 ? `<span class="btn ghost">خلصت ${arCount(chain.questions, { one: "سؤال", two: "سؤالان", few: "أسئلة", many: "سؤالًا" })} في هذه المادة — كفاية كده النهارده 👏</span><a class="btn lime" href="#/quizzes" id="qchainReset">ابدأ من جديد</a>` : sib ? `<a class="btn ghost" href="#/quiz/${sib}" id="qchainNext">التدريب التالي في نفس المادة ←</a>` : `<a class="btn ghost" href="#/quizzes">تدريب آخر</a>`}
       </div>
     </div>
     ${detail.map((d) => `
