@@ -495,12 +495,9 @@ const AUDIO_BUBBLE = (() => {
       <span class="ab-ico"><img src="/logo.jpg" alt="شعار مشكاة" /></span>
       <button class="ab-play" id="abPlay" type="button" aria-label="تشغيل أو إيقاف">${PLAY}</button>
       <span class="ab-txt"><b id="abTitle"></b><span id="abSub"></span></span>
-      <button class="ab-skip" id="abBack" type="button" aria-label="رجوع ١٠ ثوان">−١٠</button>
-      <button class="ab-skip" id="abFwd" type="button" aria-label="تقديم ١٠ ثوان">+١٠</button>
-      <button class="ab-rate" id="abRate" type="button" aria-label="سرعة التشغيل">١×</button>
       <a class="ab-open" id="abOpen" href="#/">فتح</a>
       <button class="ab-close" id="abClose" type="button" aria-label="إخفاء الفقاعة">إخفاء</button>
-      <span class="ab-bar" id="abBar" role="slider" aria-label="شريط التقدم"><i id="abProg"></i></span>`;
+      <span class="ab-bar"><i id="abProg"></i></span>`;
     document.body.appendChild(box);
     prog = box.querySelector("#abProg");
     ttlEl = box.querySelector("#abTitle");
@@ -514,38 +511,8 @@ const AUDIO_BUBBLE = (() => {
       sync();
     });
     box.querySelector("#abClose").addEventListener("click", () => { QP.close(); sync(); });
-    const jump = (d) => { const el = QP.el; if (!el) return; el.currentTime = Math.max(0, Math.min((el.duration || 1e9), (el.currentTime || 0) + d)); paint(); };
-    box.querySelector("#abBack").addEventListener("click", () => jump(-10));
-    box.querySelector("#abFwd").addEventListener("click", () => jump(10));
-    const RATES = [1, 1.25, 1.5, 0.75];
-    box.querySelector("#abRate").addEventListener("click", (ev) => {
-      const el = QP.el; if (!el) return;
-      const cur = RATES.indexOf(el.playbackRate);
-      const nx = RATES[(cur + 1) % RATES.length];
-      el.playbackRate = nx;
-      ev.currentTarget.textContent = (nx === 1 ? "١" : String(nx).replace(".", "٫")) + "×";
-    });
-    const seekTo = (ev) => {
-      const el = QP.el; if (!el || !el.duration) return;
-      const r = box.querySelector("#abBar").getBoundingClientRect();
-      const frac = Math.min(1, Math.max(0, (r.right - ev.clientX) / r.width));
-      el.currentTime = frac * el.duration;
-      paint();
-    };
-    box.querySelector("#abBar").addEventListener("click", seekTo);
     timer = setInterval(() => { if (box && box.classList.contains("on")) paint(); }, 500);
-    // تنكمش لوحدها بعد ٧ ثواني من غير لمس، وترجع تتفتح باللمس
-    const shrink = () => { if (box && !box.dataset.hold) box.classList.add("mini"); };
-    box.addEventListener("pointerdown", () => {
-      if (box.classList.contains("mini")) {
-        box.classList.remove("mini");
-        box.classList.add("open");
-        clearTimeout(shrinkT);
-        shrinkT = setTimeout(() => { box.classList.remove("open"); if (!box.dataset.hold) box.classList.add("mini"); }, 7000);
-      }
-    }, { passive: true });
-    box.addEventListener("mouseenter", () => box.classList.remove("mini"));
-    shrinkT = setTimeout(shrink, 7000);
+
   }
   function paint() {
     const el = QP.el;
@@ -574,10 +541,7 @@ const AUDIO_BUBBLE = (() => {
     build();
     paint();
     box.classList.add("on");
-    // الصوت بيظهر فقاعة صغيرة على طول؛ اللمس بيفتح التحكم
-    if (!box.classList.contains("open")) box.classList.add("mini");
-    if (shrinkT) clearTimeout(shrinkT);
-    shrinkT = setTimeout(() => { if (box && !box.classList.contains("open")) box.classList.add("mini"); }, 7000);
+
   }
   let boundEl = null;
   function bind() {
@@ -1064,7 +1028,7 @@ async function route() {
     if (parts[0] === "slide") return slidePage(parts[1]);
     if (parts[0] === "booklet") return bookletPage(parts[1]);
     if (parts[0] === "library") return libraryPage();
-    if (parts[0] === "index") return indexPage();
+    if (parts[0] === "index") return indexPage(parts[1] ? decodeURIComponent(parts[1]) : "");
     if (parts[0] === "fortress") {
       location.hash = "#/"; return;
     }
@@ -1123,7 +1087,7 @@ async function home() {
   const gradeRow = `<div class="card">
       <div class="card-head">${ico("book")}<b>ادخل على صفك مباشرة</b></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
-        ${(cat.grades || []).map((g) => `<a class="pill" href="#/grades/${esc(g.id)}">${esc(g.name)}</a>`).join("")}
+        ${(cat.grades || []).map((g) => `<a class="pill" href="#/grade/${esc(g.id)}">${esc(g.name)}</a>`).join("")}
       </div>
     </div>`;
   const resumeRow = (lastLesson && lastLesson.id) ? `<a class="card" href="#/lesson/${esc(lastLesson.id)}" style="display:flex;gap:10px;align-items:center;justify-content:space-between;text-decoration:none">
@@ -1149,7 +1113,7 @@ async function home() {
           <a class="pill gold quran-pill" href="#/tawhid"><svg class="quran-pill-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.6 4.6a8.2 8.2 0 1 0 0 14.8 8.6 8.6 0 0 1 0-14.8Z"/><path d="M19.4 12.6l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3Z"/></svg><span>التوحيد</span></a>
           <a class="pill gold quran-pill" href="#/tafsir"><svg class="quran-pill-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 5.4c2.4-.9 5-.9 7.5.6 2.5-1.5 5.1-1.5 7.5-.6v11.8c-2.4-.9-5-.9-7.5.6-2.5-1.5-5.1-1.5-7.5-.6Z"/><path d="M8.6 8.6h2.6M8.6 11.4h2.6M14 8.6h2.6M14 11.4h2.6"/></svg><span>التفسير</span></a>
           <a class="pill gold quran-pill" href="#/qisas"><svg class="quran-pill-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 6.2c0-1.1.9-2 2-2h4.3c1.1 0 2 .9 2 2v12.6c0-.9-.7-1.6-1.6-1.6H6.2c-1.1 0-2-.9-2-2Z"/><path d="M19.8 6.2c0-1.1-.9-2-2-2h-4.3c-1.1 0-2 .9-2 2v12.6c0-.9.7-1.6 1.6-1.6h4.7c1.1 0 2-.9 2-2Z"/><path d="M7.2 8.6h2.6M7.2 11.2h2.6M14.2 8.6h2.6"/></svg><span>قصص من القرآن</span></a>
-          <a class="pill gold quran-pill" href="#/ulum/adab"><svg class="quran-pill-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.6h9.2c1.6 0 2.8 1.2 2.8 2.8v12H7.8C6.3 19.4 5 18.1 5 16.6Z"/><path d="M5 16.6c0-1.5 1.3-2.8 2.8-2.8H17"/></svg><span>الأدب العربي</span></a>
+          <a class="pill gold quran-pill" href="#/index/أدب" title="كتب الأدب والشعر"><svg class="quran-pill-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.6h9.2c1.6 0 2.8 1.2 2.8 2.8v12H7.8C6.3 19.4 5 18.1 5 16.6Z"/><path d="M5 16.6c0-1.5 1.3-2.8 2.8-2.8H17"/></svg><span>الأدب العربي</span></a>
           <a class="pill gold quran-pill" href="#/ulum/balagha"><svg class="quran-pill-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.4l7 3.4-7 3.4-7-3.4z"/><path d="M5 12.2l7 3.4 7-3.4"/><path d="M5 15.6l7 3.4 7-3.4"/></svg><span>البلاغة</span></a>
           <a class="pill gold quran-pill" href="#/ulum/nahw"><svg class="quran-pill-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4.6h12v14.8H6z"/><path d="M9 8.6h6M9 12h6M9 15.4h3.4"/></svg><span>النحو</span></a>
           <a class="pill gold quran-pill" href="#/ulum/sarf"><svg class="quran-pill-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.8 8.4h14.4M4.8 15.6h14.4"/><path d="M8.2 4.8v4M15.8 4.8v4M8.2 15.2v4M15.8 15.2v4"/></svg><span>الصرف</span></a>
@@ -3528,6 +3492,7 @@ async function libraryPage() {
       <a class="sec-tile" href="#/notes"><span class="sec-icon">${ico("book")}</span><strong>المذكرات</strong><small>مذكرة لكل صف ومادة، تُقرأ وتُطبع أو تُحفظ PDF</small></a>
       <a class="sec-tile" href="#/books"><span class="sec-icon">${ico("cap")}</span><strong>الكتب</strong><small>كتاب المنصة لكل مادة: فهرس وفصول كاملة</small></a>
       <a class="sec-tile" href="#/index"><span class="sec-icon">${ico("shelf")}</span><strong>فهرس الكتب</strong><small>كتب كاملة بصيغة PDF داخل المنصة، لكل كتاب رقم ثابت تبحث به</small></a>
+      <a class="sec-tile" href="#/index/أدب"><span class="sec-icon">${ico("book")}</span><strong>الأدب والشعر</strong><small>المعلقات ودواوين الشعر والأدب الأندلسي والموشحات — نصوص كاملة</small></a>
       <a class="sec-tile" href="#/summaries"><span class="sec-icon">${ico("check")}</span><strong>الملخصات</strong><small>خلاصة كل درس في نقاط سريعة للمراجعة</small></a>
     </div>
     <div class="section-title"><h2>مواد متاحة</h2><span class="small">${arCount(groups.length, { one: "مادة", two: "مادتان", few: "مواد", many: "مادة" })}</span></div>
@@ -3544,7 +3509,7 @@ async function libraryPage() {
     </div>`;
 }
 
-async function indexPage() {
+async function indexPage(wantCat) {
   let data = { books: [], total: 0 };
   app.innerHTML = `<div class="mk-skel" aria-hidden="true"><div class="mk-skel-h"></div><div class="mk-skel-c"></div><div class="mk-skel-c"></div></div>`;
   try { data = await api("/library/catalog"); } catch (e) {}
@@ -3552,6 +3517,7 @@ async function indexPage() {
   const cats = {};
   books.forEach((b) => { const k = b.category || "عام"; (cats[k] = cats[k] || []).push(b); });
   const catKeys = Object.keys(cats);
+  let activeCat = wantCat && catKeys.includes(wantCat) ? wantCat : "";
   app.innerHTML = `
     <a class="small" href="#/library">← المكتبة</a>
     ${pgHero("فهرس الكتب", "كل كتاب له رقم ثابت. اكتب الرقم في الخانة، أو اختر من الفهرس، والكتاب يفتح داخل المنصة.", "shelf")}
@@ -3581,7 +3547,7 @@ async function indexPage() {
       <input id="bkSearch" type="search" placeholder="ابحث باسم الكتاب أو المؤلف" style="width:100%" />
       <div id="bkChips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
         <button class="pill gold" type="button" data-cat="">الكل (${books.length})</button>
-        ${catKeys.map((k) => `<button class="pill" type="button" data-cat="${esc(k)}">${esc(k)} (${cats[k].length})</button>`).join("")}
+        ${catKeys.map((k) => `<button class="pill${k === activeCat ? " gold" : ""}" type="button" data-cat="${esc(k)}">${esc(k)} (${cats[k].length})</button>`).join("")}
       </div>
     </div>
     <div class="section-title"><h2>الفهرس</h2><span class="small" id="bkCount">${books.length} كتابًا</span></div>
@@ -3590,7 +3556,6 @@ async function indexPage() {
   const resEl = document.getElementById("bkResults");
   const countEl = document.getElementById("bkCount");
   const sEl = document.getElementById("bkSearch");
-  let activeCat = "";
   const norm = (s) => String(s || "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[\u064B-\u0652\u0640]/g, "").toLowerCase();
   function draw() {
     const q = norm((sEl && sEl.value) || "").trim();
