@@ -516,12 +516,14 @@ const AUDIO_BUBBLE = (() => {
     // ==== سحب القرص في أي حتة على الشاشة + لمسة تفتح التحكم ====
     timeEl = box.querySelector("#abTime");
     const W = 58, H = 58;
-    const place = (x, y) => {
+    let curPos = { x: 14, y: innerHeight - 96 - H };
+    const place = (x, y, save) => {
       const maxX = Math.max(6, innerWidth - W - 6), maxY = Math.max(6, innerHeight - H - 6);
       x = Math.max(6, Math.min(maxX, x)); y = Math.max(6, Math.min(maxY, y));
       box.style.inset = "auto"; box.style.right = "auto"; box.style.bottom = "auto"; box.style.insetInlineEnd = "auto";
       box.style.left = x + "px"; box.style.top = y + "px";
-      try { localStorage.setItem("mk_bubble_pos", JSON.stringify({ x: Math.round(x), y: Math.round(y) })); } catch (e) {}
+      curPos = { x, y };
+      if (save !== false) { try { localStorage.setItem("mk_bubble_pos", JSON.stringify({ x: Math.round(x), y: Math.round(y) })); } catch (e) {} }
       return { x, y };
     };
     let saved = null;
@@ -529,11 +531,26 @@ const AUDIO_BUBBLE = (() => {
     if (saved && typeof saved.x === "number") place(saved.x, saved.y);
     else place(14, innerHeight - 96 - H);
     let drag = null, moved = false;
+    const shrink = () => {
+      if (!box || !box.classList.contains("open")) return;
+      box.classList.remove("open");
+      box.classList.add("mini");
+      place(curPos.x, curPos.y, false); // القرص يرجع مكانه الأصلي
+    };
     const openControls = () => {
+      const keep = { x: curPos.x, y: curPos.y };
       box.classList.remove("mini");
       box.classList.add("open");
+      // لازم الكارت كله يبان جوه الشاشة مهما كان مكان القرص
+      const r = box.getBoundingClientRect();
+      const pad = 8;
+      const x = Math.max(pad, Math.min(innerWidth - r.width - pad, r.left));
+      const y = Math.max(pad, Math.min(innerHeight - r.height - pad, r.top));
+      box.style.inset = "auto"; box.style.right = "auto"; box.style.bottom = "auto"; box.style.insetInlineEnd = "auto";
+      box.style.left = Math.round(x) + "px"; box.style.top = Math.round(y) + "px";
+      curPos = keep;
       clearTimeout(shrinkT);
-      shrinkT = setTimeout(() => { if (box && box.classList.contains("open")) { box.classList.remove("open"); box.classList.add("mini"); } }, 7000);
+      shrinkT = setTimeout(shrink, 7000);
     };
     box.addEventListener("pointerdown", (ev) => {
       if (box.classList.contains("open")) return;
@@ -570,7 +587,7 @@ const AUDIO_BUBBLE = (() => {
     prog.style.width = dur ? Math.min(100, (el.currentTime / dur) * 100) + "%" : "0%";
     playBtn.innerHTML = el.paused ? PLAY : PAUSE;
     openEl.href = QP.href || "#/";
-    if (timeEl) timeEl.textContent = mmss(el.currentTime) + " / " + mmss(dur);
+    if (timeEl) timeEl.textContent = mmss(el.currentTime);
   }
   function sync() {
     bind();

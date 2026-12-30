@@ -1429,6 +1429,6 @@ body .audio-bubble.open .ab-bar{flex:1 1 100%;order:9}
 @media (prefers-color-scheme:dark){.bayt{color:#e8e2d2}.bayt.now{color:#8fbaff;background:rgba(70,120,220,.16)}}
 
 /* عدّاد الوقت فوق القرص، بيتحرك معاه */
-.audio-bubble .ab-time{position:absolute;top:-26px;left:50%;transform:translateX(-50%);background:#14110c;border:1px solid rgba(217,184,92,.65);color:#F0E2B8;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
+.audio-bubble .ab-time{position:absolute;top:-19px;left:50%;transform:translateX(-50%);background:rgba(20,17,12,.92);border:1px solid rgba(217,184,92,.45);color:#E4C878;font-size:9.5px;font-weight:700;line-height:1;padding:2px 5px;border-radius:999px;white-space:nowrap;pointer-events:none;font-variant-numeric:tabular-nums}
 .audio-bubble.open .ab-time{display:none}
 body .audio-bubble{touch-action:none}
