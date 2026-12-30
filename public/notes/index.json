@@ -595,13 +595,6 @@
 "file": "/notes/g4-digital.pdf"
 },
 {
-"title": "مذكرة التربية الإسلامية",
-"grade": "g5",
-"subject": "islamic",
-"pages": 32,
-"file": "/notes/g5-islamic.pdf"
-},
-{
 "title": "مذكرة التربية البدنية",
 "grade": "g5",
 "subject": "pe",
@@ -614,20 +607,6 @@
 "subject": "art",
 "pages": 32,
 "file": "/notes/g5-art.pdf"
-},
-{
-"title": "مذكرة الدراسات الاجتماعية",
-"grade": "g5",
-"subject": "social",
-"pages": 32,
-"file": "/notes/g5-social.pdf"
-},
-{
-"title": "مذكرة اللغة الإنجليزية",
-"grade": "g5",
-"subject": "english",
-"pages": 32,
-"file": "/notes/g5-english.pdf"
 },
 {
 "title": "مذكرة المهارات الحياتية",
@@ -1075,5 +1054,32 @@
 "term": "1",
 "pages": 53,
 "file": "/notes/g5-science-sa-t1.pdf"
+},
+{
+"title": "الدراسات الإسلامية — الترم الأول",
+"grade": "g5",
+"subject": "islamic",
+"curriculum": "sa",
+"term": "1",
+"pages": 71,
+"file": "/notes/g5-islamic-sa-t1.pdf"
+},
+{
+"title": "الدراسات الاجتماعية — الترم الأول",
+"grade": "g5",
+"subject": "social",
+"curriculum": "sa",
+"term": "1",
+"pages": 53,
+"file": "/notes/g5-social-sa-t1.pdf"
+},
+{
+"title": "اللغة الإنجليزية — الترم الأول",
+"grade": "g5",
+"subject": "english",
+"curriculum": "sa",
+"term": "1",
+"pages": 21,
+"file": "/notes/g5-english-sa-t1.pdf"
 }
 ]
