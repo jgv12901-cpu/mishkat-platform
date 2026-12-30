@@ -1381,18 +1381,29 @@ body.mk-bubble-on .mk-orb{opacity:0;pointer-events:none;transition:opacity .2s e
 
 
 /* فقاعة الصوت: قرص صغير دايري (النسخة الأصلية)، والضغط بيفتح التحكم */
+/* القرص المغلق: دايرة واحدة بس — الشعار جوه وحلقة ذهبية حواليها، زي رأس محادثة ماسنجر */
 body .audio-bubble{
-  inset-inline:auto; inset-inline-end:12px;
+  inset-inline:auto; inset-inline-end:14px;
   bottom:calc(96px + env(safe-area-inset-bottom,0px));
-  width:auto; max-width:64px; padding:6px; gap:0; border-radius:999px;
+  width:58px; height:58px; max-width:58px; padding:0; gap:0;
+  border-radius:50%;
+  border:2px solid rgba(217,184,92,.85);
+  background:#141210;
+  box-shadow:0 10px 24px rgba(0,0,0,.4), 0 0 0 4px rgba(217,184,92,.12);
 }
+body .audio-bubble.on{ display:grid; place-items:center }
 body .audio-bubble .ab-txt,body .audio-bubble .ab-open,body .audio-bubble .ab-close,body .audio-bubble .ab-bar{display:none}
-body .audio-bubble .ab-ico{width:30px;height:30px}
-body .audio-bubble .ab-play{width:34px;height:34px}
+body .audio-bubble .ab-ico{width:100%;height:100%;flex:0 0 auto;border:0;border-radius:50%;overflow:hidden;background:#141210;display:block}
+body .audio-bubble .ab-ico img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+body .audio-bubble .ab-play{display:none}
 body .audio-bubble.open{
-  display:flex; max-width:min(320px,calc(100% - 24px)); padding:9px 11px 10px; border-radius:18px;
-  flex-wrap:wrap; gap:6px;
+  display:flex; width:auto; height:auto; max-width:min(320px,calc(100% - 24px)); padding:9px 11px 10px;
+  border-radius:18px; border-width:1px; flex-wrap:wrap; gap:6px; place-items:initial;
+  box-shadow:0 10px 28px rgba(0,0,0,.55);
 }
+body .audio-bubble.open .ab-play{display:grid}
+body .audio-bubble.open .ab-ico{width:34px;height:34px;flex:0 0 34px;border:1px solid rgba(201,162,39,.6);border-radius:10px}
+body .audio-bubble.open .ab-ico img{border-radius:10px}
 body .audio-bubble.open .ab-txt,body .audio-bubble.open .ab-open,body .audio-bubble.open .ab-close,body .audio-bubble.open .ab-bar{display:flex}
 body .audio-bubble.open .ab-txt{order:-1;flex:1 1 100%;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body .audio-bubble.open .ab-bar{flex:1 1 100%;order:9}

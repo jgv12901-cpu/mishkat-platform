@@ -576,7 +576,7 @@ AUDIO_BUBBLE.init();
   const origPlay = HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play = function () {
     try {
-      if (this.tagName === "AUDIO" && this !== QP.el && this.getAttribute("src") && !this.muted) {
+      if (this.tagName === "AUDIO" && this !== QP.el && this.getAttribute("src") && !this.muted && !this.hasAttribute("data-noadopt")) {
         const t = this.getAttribute("data-title") || this.getAttribute("data-ttl") || this.getAttribute("aria-label") || "";
         QP.attach(this, t || "", location.hash || "#/");
         setTimeout(() => AUDIO_BUBBLE.sync(), 20);
@@ -815,7 +815,9 @@ let AYAH = null;
 function playDailyAyah() {
   try { if (localStorage.getItem("mk_ayah_day") === splashDayKey()) return; } catch (e) { return; }
   if (AYAH) return;
+  try { if (!QP.base.paused && QP.base.getAttribute("src")) return; } catch (e) {}
   const au = new Audio("/audio/noor-clip.mp3");
+  au.setAttribute("data-noadopt", "1");
   au.preload = "auto";
   au.id = "noorClip";
   au.style.display = "none";
