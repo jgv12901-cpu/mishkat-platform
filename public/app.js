@@ -1,4 +1,11 @@
 const app = document.getElementById("app");
+(() => {
+  let t = null;
+  try {
+    new MutationObserver(() => { clearTimeout(t); t = setTimeout(() => fitSvgs(app), 120); })
+      .observe(app, { childList: true, subtree: true });
+  } catch (e) {}
+})();
 const nav = document.getElementById("nav");
 let ME = null;
 let CATALOG = null;
@@ -79,6 +86,32 @@ const ICONS = {
 };
 const ico = (k) => ICONS[k] || "";
 
+function fitSvgs(root) {
+  if (!root || !root.querySelectorAll) return;
+  root.querySelectorAll(".lfig svg, .qfig svg, .qsvg svg, .q-imgs svg").forEach((svg) => {
+    try {
+      const bb = svg.getBBox();
+      const vb = svg.viewBox && svg.viewBox.baseVal;
+      if (!vb || !vb.width || !bb || !bb.width) return;
+      const pad = 6;
+      const x = Math.min(vb.x, bb.x - pad);
+      const y = Math.min(vb.y, bb.y - pad);
+      const w = Math.max(vb.x + vb.width, bb.x + bb.width + pad) - x;
+      const h = Math.max(vb.y + vb.height, bb.y + bb.height + pad) - y;
+      if (x < vb.x - 0.5 || y < vb.y - 0.5 || w > vb.width + 0.5 || h > vb.height + 0.5) {
+        svg.setAttribute("viewBox", [x, y, w, h].map((n) => Math.round(n * 10) / 10).join(" "));
+        svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+      }
+    } catch (e) {}
+  });
+}
+function mkSvg(raw) {
+  let s = String(raw || "");
+  s = s.replace(/<script[\s\S]*?<\/script>/gi, "").replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, "");
+  s = s.replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+  s = s.replace(/(href|xlink:href)\s*=\s*("|')javascript:[^"']*\2/gi, "");
+  return s;
+}
 const Sound = (() => {
   let ctx = null;
   let muted = localStorage.getItem("mk_muted") === "1";
@@ -492,7 +525,7 @@ const QP = (() => {
 
 // ===== فقاعة الصوت العائمة: تظهر أول ما تخرج من صفحة الصوت وهو شغّال، وتتبع المقطع الحالي =====
 // نسخة ملفات صوت الدروس: تترفع عند استبدال أي تسجيل عشان الكاش ميمسكش القديم
-const LESSON_AUDIO_V = 2;
+const LESSON_AUDIO_V = 5;
 
 const AUDIO_BUBBLE = (() => {
   let box = null, card = null, prog = null, ttlEl = null, subEl = null, playBtn = null, openEl = null, timer = null, shrinkT = null, timeEl = null;
@@ -1976,6 +2009,7 @@ async function lesson(id) {
       ${l.sections.map((s, si) => `
         <h3 id="sec-${si}">${esc(s.heading)}</h3>
         <p>${esc(s.body)}</p>
+        ${s.figure && s.figure.svg ? `<figure class="lfig">${mkSvg(s.figure.svg)}${s.figure.caption ? `<figcaption>${esc(s.figure.caption)}</figcaption>` : ""}</figure>` : ""}
         ${(s.examples || []).map((e) => `<div class="example"><b>${esc(e.text)}</b> — ${esc(e.note)}</div>`).join("")}
       `).join("")}
     </div>
@@ -3443,6 +3477,14 @@ async function quiz(id) {
     const total = all.length;
     nav = { no: set.no, total, nextId: set.no < total ? `qd-${set.sec}-s${set.no + 1}` : null };
   }
+  let sib = null;
+  try {
+    const all = (await api("/quizzes")).quizzes
+      .filter((x) => x.grade === q.grade && x.subject === q.subject)
+      .sort((a, b) => (a.order || 0) - (b.order || 0));
+    const i = all.findIndex((x) => x.id === q.id);
+    if (all.length > 1) sib = (i >= 0 ? all[(i + 1) % all.length] : all[0]).id;
+  } catch (e) {}
   app.innerHTML = `
     <a class="small" href="#/quizzes">← رجوع للتدريبات</a>
     <h1 style="margin-top:10px">${esc(q.title)}</h1>
@@ -3456,9 +3498,38 @@ async function quiz(id) {
     ${guest ? `<div class="tip">التدريب مفتوح لك مباشرة بدون تسجيل. بعد الإرسال تظهر نتيجتك وتصحيح كل سؤال مع التعليل، ولو سجّلت الدخول تُحفظ النتيجة في حسابك.</div>` : ""}
     <form id="quizform">
       ${q.questions.map((item) => `
-        <div class="question">
+        <div class="question" data-qi="${item.i}">
           <div class="qtext">${item.i + 1}. ${esc(item.q)}</div>
-          ${item.options.map((o, oi) => `
+          ${item.img ? `<div class="qfig">${mkSvg(item.img)}</div>` : ""}
+          ${item.order ? `
+            <p class="small q-hint">رتّب البطاقات بالضغط عليها بالترتيب الصحيح.</p>
+            <input type="hidden" name="q${item.i}" value="" />
+            <div class="orderbox" data-q="${item.i}" data-n="${item.order.length}">
+              <div class="ochosen"></div>
+              <div class="opool">${item.order.map((t) => t).sort(() => 0.5 - Math.random()).map((t) => `<button type="button" class="pcard ocard" data-t="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+              <button type="button" class="btn ghost oreset">إعادة الترتيب</button>
+            </div>` : item.cards ? `
+            <p class="small q-hint">اضغط البطاقات الصحيحة فقط، ثم أرسل.</p>
+            <input type="hidden" name="q${item.i}" value="" />
+            <div class="tapbox" data-q="${item.i}">
+              ${item.cards.map((c) => `<button type="button" class="pcard tcard" data-ok="${c.ok ? 1 : 0}">${esc(c.t)}</button>`).join("")}
+            </div>` : item.pairs ? `
+            <p class="small q-hint">اضغط على البطاقة في اليمين ثم على ما يطابقها في اليسار. كل زوج صحيح يثبت أخضر.</p>
+            <input type="hidden" name="q${item.i}" value="" />
+            <div class="pairs" data-q="${item.i}" data-correct="${item.correct}">
+              <div class="pcol pleft">${item.pairs.map((pr, pi) => `<button type="button" class="pcard" data-side="l" data-k="${pi}">${esc(pr[0])}</button>`).join("")}</div>
+              <div class="pcol pright">${item.pairs.map((pr, pi) => pi).sort(() => 0.5 - Math.random()).map((pi) => `<button type="button" class="pcard" data-side="r" data-k="${pi}">${esc(item.pairs[pi][1])}</button>`).join("")}</div>
+            </div>` : (item.imgs || item.optionsSvg) ? `
+            <p class="small q-hint">اضغط على الصورة الصحيحة.</p>
+            <div class="q-imgs">
+              ${(item.imgs || item.optionsSvg).map((im, oi) => `
+                <label class="opt qimg" data-q="${item.i}" data-oi="${oi}" data-right="${oi === item.correct ? 1 : 0}">
+                  <input type="radio" name="q${item.i}" value="${oi}" />
+                  ${String(im).trim().startsWith("<svg") ? `<span class="qsvg">${mkSvg(im)}</span>` : `<img src="/img/quiz/${esc(im)}.svg" alt="" loading="lazy" width="120" height="120" />`}
+                  <span>${esc(item.options[oi])}</span>
+                  <i class="qmark" aria-hidden="true"></i>
+                </label>`).join("")}
+            </div>` : item.options.map((o, oi) => `
             <label class="opt" data-q="${item.i}">
               <input type="radio" name="q${item.i}" value="${oi}" /> ${esc(o)}
             </label>`).join("")}
@@ -3506,10 +3577,83 @@ async function quiz(id) {
   app.querySelectorAll(".opt").forEach((el) => {
     el.addEventListener("click", () => {
       const name = el.querySelector("input").name;
-      app.querySelectorAll(`.opt[data-q="${el.dataset.q}"]`).forEach((x) => x.classList.remove("sel"));
+      app.querySelectorAll(`.opt[data-q="${el.dataset.q}"]`).forEach((x) => { x.classList.remove("sel"); x.classList.remove("good"); x.classList.remove("bad"); });
       el.classList.add("sel");
+      if (el.classList.contains("qimg")) {
+        const right = el.dataset.right === "1";
+        el.classList.add(right ? "good" : "bad");
+        el.querySelector(".qmark").textContent = right ? "✓" : "✗";
+        if (right) Sound.correct ? Sound.correct() : Sound.select(); else Sound.select();
+      } else Sound.select();
       el.querySelector("input").checked = true;
-      Sound.select();
+    });
+  });
+  app.querySelectorAll(".orderbox").forEach((box) => {
+    const n = Number(box.dataset.n);
+    const chosen = box.querySelector(".ochosen");
+    const set = (arr) => {
+      const inp = box.parentElement.querySelector(`input[name="q${box.dataset.q}"]`);
+      if (arr.length === n) inp.value = arr.join("|");
+    };
+    let seq = [];
+    box.addEventListener("click", (ev) => {
+      const c = ev.target.closest(".ocard");
+      if (ev.target.closest(".oreset")) {
+        seq = []; chosen.innerHTML = ""; box.querySelectorAll(".ocard").forEach((x) => { x.classList.remove("ok"); x.disabled = false; });
+        set(seq); return;
+      }
+      if (!c || c.disabled) return;
+      c.disabled = true; c.classList.add("ok");
+      seq.push(c.dataset.t);
+      const chip = document.createElement("button");
+      chip.type = "button"; chip.className = "pcard ochip"; chip.textContent = c.dataset.t;
+      chip.addEventListener("click", () => {
+        seq = seq.filter((x) => x !== c.dataset.t);
+        chip.remove(); c.disabled = false; c.classList.remove("ok"); set(seq);
+      });
+      chosen.appendChild(chip); set(seq);
+    });
+  });
+  app.querySelectorAll(".tapbox").forEach((box) => {
+    const set = () => {
+      const picks = [...box.querySelectorAll(".tcard.on")].map((x) => x.dataset.t || x.textContent);
+      const inp = box.parentElement.querySelector(`input[name="q${box.dataset.q}"]`);
+      if (inp) inp.value = picks.length ? picks.join("|") : "";
+    };
+    box.addEventListener("click", (ev) => {
+      const c = ev.target.closest(".tcard");
+      if (!c) return;
+      c.classList.toggle("on");
+      set();
+    });
+  });
+  app.querySelectorAll(".pairs").forEach((box) => {
+    let picked = null;
+    const cards = [...box.querySelectorAll(".pcard")];
+    const done = new Set();
+    box.addEventListener("click", (ev) => {
+      const c = ev.target.closest(".pcard");
+      if (!c || done.has(c)) return;
+      if (!picked) { if (c.dataset.side !== "l") return; picked = c; c.classList.add("pick"); return; }
+      if (c.dataset.side === "l") { picked.classList.remove("pick"); picked = c; c.classList.add("pick"); return; }
+      const ok = picked.dataset.k === c.dataset.k;
+      if (ok) {
+        picked.classList.add("ok"); c.classList.add("ok");
+        done.add(picked); done.add(c);
+        picked.classList.remove("pick");
+      } else {
+        c.classList.add("no");
+        setTimeout(() => c.classList.remove("no"), 500);
+        picked.classList.remove("pick");
+      }
+      picked = null;
+      const total = box.querySelectorAll(".pcard[data-side='l']").length;
+      if (done.size / 2 === total) {
+        const allRight = [...box.querySelectorAll(".pcard[data-side='l']")].every((x) => x.classList.contains("ok"));
+        const corr = Number(box.dataset.correct || 0);
+        const inp = box.parentElement.querySelector(`input[name="q${box.dataset.q}"]`);
+        if (inp) inp.value = String(allRight ? corr : (corr + 1) % total);
+      }
     });
   });
   document.getElementById("quizform").addEventListener("submit", async (ev) => {
@@ -3517,9 +3661,21 @@ async function quiz(id) {
     const answers = [];
     let missing = false;
     for (let i = 0; i < q.questions.length; i++) {
+      const item = q.questions[i];
       const checked = app.querySelector(`input[name="q${i}"]:checked`);
-      if (!checked) missing = true;
-      answers.push(checked ? Number(checked.value) : -1);
+      const hidden = app.querySelector(`input[type="hidden"][name="q${i}"]`);
+      if (checked) { answers.push(Number(checked.value)); continue; }
+      const val = hidden ? String(hidden.value || "") : "";
+      if (!val) { missing = true; answers.push(-1); continue; }
+      if (item.order) {
+        answers.push(val === item.order.join("|") ? (item.correct || 0) : 1);
+      } else if (item.cards) {
+        const right = item.cards.filter((c) => c.ok).map((c) => c.t).sort().join("|");
+        const mine = val.split("|").sort().join("|");
+        answers.push(mine === right ? (item.correct || 0) : 1);
+      } else {
+        answers.push(Number(val));
+      }
     }
     if (missing) {
       (document.getElementById("qerr") || {}).innerHTML = `<div class="err">أجب عن كل الأسئلة قبل الإرسال.</div>`;
@@ -3529,7 +3685,7 @@ async function quiz(id) {
     btn.disabled = true;
     try {
       const res = await api(`${/^gq-/.test(q.id) ? "/gen-quizzes" : "/quizzes"}/${q.id}/submit`, { method: "POST", body: JSON.stringify({ answers }) });
-      showResult(res, nav);
+      showResult(res, nav, sib);
     } catch (e) {
       (document.getElementById("qerr") || {}).innerHTML = `<div class="err">${esc(e.message)}</div>`;
       btn.disabled = false;
@@ -3537,7 +3693,7 @@ async function quiz(id) {
   });
 }
 
-function showResult(res, nav) {
+function showResult(res, nav, sib) {
   const { attempt, detail } = res;
   const guest = !ME;
   const pct = Math.round((attempt.score / attempt.total) * 100);
@@ -3554,7 +3710,7 @@ function showResult(res, nav) {
         ${nav && nav.nextId ? `<a class="btn lime" href="#/quiz/${nav.nextId}">المجموعة التالية (${nav.no + 1} من ${nav.total}) ←</a>` : ""}
         ${nav && !nav.nextId ? `<span class="btn ghost">أتممت كل مجموعات هذه السلسلة (${nav.total} مجموعة)</span>` : ""}
         ${guest ? `<a class="btn lime" href="#/login">سجّل الدخول لحفظ نتيجتك</a>` : `<a class="btn ghost" href="#/me">نتائجي</a>`}
-        <a class="btn ghost" href="#/quizzes">تدريب آخر</a>
+        ${sib ? `<a class="btn ghost" href="#/quiz/${sib}">تدريب آخر في نفس المادة ←</a>` : `<a class="btn ghost" href="#/quizzes">تدريب آخر</a>`}
       </div>
     </div>
     ${detail.map((d) => `

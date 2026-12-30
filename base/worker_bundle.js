@@ -196,7 +196,18 @@ function publicQuiz(q) {
     subject: q.subject,
     grade: q.grade,
     count: q.questions.length,
-    questions: q.questions.map((x, i) => ({ i, q: x.q, options: x.options }))
+    questions: q.questions.map((x, i) => {
+      const o = { i, q: x.q, options: x.options };
+      if (x.imgs) o.imgs = x.imgs;
+      if (x.img) o.img = x.img;
+      if (x.optionsSvg) o.optionsSvg = x.optionsSvg;
+      if (x.pairs) o.pairs = x.pairs;
+      if (x.order) o.order = x.order;
+      if (x.cards) o.cards = x.cards;
+      if (x.type) o.type = x.type;
+      if (x.imgs || x.optionsSvg || x.pairs || x.order || x.cards) o.correct = x.correct || 0;
+      return o;
+    })
   };
 }
 __name(publicQuiz, "publicQuiz");
