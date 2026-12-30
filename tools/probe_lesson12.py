@@ -32,7 +32,7 @@ def touch(x,y):
 cmd('Page.enable'); cmd('Runtime.enable')
 cmd('Emulation.setDeviceMetricsOverride',{'width':390,'height':844,'deviceScaleFactor':2,'mobile':True})
 cmd('Emulation.setTouchEmulationEnabled',{'enabled':True,'maxTouchPoints':1})
-for lid in ['g10-ar-hamza-wasat','azmina']:
+for lid in ['g7-ar-mubtada','g5-ar-hamza-alif']:
     cmd('Page.navigate',{'url':'https://mishkat.mishkat-edu.workers.dev/#/lesson/'+lid})
     time.sleep(5)
     js("localStorage.setItem('mk_adhan_off','1')")
