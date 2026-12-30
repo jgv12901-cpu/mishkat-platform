@@ -1454,3 +1454,8 @@ body .audio-bubble.open .ab-txt span{color:#cbbf9e}
 .audio-card .ab-bar{display:block;height:3px;background:rgba(201,162,39,.22);border-radius:3px;overflow:hidden;margin-top:2px}
 .audio-card .ab-bar i{display:block;height:100%;width:0;background:#E4C878;transition:width .3s linear}
 .audio-card .ab-row{display:flex;gap:8px;align-items:center}
+
+/* زر X لإخفاء الكروت */
+.card-x{flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:1px solid rgba(201,162,39,.5);background:transparent;color:#6b6047;font-size:15px;line-height:1;display:grid;place-items:center;cursor:pointer;font-family:inherit}
+.card-x:hover,.card-x:focus-visible{background:rgba(201,162,39,.16);color:#3a3220}
+.audio-card .ab-close{font-size:13px;padding:6px 9px;min-width:34px}

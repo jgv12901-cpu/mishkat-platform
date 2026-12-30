@@ -242,7 +242,6 @@ function navItems() {
     ["#/", "الرئيسية", "home"],
     ["#/grades", "المواد والصفوف", "book"],
     ["#/quizzes", "التدريبات", "quiz"],
-    ["#/qudurat", "القدرات", "star"],
     ["#/games", "الألعاب", "pad"],
     ["#/wordle", "كلمة اليوم", "quiz"],
     ["#/library", "المكتبة", "book"],
@@ -259,7 +258,7 @@ function navItems() {
   if (ME && ME.role === "teacher") items.push(["#/review", "مراجعة الأسئلة المولّدة", "bot"]);
   items.push(["#/quran", "القرآن الكريم", "quran"]);
   if (!ME) items.push(["#/login", "تسجيل الدخول", "login"]);
-  items.push(["#/path", "مسار القدرات", "chart"]);
+  // «مسار القدرات» بيظهر في الثانوي بس (من صفحة الصف)
   items.push(["#/qisas", "قصص من القرآن", "quran"]);
   items.push(["#/works", "أعمال مشكاة الأصلية", "star"]);
   items.push(["#/sheer", "الشعر", "note"]);
@@ -310,6 +309,16 @@ function renderNav(active) {
   document.getElementById("foot-user").textContent = ME ? `${ME.name} · ${ME.role === "teacher" ? "معلم" : "طالب"}` : "";
   const fv = document.getElementById("foot-ver");
   if (fv) fv.textContent = BUILD_TAG ? "نسخة " + BUILD_TAG : "";
+}
+
+function bindResumeX() {
+  const x = document.getElementById("resumeX");
+  if (!x) return;
+  x.addEventListener("click", () => {
+    try { localStorage.setItem("mk_resume_off", "1"); } catch (e) {}
+    const c = document.getElementById("resumeCard");
+    if (c) c.remove();
+  });
 }
 
 function setActive() {
@@ -390,7 +399,8 @@ const QP = (() => {
         try { el.pause(); } catch (e) {}
         ext = el2;
       }
-      if (ttl) title = ttl;
+      title = ttl || "مقطع صوتي";
+      artist = "منصة مشكاة";
       href = link || location.hash || "#/";
       current = "ext:" + (el2.currentSrc || el2.getAttribute("src") || "");
       setMeta();
@@ -430,7 +440,7 @@ const QP = (() => {
     get reciterId() { return reciterId; },
     get reciterName() { return reciterName; },
     openLesson(id, name) {
-      return api.openTrack("lesson:" + id, "/audio/lessons/" + id + ".mp3", name || "شرح الدرس", "منصة مشكاة", "#/lesson/" + id);
+      return api.openTrack("lesson:" + id, "/audio/lessons/" + id + ".mp3?v=" + LESSON_AUDIO_V, name || "شرح الدرس", "منصة مشكاة", "#/lesson/" + id);
     },
     go(n) {
       if (!(n >= 1 && n <= 114)) return;
@@ -481,6 +491,9 @@ const QP = (() => {
 })();
 
 // ===== فقاعة الصوت العائمة: تظهر أول ما تخرج من صفحة الصوت وهو شغّال، وتتبع المقطع الحالي =====
+// نسخة ملفات صوت الدروس: تترفع عند استبدال أي تسجيل عشان الكاش ميمسكش القديم
+const LESSON_AUDIO_V = 2;
+
 const AUDIO_BUBBLE = (() => {
   let box = null, card = null, prog = null, ttlEl = null, subEl = null, playBtn = null, openEl = null, timer = null, shrinkT = null, timeEl = null;
   const mmss = (v) => { v = Math.max(0, Math.floor(v || 0)); return Math.floor(v / 60) + ":" + String(v % 60).padStart(2, "0"); };
@@ -531,7 +544,7 @@ const AUDIO_BUBBLE = (() => {
       <span class="ab-txt"><b id="abTitle"></b><span id="abSub"></span></span>
       <button class="ab-play" id="abPlay" type="button" aria-label="تشغيل أو إيقاف">${PLAY}</button>
       <span class="ab-row"><a class="ab-open" id="abOpen" href="#/">فتح</a>
-      <button class="ab-close" id="abClose" type="button" aria-label="إخفاء">إخفاء</button></span>
+      <button class="ab-close" id="abClose" type="button" aria-label="إخفاء">✕</button></span>
       <span class="ab-bar"><i id="abProg"></i></span>`;
     document.body.appendChild(card);
 
@@ -633,7 +646,12 @@ AUDIO_BUBBLE.init();
   HTMLMediaElement.prototype.play = function () {
     try {
       if (this.tagName === "AUDIO" && this !== QP.el && this.getAttribute("src") && !this.muted && !this.hasAttribute("data-noadopt")) {
-        const t = this.getAttribute("data-title") || this.getAttribute("data-ttl") || this.getAttribute("aria-label") || "";
+        let t = this.getAttribute("data-title") || this.getAttribute("data-ttl") || this.getAttribute("aria-label") || "";
+        if (!t) {
+          const btn = this.__mkBtn || null;
+          t = (btn && (btn.getAttribute("aria-label") || btn.getAttribute("title"))) || "";
+        }
+        if (!t) { const h = document.querySelector("main h1, main h2"); if (h) t = h.textContent.trim().slice(0, 60); }
         QP.attach(this, t || "", location.hash || "#/");
         setTimeout(() => AUDIO_BUBBLE.sync(), 20);
       }
@@ -1145,7 +1163,6 @@ async function home() {
   const secChips = [
     ["#/grades", "المواد والصفوف", ico("book")],
     ["#/quizzes", "التدريبات", ico("quiz")],
-    ["#/qudurat", "القدرات", ico("star")],
     ["#/qudurat", "المذكرات", ico("note")],
     ["#/games", "الألعاب", ico("pad")],
     ["#/quran", "القرآن الكريم", ico("quran")],
@@ -1164,10 +1181,14 @@ async function home() {
         ${(cat.grades || []).map((g) => `<a class="pill" href="#/grade/${esc(g.id)}">${esc(g.name)}</a>`).join("")}
       </div>
     </div>`;
-  const resumeRow = (lastLesson && lastLesson.id) ? `<a class="card" href="#/lesson/${esc(lastLesson.id)}" style="display:flex;gap:10px;align-items:center;justify-content:space-between;text-decoration:none">
-      <span><b>كمّل من حيث وقفت</b><br><span class="small">${esc(lastLesson.title || "")}${lastLesson.kicker ? " · " + esc(lastLesson.kicker) : ""}</span></span>
-      <span class="btn">افتح الدرس</span>
-    </a>` : "";
+  const resumeHidden = (() => { try { return localStorage.getItem("mk_resume_off") === "1"; } catch (e) { return false; } })();
+  const resumeRow = (lastLesson && lastLesson.id && !resumeHidden) ? `<div class="card" id="resumeCard" style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+      <a href="#/lesson/${esc(lastLesson.id)}" style="text-decoration:none;flex:1 1 auto;min-width:0"><b>كمّل من حيث وقفت</b><br><span class="small">${esc(lastLesson.title || "")}${lastLesson.kicker ? " · " + esc(lastLesson.kicker) : ""}</span></a>
+      <span style="display:flex;gap:8px;align-items:center">
+        <a class="btn" href="#/lesson/${esc(lastLesson.id)}">افتح الدرس</a>
+        <button class="card-x" id="resumeX" type="button" aria-label="إخفاء الكارت">✕</button>
+      </span>
+    </div>` : "";
   const tail = `
     ${gradeRow}
     <section class="sec-grid" aria-label="أقسام المنصة">${secChips}</section>
@@ -1207,6 +1228,7 @@ async function home() {
     </section>
     ${HOME_TAIL ? tail : ""}
   `;
+  bindResumeX();
 }
 
 function lessonCards(cat) {
@@ -1825,6 +1847,11 @@ async function gradePage(gid) {
         <strong>كتب الصف</strong>
         <small>كتاب كل مادة للفصلين من بوابة عين</small>
       </a>
+      ${["g10", "g11", "g12"].indexOf(gid) >= 0 ? `<a class="sec-tile note-tile" href="#/qudurat">
+        <span class="sec-icon note-tile-ico">${ico("star")}</span>
+        <strong>القدرات</strong>
+        <small>تأسيس وتدريب واختبار بنمط الاختبار</small>
+      </a>` : ""}
     </div>
     <div class="subj-grid">${cards}</div>`;
 }
@@ -2948,14 +2975,23 @@ async function quizzesGradePage(gradeId) {
     app.innerHTML = `<div class="card"><h2>لا توجد تدريبات لهذا الصف بعد</h2><a class="btn" href="#/quizzes">كل الصفوف</a></div>`;
     return;
   }
+  const tests = list.filter((q) => q.subject === "tests");
   const bySub = {};
-  for (const q of list) (bySub[q.subject] = bySub[q.subject] || []).push(q);
+  for (const q of list) { if (q.subject !== "tests") (bySub[q.subject] = bySub[q.subject] || []).push(q); }
   const subOrder = (cat.subjects || []).map((x) => x.id);
   const subjects = Object.keys(bySub).sort((a, b) => subOrder.indexOf(a) - subOrder.indexOf(b));
   const subName = (id) => (cat.subjects.find((x) => x.id === id) || {}).name || id;
   app.innerHTML = `
     <a class="small" href="#/quizzes">← كل الصفوف</a>
     ${pgHero("تدريبات " + gradeName, "اختر المادة، ثم التدريب الذي تريده. كل تدريب يُصحَّح لحظيًا مع التعليل.", "quiz")}
+    ${tests.length ? `<div class="section-title"><h2>الاختبارات</h2><span class="small">١٠ اختبارات لكل فصل · كل اختبار ٤٠ درجة</span></div>
+    <div class="grid">
+      ${["1", "2"].map((t) => `<a class="sec-tile note-tile" href="#/quizzes/${esc(gradeId)}/tests/${t}">
+        <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
+        <strong>${esc(TERM_NAME[t])}</strong>
+        <small>${arDigits(tests.filter((q) => String(q.term) === t).length)} اختبارًا من ٤٠</small>
+      </a>`).join("")}
+    </div>` : ""}
     <div class="grid">
       ${subjects.map((sid) => `
         <a class="sec-tile note-tile" href="#/quizzes/${gradeId}/${sid}">
@@ -2976,7 +3012,7 @@ const TERM_HINT = {
 async function quizzesSubjectPage(gradeId, subjectId) {
   const [data, cat] = await Promise.all([api("/quizzes"), getCatalog()]);
   const gradeName = (cat.grades.find((g) => g.id === gradeId) || {}).name || gradeId;
-  const subjectName = (cat.subjects.find((x) => x.id === subjectId) || {}).name || subjectId;
+  const subjectName = subjectId === "tests" ? "الاختبارات" : ((cat.subjects.find((x) => x.id === subjectId) || {}).name || subjectId);
   const list = data.quizzes.filter((q) => q.grade === gradeId && q.subject === subjectId && !HIDDEN_BANK(q.id));
   const count = (t) => list.filter((q) => String(q.term || "0") === t).length;
   const terms = ["1", "2"].concat(count("0") ? ["0"] : []);
@@ -2999,17 +3035,18 @@ async function quizzesSubjectPage(gradeId, subjectId) {
 async function quizzesTermPage(gradeId, subjectId, term) {
   const [data, cat] = await Promise.all([api("/quizzes"), getCatalog()]);
   const gradeName = (cat.grades.find((g) => g.id === gradeId) || {}).name || gradeId;
-  const subjectName = (cat.subjects.find((x) => x.id === subjectId) || {}).name || subjectId;
+  const subjectName = subjectId === "tests" ? "الاختبارات" : ((cat.subjects.find((x) => x.id === subjectId) || {}).name || subjectId);
   const list = data.quizzes.filter((q) => q.grade === gradeId && q.subject === subjectId && !HIDDEN_BANK(q.id) && String(q.term || "0") === term);
+  const ordered = list.slice().sort((x, y) => String(x.title).localeCompare(String(y.title), "ar", { numeric: true }));
   app.innerHTML = `
     <a class="small" href="#/quizzes/${esc(gradeId)}/${esc(subjectId)}">← ${esc(subjectName)}</a>
     ${pgHero(subjectName + " — " + (TERM_NAME[term] || ""), TERM_HINT[term] || "", "quiz")}
     <div class="grid">
-      ${list.map((q) => `
+      ${ordered.map((q) => `
         <a class="sec-tile note-tile" href="#/quiz/${q.id}">
           <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
           <strong>${esc(q.title)}</strong>
-          <small>${q.count} أسئلة</small>
+          <small>${arDigits(q.count)} سؤالًا${q.subject === "tests" ? " · ٤٠ درجة" : ""}</small>
         </a>`).join("") || '<p class="small">لا توجد تدريبات في هذا الفصل بعد.</p>'}
     </div>`;
 }
@@ -3089,15 +3126,6 @@ async function quizzesPage() {
     .sort((a, b) => gradeOrder.indexOf(a.id) - gradeOrder.indexOf(b.id));
   app.innerHTML = `
     ${pgHero("التدريبات والاختبارات", "كل تدريب يُصحَّح لحظيًا مع بيان الإجابة الصحيحة وتعليلها، وتُحفظ النتيجة في حسابك.", "quiz")}
-    <div class="card" style="margin-bottom:14px">
-      <div class="card-head">${ico("star")}<span class="pill">أقسام مستقلة</span></div>
-      <h3>تدريبات القدرات والتحصيلي</h3>
-      <div class="meta">سلاسل القدرات اللفظي والكمي والتحصيلي في صفحاتها الخاصة، بعيدًا عن تدريبات الصفوف.</div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
-        <a class="btn lime" href="#/qudurat">قسم القدرات</a>
-        <a class="btn ghost" href="#/tahsili">التحصيلي</a>
-      </div>
-    </div>
     <div class="section-title"><h2>الصفوف</h2><span class="small">${gradeTiles.length} صفًا فيه تدريبات</span></div>
     <div class="grid">
       ${gradeTiles.map((g) => `

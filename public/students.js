@@ -1446,6 +1446,7 @@
           const playNext = () => {
             if (vi >= files.length) { stopVoice(); return; }
             voiceAudio = mkReg(new Audio(files[vi]));
+            try { voiceAudio.setAttribute("data-title", "شرح الحديث " + n); voiceAudio.__mkBtn = btn; } catch (e) {}
             vi++;
             voiceAudio.addEventListener("ended", playNext);
             voiceAudio.play().catch(() => stopVoice());
