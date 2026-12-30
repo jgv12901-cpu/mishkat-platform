@@ -768,5 +768,19 @@
   "subject": "life",
   "pages": 32,
   "file": "/notes/g4-life.pdf"
+ },
+ {
+  "title": "مذكرة العلوم",
+  "grade": "g5",
+  "subject": "science",
+  "pages": 32,
+  "file": "/notes/g5-science.pdf"
+ },
+ {
+  "title": "مذكرة لغتي الجميلة",
+  "grade": "g5",
+  "subject": "arabic",
+  "pages": 32,
+  "file": "/notes/g5-arabic.pdf"
  }
 ]
