@@ -1081,5 +1081,86 @@
 "term": "1",
 "pages": 21,
 "file": "/notes/g5-english-sa-t1.pdf"
+},
+{
+"title": "لغتي الجميلة — الترم الثاني",
+"grade": "g5",
+"subject": "arabic",
+"curriculum": "sa",
+"term": "2",
+"pages": 42,
+"file": "/notes/g5-arabic-sa-t2.pdf"
+},
+{
+"title": "الرياضيات — الترم الثاني",
+"grade": "g5",
+"subject": "math",
+"curriculum": "sa",
+"term": "2",
+"pages": 47,
+"file": "/notes/g5-math-sa-t2.pdf"
+},
+{
+"title": "العلوم — الترم الثاني",
+"grade": "g5",
+"subject": "science",
+"curriculum": "sa",
+"term": "2",
+"pages": 32,
+"file": "/notes/g5-science-sa-t2.pdf"
+},
+{
+"title": "الدراسات الإسلامية — الترم الثاني",
+"grade": "g5",
+"subject": "islamic",
+"curriculum": "sa",
+"term": "2",
+"pages": 40,
+"file": "/notes/g5-islamic-sa-t2.pdf"
+},
+{
+"title": "الدراسات الاجتماعية — الترم الثاني",
+"grade": "g5",
+"subject": "social",
+"curriculum": "sa",
+"term": "2",
+"pages": 37,
+"file": "/notes/g5-social-sa-t2.pdf"
+},
+{
+"title": "اللغة الإنجليزية — الترم الثاني",
+"grade": "g5",
+"subject": "english",
+"curriculum": "sa",
+"term": "2",
+"pages": 18,
+"file": "/notes/g5-english-sa-t2.pdf"
+},
+{
+"title": "الرياضيات — الترم الأول",
+"grade": "g4",
+"subject": "math",
+"curriculum": "eg",
+"term": "1",
+"pages": 31,
+"file": "/notes/g4-math-eg-t1.pdf"
+},
+{
+"title": "العلوم — الترم الأول",
+"grade": "g4",
+"subject": "science",
+"curriculum": "eg",
+"term": "1",
+"pages": 28,
+"file": "/notes/g4-science-eg-t1.pdf"
+},
+{
+"title": "الدراسات الاجتماعية — الترم الأول",
+"grade": "g4",
+"subject": "social",
+"curriculum": "eg",
+"term": "1",
+"pages": 22,
+"file": "/notes/g4-social-eg-t1.pdf"
 }
 ]
