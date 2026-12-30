@@ -1212,7 +1212,7 @@ async function route() {
 async function getNotesPdf() {
   if (window.__NOTES_PDF) return window.__NOTES_PDF;
   window.__NOTES_PDF = [];
-  try { window.__NOTES_PDF = await (await fetch("/notes/index.json", { cache: "force-cache" })).json(); } catch (e) {}
+  try { window.__NOTES_PDF = await (await fetch("/notes/index.json?v=6", { cache: "force-cache" })).json(); } catch (e) {}
   return window.__NOTES_PDF;
 }
 
@@ -4665,7 +4665,7 @@ async function notesPage(gid) {
     </a>`;
   }).join("");
   let pdfs = [];
-  try { pdfs = await (await fetch("/notes/index.json", { cache: "no-store" })).json(); } catch (e) { pdfs = []; }
+  try { pdfs = await (await fetch("/notes/index.json?v=6", { cache: "no-store" })).json(); } catch (e) { pdfs = []; }
   const minePdf = (pdfs || []).filter((b) => b.grade === gid);
   const pdfCards = minePdf.map((b) => `<a class="sec-tile note-tile" href="${esc(b.file)}" target="_blank" rel="noopener">
       <span class="sec-icon note-tile-ico">${ico("book")}</span>
