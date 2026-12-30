@@ -595,13 +595,6 @@
 "file": "/notes/g4-social.pdf"
 },
 {
-"title": "مذكرة الرياضيات",
-"grade": "g4",
-"subject": "math",
-"pages": 32,
-"file": "/notes/g4-math.pdf"
-},
-{
 "title": "مذكرة العلوم",
 "grade": "g4",
 "subject": "science",
@@ -1014,5 +1007,14 @@
 "term": "2",
 "pages": 81,
 "file": "/notes/g4-arabic-eg-t2.pdf"
+},
+{
+"title": "الرياضيات — الترم الأول",
+"grade": "g4",
+"subject": "math",
+"curriculum": "sa",
+"term": "1",
+"pages": 58,
+"file": "/notes/g4-math-sa-t1.pdf"
 }
 ]
