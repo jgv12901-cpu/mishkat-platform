@@ -1243,5 +1243,23 @@
 "term": "2",
 "pages": 33,
 "file": "/notes/g5-social-eg-t2.pdf"
+},
+{
+"title": "اللغة العربية — الترم الأول",
+"grade": "g5",
+"subject": "arabic",
+"curriculum": "eg",
+"term": "1",
+"pages": 24,
+"file": "/notes/g5-arabic-eg-t1.pdf"
+},
+{
+"title": "الرياضيات — الترم الثاني",
+"grade": "g5",
+"subject": "math",
+"curriculum": "eg",
+"term": "2",
+"pages": 24,
+"file": "/notes/g5-math-eg-t2.pdf"
 }
 ]
