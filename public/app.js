@@ -5059,24 +5059,49 @@ async function assistant() {
   const hash = location.hash || "";
   const lessonId = (hash.split("?lesson=")[1] || "").split("&")[0].trim();
   const autoListen = /[?&]listen=1/.test(hash);
+  const QUICK = ["اشرح لي درس الكسور", "إيه الفرق بين الحال والتمييز؟", "لخص لي قصة يونس", "إزاي أحل معادلة من الدرجة الأولى؟", "امتحنّي في الإعراب"];
   app.innerHTML = `
-    <h1>مشكاة</h1>
-    <p class="small">اسأل في أي مادة دراسية، بالكتابة أو بالصوت. مشكاة يجيبك بالعربية من محتوى المنصة، ومن المنهج العام لما يكون الموضوع غير منشور بعد.</p>
-    <p class="small">الرد بيظهر مكتوب. تقدر تسأل بصوتك، ومشكاة يرد عليك كتابة.</p>
-    <div class="chat" id="chat">
-      <div class="msg bot">أهلًا ${esc(ME && ME.name ? ME.name : "بك")}! أنا مشكاة، معك في كل المواد. اضغط زر الميكروفون واتكلم، أو اكتب سؤالك.</div>
+    <div class="ig-wrap ig-assist">
+      <aside class="ig-side">
+        <div class="ig-side-head"><b>مساعد مشكاة</b>
+          <div class="ig-search"><input id="aiSearch" type="search" placeholder="ابحث في موضوعات المساعد" autocomplete="off" /></div>
+          <div class="ig-stories" id="aiStories">
+            <a class="ig-story" href="#/assistant"><span class="ig-ring"><span>م</span></span><small>مشكاة</small></a>
+            ${QUICK.map((q, i) => `<a class="ig-story" href="#/assistant" data-aiq="${esc(q)}"><span class="ig-ring"><span>${["؟","؟","؟","؟","؟"][i]}</span></span><small>${esc(q.split(" ").slice(0, 2).join(" "))}</small></a>`).join("")}
+          </div>
+        </div>
+        <div class="ig-list">
+          <div class="ig-item"><span class="ig-av">م</span><span class="ig-t"><b>مشكاة — المساعد</b><span>متاح الآن · كل المواد</span></span></div>
+          ${QUICK.map((q) => `<a class="ig-item" href="#/assistant" data-aiq="${esc(q)}"><span class="ig-av">؟</span><span class="ig-t"><b>${esc(q.split(" ").slice(0, 4).join(" "))}</b><span>سؤال جاهز</span></span></a>`).join("")}
+        </div>
+      </aside>
+      <section class="ig-main">
+        <div class="ig-head"><span class="ig-av">م</span><span><b>مشكاة</b><small>مساعد دراسي · يرد بالعربية</small></span></div>
+        <div class="chat dm-thread" id="chat">
+          <div class="msg bot">أهلًا ${esc(ME && ME.name ? ME.name : "بك")}! أنا مشكاة، معك في كل المواد. اضغط زر الميكروفون واتكلم، أو اكتب سؤالك.</div>
+        </div>
+        <div id="sttStatus" class="stt-status small" hidden></div>
+        <form class="chat-input dm-send" id="aiform">
+          <textarea id="q" rows="1" placeholder="اكتب سؤالك…"></textarea>
+          <button class="btn ghost mic-btn" id="micBtn" type="button" aria-label="اتكلم بسؤالك" title="اتكلم بسؤالك">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3"/></svg>
+          </button>
+          <button class="btn lime" type="submit">${ico("send")}<span>أرسل</span></button>
+        </form>
+        <div id="aierr"></div>
+      </section>
     </div>
-    <div id="sttStatus" class="stt-status small" hidden></div>
-    <form class="chat-input" id="aiform">
-      <textarea id="q" placeholder="اكتب سؤالك، أو اضغط الميكروفون واتكلم…"></textarea>
-      <button class="btn ghost mic-btn" id="micBtn" type="button" aria-label="اتكلم بسؤالك" title="اتكلم بسؤالك">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/><path d="M12 18v3"/></svg>
-        <span>اتكلم</span>
-      </button>
-      <button class="btn lime" type="submit">${ico("send")}<span>أرسل</span></button>
-    </form>
-    <div id="aierr"></div>
   `;
+  document.querySelectorAll("[data-aiq]").forEach((el) => el.addEventListener("click", function (ev) {
+    ev.preventDefault();
+    const box = document.getElementById("q");
+    if (box) { box.value = el.getAttribute("data-aiq") || ""; box.focus(); }
+  }));
+  const aiSearch = document.getElementById("aiSearch");
+  if (aiSearch) aiSearch.addEventListener("input", function () {
+    const t = this.value.trim();
+    document.querySelectorAll(".ig-assist .ig-list .ig-item").forEach((el) => { el.style.display = !t || el.textContent.indexOf(t) >= 0 ? "" : "none"; });
+  });
 
   const status = document.getElementById("sttStatus");
   const micBtn = document.getElementById("micBtn");
