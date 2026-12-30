@@ -21,13 +21,15 @@ def collect(g,s):
         d=json.load(open(p))
         if d.get('grade')==g and d.get('subject')==s: qz.setdefault(d.get('id'),d)
     return les,qz
-CSS="""
+CSS_RAW="""
 @page{size:A4;margin:16mm 14mm 18mm 14mm}
 *{box-sizing:border-box}
 body{font-family:'Noto Naskh Arabic','Noto Kufi Arabic',serif;direction:rtl;color:#241f12;margin:0;font-size:11.5pt;line-height:1.9}
 h1,h2,h3{font-family:'Noto Kufi Arabic',sans-serif;margin:0}
-.page{page-break-after:always}
+.page{page-break-after:always;position:relative;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page:not(.cover)::after{content:'منصة مشكاة';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Noto Kufi Arabic',sans-serif;font-size:44pt;color:rgba(201,162,39,.09);transform:rotate(-24deg);pointer-events:none;z-index:0;white-space:nowrap}
 .cover{height:250mm;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:#12100b;color:#f3e6bf;border-radius:6mm;padding:20mm}
+.cover .logo{width:34mm;height:34mm;object-fit:contain;border-radius:6mm;margin-bottom:6mm;background:#fff}
 .cover .brand{font-size:12pt;letter-spacing:2px;color:#c9a227}
 .cover h1{font-size:30pt;margin:8mm 0 4mm;color:#fff}
 .cover .sub{font-size:15pt;color:#e7d9b0}
@@ -50,6 +52,7 @@ h1,h2,h3{font-family:'Noto Kufi Arabic',sans-serif;margin:0}
 .key{border-top:0.4mm dashed #c9a227;margin-top:3mm;padding-top:2mm;font-size:10pt;color:#3a3220}
 .tag{display:inline-block;background:#c9a227;color:#12100b;border-radius:2mm;padding:0.5mm 2mm;font-size:9pt}
 """
+CSS = CSS_RAW.replace("__LOGO__", os.path.join(ROOT, "public", "logo.jpg"))
 def build(g,s,gname,sname,out):
     les,qz=collect(g,s)
     extra=os.path.join(ROOT,'content','notes-extra',f'{g}-{s}.json')
@@ -57,11 +60,10 @@ def build(g,s,gname,sname,out):
         les=json.load(open(extra,encoding='utf-8')); qz={}
     if not les: return 0
     parts=[]
-    parts.append(f"""<div class="page cover"><div class="brand">مشكاة</div>
+    parts.append(f"""<div class="page cover"><img class="logo" src="file://{ROOT}/public/logo.jpg" alt="شعار منصة مشكاة" /><div class="brand">منصة مشكاة</div>
       <h1>{esc(sname)}</h1><div class="sub">{esc(gname)}</div>
       <div class="rule"></div><div class="sub">مذكرة شاملة — محتوى المنهج كاملًا</div>
-      <div class="rule"></div><div class="teacher">إعداد المعلم: أ / حمادة جمعة</div>
-      <div class="ed">الطبعة الأولى · ١٤٤٨هـ / ٢٠٢٦م</div></div>""")
+      <div class="rule"></div><div class="ed">الطبعة الأولى — ١٤٤٨هـ / ٢٠٢٦م</div></div>""")
     parts.append(f"""<div class="page"><h2 class="h">كيف تستخدم هذه المذكرة</h2>
       <div class="card">هذه مذكرة {esc(sname)} لل{esc(gname)}، وتغطي محتوى المادة في {ar(len(les))} درسًا. لكل درس صفحة شرح وأمثلة، ثم تدريب، ثم مفتاح إجابة مفصّل.</div>
       <div class="card"><b>زمن الدرس:</b> عشر دقائق: أربع للشرح والأمثلة، وست للتدريب، ثم صحّح وأعد ما أخطأت فيه في اليوم التالي.</div>
@@ -89,7 +91,7 @@ def build(g,s,gname,sname,out):
               <div class="card" style="font-size:9.5pt;color:#6e5f3a">لا تنظر في مفتاح الإجابة قبل أن تُكمل التدريب كله.</div></div>""")
     if keys:
         parts.append(f'<div class="page"><h2 class="h">مفتاح الإجابة</h2><div class="card">{"".join(keys)}</div></div>')
-    doc=f"<!doctype html><html lang='ar' dir='rtl'><head><meta charset='utf-8'><style>{CSS}</style></head><body>{''.join(parts)}</body></html>"
+    doc=f"<!doctype html><html lang='ar' dir='rtl'><head><meta charset='utf-8'><title>{sname} — {gname} — مشكاة</title><style>{CSS}</style></head><body>{''.join(parts)}</body></html>"
     os.makedirs(os.path.dirname(out),exist_ok=True)
     open(out,'w',encoding='utf-8').write(doc)
     return len(les)

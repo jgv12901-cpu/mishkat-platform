@@ -36,12 +36,16 @@
       getJSON("/api/library/catalog", { books: [] }),
       getJSON("/quran/index.json", { surahs: [] }),
       getJSON("/hadith/index.json", { collections: [] }),
-      getJSON("/api/notes", { notes: [] })
+      getJSON("/api/notes", { notes: [] }),
+      getJSON("/notes/index.json", [])
     ]).then(function (r) {
       var items = [];
       (r[0].lessons || []).forEach(function (l) {
         items.push({ g: "درس", title: l.title, sub: l.kicker || "", href: "#/lesson/" + l.id,
           extra: (l.intro || "") + " " + (l.unit || ""), n: l.id });
+      });
+      (r[0].lessons || []).forEach(function (l) {
+        items.push({ g: "ملخص", title: "ملخص " + l.title, sub: l.kicker || "", href: "#/summary/" + l.id, extra: l.intro || "", n: "s-" + l.id });
       });
       (r[1].quizzes || []).forEach(function (q) {
         items.push({ g: "تدريب", title: q.title, sub: (q.kicker || "") + (q.count ? " · " + q.count + " سؤالًا" : ""),
@@ -77,6 +81,14 @@
           });
         }
       } catch (e) {}
+      (Array.isArray(r[6]) ? r[6] : []).forEach(function (b) {
+        items.push({ g: "مذكرة PDF", title: b.title, sub: "ملف PDF جاهز للطباعة" + (b.pages ? " · " + b.pages + " صفحة" : ""),
+          href: b.file, extra: "", n: b.file });
+      });
+      var STORIES = [["adam","قصة آدم عليه السلام"],["nuh","قصة نوح والسفينة"],["hud","قصة هود عليه السلام"],["salih","قصة صالح والناقة"],["ibrahim","قصة إبراهيم عليه السلام"],["lut","قصة لوط عليه السلام"],["shuayb","قصة شعيب عليه السلام"],["yusuf","قصة يوسف عليه السلام"],["ayyub","قصة أيوب عليه السلام"],["musa","قصة موسى وفرعون"],["khidr","قصة موسى والخضر"],["dawud","قصة داود عليه السلام"],["zakariya","قصة زكريا ويحيى"],["maryam","قصة مريم عليها السلام"],["luqman","قصة لقمان الحكيم"],["dhulqarnayn","قصة ذي القرنين"],["kahf","قصة أصحاب الكهف"],["fil","قصة أصحاب الفيل"],["talut","قصة طالوت وجالوت"],["yunus","قصة يونس في بطن الحوت"]];
+      STORIES.forEach(function (st) {
+        items.push({ g: "قصة", title: st[1], sub: "قصص من القرآن · تُقرأ وتُسمع", href: "#/qisas/" + st[0], extra: "قصة قرآنية بصوت المنصة", n: st[0] });
+      });
       (r[5].notes || []).forEach(function (n) {
         items.push({ g: "مذكرة", title: n.title, sub: "ملف PDF للقراءة والتحميل",
           href: "#/booklet/" + n.id, extra: n.filename || "", n: n.id });

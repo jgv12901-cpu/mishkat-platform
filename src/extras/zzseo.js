@@ -28,6 +28,10 @@ function __seoEsc(s) {
   return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+
+const __SEO_STORIES = [["adam","قصة آدم عليه السلام"],["nuh","قصة نوح والسفينة"],["hud","قصة هود عليه السلام"],["salih","قصة صالح والناقة"],["ibrahim","قصة إبراهيم عليه السلام"],["lut","قصة لوط عليه السلام"],["shuayb","قصة شعيب عليه السلام"],["yusuf","قصة يوسف عليه السلام"],["ayyub","قصة أيوب عليه السلام"],["musa","قصة موسى وفرعون"],["khidr","قصة موسى والخضر"],["dawud","قصة داود عليه السلام"],["zakariya","قصة زكريا ويحيى"],["maryam","قصة مريم عليها السلام"],["luqman","قصة لقمان الحكيم"],["dhulqarnayn","قصة ذي القرنين"],["kahf","قصة أصحاب الكهف"],["fil","قصة أصحاب الفيل"],["talut","قصة طالوت وجالوت"],["yunus","قصة يونس في بطن الحوت"]];
+const __SEO_STORY_BY_ID = {};
+for (const st of __SEO_STORIES) __SEO_STORY_BY_ID[st[0]] = st[1];
 function __seoLookup(pathname) {
   const p = pathname.replace(/\/+$/, "") || "/";
   if (__SEO_STATIC[p]) {
@@ -39,14 +43,25 @@ function __seoLookup(pathname) {
     const l = LESSON_BY_ID[ml[1]];
     if (l) {
       const secs = (l.sections || []).map((x) => x.heading).filter(Boolean).slice(0, 4).join(" · ");
-      const desc = (l.intro || "").slice(0, 160) || ("درس " + l.title + " على منصة مشكاة");
+      const gname = GRADE_NAME[l.grade] || "";
+      const sname = SUBJECT_NAME[l.subject] || "درس";
+      const desc = ("شرح " + l.title + " — " + sname + " " + gname + ". " + (l.intro || "")).slice(0, 175);
       return {
         path: p, hash: "#/lesson/" + l.id,
-        title: l.title + " — " + (SUBJECT_NAME[l.subject] || "درس") + " · " + __SEO_SITE,
-        desc: secs ? desc + " — " + secs : desc,
+        title: "شرح " + l.title + " — " + sname + " " + gname + " · " + __SEO_SITE,
+        desc: secs ? desc + " " + secs : desc,
         kind: "lesson", lesson: l
       };
     }
+  }
+  const msub = p.match(/^\/subject\/([\w-]+)\/([\w-]+)$/);
+  if (msub && GRADE_NAME[msub[1]] && SUBJECT_NAME[msub[2]]) {
+    return {
+      path: p, hash: "#/subject/" + msub[1] + "/" + msub[2],
+      title: SUBJECT_NAME[msub[2]] + " " + GRADE_NAME[msub[1]] + " — شرح وتدريبات ومذكرة · " + __SEO_SITE,
+      desc: ("كل دروس " + SUBJECT_NAME[msub[2]] + " " + GRADE_NAME[msub[1]] + " مشروحة بالترتيب، مع تدريبات تُصحَّح فورًا وتفسير لكل سؤال، ومذكرة PDF مجانية.").slice(0, 175),
+      kind: "subject", grade: msub[1], subject: msub[2]
+    };
   }
   const mg = p.match(/^\/grade\/([\w-]+)$/);
   if (mg && GRADE_NAME[mg[1]]) {
@@ -75,6 +90,23 @@ function __seoLookup(pathname) {
       desc: "اقرأ السورة واستمع لأكثر من ١٥٠ قارئًا واقرأ التفسير الميسّر داخل منصة مشكاة."
     };
   }
+  const mst = p.match(/^\/qisas\/([\w-]+)$/);
+  if (mst && __SEO_STORY_BY_ID[mst[1]]) {
+    return {
+      path: p, hash: "#/qisas/" + mst[1],
+      title: __SEO_STORY_BY_ID[mst[1]] + " — قصص من القرآن · " + __SEO_SITE,
+      desc: __SEO_STORY_BY_ID[mst[1]] + " بصوت المنصة: قصة كاملة تُقرأ وتُسمع داخل منصة مشكاة، مع الدروس والعبر."
+    };
+  }
+  const mng = p.match(/^\/(notes|books|summaries)\/([\w-]+)$/);
+  if (mng && GRADE_NAME[mng[2]]) {
+    const kind = mng[1] === "notes" ? "مذكرات" : mng[1] === "books" ? "كتب المنصة" : "ملخصات";
+    return {
+      path: p, hash: "#/" + mng[1] + "/" + mng[2],
+      title: kind + " " + GRADE_NAME[mng[2]] + " — " + __SEO_SITE,
+      desc: kind + " " + GRADE_NAME[mng[2]] + " على منصة مشكاة: " + (mng[1] === "notes" ? "مذكرة PDF جاهزة للطباعة لكل مادة." : mng[1] === "books" ? "كتاب لكل مادة من محتوى المنصة بفهرس وفصول كاملة." : "خلاصة كل درس في نقاط سريعة للمراجعة.")
+    };
+  }
   return null;
 }
 
@@ -99,7 +131,8 @@ function __seoJsonLd(info) {
     };
   }
   if (info.kind === "lesson") {
-    const l = info.lesson;
+    if (info.book) parts.push("<p>" + __seoEsc((info.book.era || "") + " · " + (info.book.category || "")) + "</p>");
+  const l = info.lesson;
     return {
       "@context": "https://schema.org",
       "@type": "LearningResource",
@@ -145,12 +178,42 @@ function __seoRender(shell, info) {
     '<meta name="twitter:description" content="' + d + '" />',
     '<meta name="twitter:image" content="' + img + '" />',
     '<script type="application/ld+json">' + JSON.stringify(__seoJsonLd(info)) + "</script>",
+    __seoBody(info),
     info.hash ? ('<script>try{if(!location.hash){history.replaceState(null,"",' + JSON.stringify("/" + info.hash) + ');}}catch(e){}</script>') : ""
   ].filter(Boolean).join("\n");
   return out.replace("</head>", tags + "\n</head>");
 }
 
-function __seoSitemap() {
+
+// نص يُقرأ للزاحف قبل تشغيل التطبيق (التطبيق يستبدل المحتوى عند الإقلاع)
+function __seoBody(info) {
+  const parts = [];
+  parts.push("<h1>" + __seoEsc(info.title) + "</h1>");
+  parts.push("<p>" + __seoEsc(info.desc) + "</p>");
+  const l = info.lesson;
+  if (info.kind === "subject" && info.grade && info.subject) {
+    const list = LESSONS.filter((x) => x.grade === info.grade && x.subject === info.subject);
+    parts.push("<ul>" + list.map((x) => '<li><a href="/lesson/' + __seoEsc(x.id) + '">شرح ' + __seoEsc(x.title) + "</a></li>").join("") + "</ul>");
+    parts.push('<p><a href="/grade/' + __seoEsc(info.grade) + '">' + __seoEsc(GRADE_NAME[info.grade]) + '</a> · <a href="/notes/' + __seoEsc(info.grade) + '">مذكرات ' + __seoEsc(GRADE_NAME[info.grade]) + '</a> · <a href="/summaries/' + __seoEsc(info.grade) + '">ملخصات ' + __seoEsc(GRADE_NAME[info.grade]) + '</a> · <a href="/books/' + __seoEsc(info.grade) + '">كتاب المنصة</a></p>');
+  }
+  if (l) {
+    if (l.intro) parts.push("<p>" + __seoEsc(l.intro) + "</p>");
+    for (const sc of (l.sections || []).slice(0, 12)) {
+      if (sc && sc.heading) parts.push("<h2>" + __seoEsc(sc.heading) + "</h2>");
+      if (sc && sc.body) parts.push("<p>" + __seoEsc(sc.body) + "</p>");
+    }
+    const gid = l.grade, sid = l.subject;
+    const rel = LESSONS.filter((x) => x.grade === gid && x.subject === sid && x.id !== l.id).slice(0, 8);
+    if (rel.length) parts.push("<h2>دروس أخرى في نفس المادة</h2><ul>" + rel.map((x) => '<li><a href="/lesson/' + __seoEsc(x.id) + '">شرح ' + __seoEsc(x.title) + "</a></li>").join("") + "</ul>");
+    parts.push('<p><a href="/subject/' + __seoEsc(gid) + '/' + __seoEsc(sid) + '">كل دروس ' + __seoEsc(SUBJECT_NAME[sid] || "") + " " + __seoEsc(GRADE_NAME[gid] || "") + '</a> · <a href="/summary/' + __seoEsc(l.id) + '">ملخص الدرس</a> · <a href="/quiz/' + __seoEsc(l.id) + '">تدريب الدرس</a> · <a href="/notes/' + __seoEsc(gid) + '">مذكرة ' + __seoEsc(GRADE_NAME[gid] || "") + ' PDF</a> · <a href="/book/' + __seoEsc(gid) + '-' + __seoEsc(sid) + '">كتاب ' + __seoEsc(SUBJECT_NAME[sid] || "") + '</a></p>');
+    parts.push("<p>شرح " + __seoEsc(l.title) + " " + __seoEsc(GRADE_NAME[gid] || "") + " · مذكرة " + __seoEsc(SUBJECT_NAME[sid] || "") + " " + __seoEsc(GRADE_NAME[gid] || "") + " PDF · تدريبات " + __seoEsc(SUBJECT_NAME[sid] || "") + " " + __seoEsc(GRADE_NAME[gid] || "") + " مع الشرح</p>");
+    parts.push("<p><a href=\"/grades\">كل الصفوف</a> · <a href=\"/quizzes\">التدريبات</a> · <a href=\"/library\">المكتبة</a> · <a href=\"/sheer\">الشعر</a> · <a href=\"/qisas\">قصص القرآن</a></p>");
+  }
+  const html = '<div id="seo-text" style="max-width:820px;margin:0 auto;padding:18px;font-family:inherit;line-height:1.9">' + parts.join("") + "</div>";
+  return '<script>document.addEventListener("DOMContentLoaded",function(){var e=document.getElementById("seo-text");if(e&&document.querySelector("#app [data-ready],#app .mk-skel")){e.remove();}});</script>' + html;
+}
+
+function __seoSitemap(extraXml) {
   const today = new Date().toISOString().slice(0, 10);
   const rows = [];
   const add = (loc, pri, freq, mod) => rows.push({ loc: __SEO_ORIGIN + loc, pri, freq, mod: mod || today });
@@ -167,10 +230,22 @@ function __seoSitemap() {
   add("/research", "0.5", "monthly");
   add("/creations", "0.5", "weekly");
   for (const l of LESSONS) add("/lesson/" + l.id, "0.8", "monthly");
+  for (const g of Object.keys(GRADE_NAME)) { add("/grade/" + g, "0.7", "monthly"); add("/notes/" + g, "0.6", "monthly"); add("/books/" + g, "0.6", "monthly"); add("/summaries/" + g, "0.6", "monthly"); }
+  const __seenSub = {};
+  for (const l of LESSONS) { const k = l.grade + "/" + l.subject; if (!__seenSub[k]) { __seenSub[k] = 1; add("/subject/" + k, "0.7", "monthly"); } }
+  for (const st of __SEO_STORIES) add("/qisas/" + st[0], "0.6", "monthly");
+  add("/notes", "0.6", "weekly");
+  add("/summaries", "0.6", "weekly");
+  add("/books", "0.6", "weekly");
+  add("/ulum/adab", "0.6", "monthly");
+  add("/sheer", "0.7", "weekly");
+  add("/index", "0.7", "weekly");
+  add("/qisas", "0.7", "weekly");
   let xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
   for (const r of rows) {
     xml += "<url><loc>" + __seoEsc(r.loc) + "</loc><lastmod>" + r.mod + "</lastmod><changefreq>" + r.freq + "</changefreq><priority>" + r.pri + "</priority></url>\n";
   }
+  xml += (extraXml || "");
   xml += "</urlset>\n";
   return xml;
 }
@@ -187,12 +262,26 @@ worker_default.fetch = async function (req, env, ctx) {
       });
     }
     if (url.pathname === "/sitemap.xml") {
-      return new Response(req.method === "HEAD" ? null : __seoSitemap(), {
+      let extraXml = "";
+      try {
+        const rows = await env.DB.prepare("SELECT n, title, author, category FROM library_books WHERE COALESCE(cleared,1)=1 ORDER BY n ASC LIMIT 500").all();
+        for (const b of (rows.results || [])) extraXml += "<url><loc>" + __seoEsc(__SEO_ORIGIN + "/k/" + b.n) + "</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>\n";
+      } catch (e) {}
+      return new Response(req.method === "HEAD" ? null : __seoSitemap(extraXml), {
         status: 200,
         headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=1800" }
       });
     }
-    const info = __seoLookup(url.pathname);
+    let info = __seoLookup(url.pathname);
+    const mk = url.pathname.match(/^\/k\/(\d{1,4})$/);
+    if (!info && mk) {
+      try {
+        const b = await env.DB.prepare("SELECT n, title, author, category, era, note FROM library_books WHERE n = ? AND COALESCE(cleared,1)=1").bind(Number(mk[1])).first();
+        if (b) info = { path: url.pathname, hash: "#/k/" + b.n, kind: "book", book: b,
+          title: b.title + (b.author ? " — " + b.author : "") + " · " + __SEO_SITE,
+          desc: ((b.note || "") + " كتاب " + b.title + " يُقرأ كاملًا داخل منصة مشكاة" + (b.category ? " · " + b.category : "")).slice(0, 175) };
+      } catch (e) {}
+    }
     if (info) {
       try {
         const shell = await __seoShell(env, url);
