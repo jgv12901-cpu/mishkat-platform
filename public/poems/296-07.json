@@ -4,23 +4,33 @@
  "poet": "الإمام الشافعي",
  "book": 296,
  "bookTitle": "ديوان الإمام الشافعي",
- "audio": "/audio/poems/296-07-fitna-azima.mp3?v=2",
+ "parts": [
+  {
+   "audio": "/audio/poems/296-07-fitna-azima.mp3?v=3",
+   "duration": 19.65
+  }
+ ],
+ "audio": "/audio/poems/296-07-fitna-azima.mp3?v=3",
  "duration": 19.65,
  "verses": [
   {
    "text": "فَسَادٌ كَبِيرٌ عَالِمٌ مُتَهَتِّكٌ",
+   "part": 0,
    "start": 4.83
   },
   {
    "text": "وَأَكْبَرُ مِنْهُ جَاهِلٌ مُتَنَسِّكُ",
+   "part": 0,
    "start": 9.19
   },
   {
    "text": "هُمَا فِتْنَةٌ فِي الْعَالَمَيْنِ عَظِيمَةٌ",
+   "part": 0,
    "start": 14.16
   },
   {
    "text": "لِمَنْ بِهِمَا فِي دِينِهِ يَتَمَسَّكُ",
+   "part": 0,
    "start": null
   }
  ]

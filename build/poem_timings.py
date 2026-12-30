@@ -52,24 +52,40 @@ def main():
     made = 0
     for book, b in idx["books"].items():
         for p in b["poems"]:
+            parts = p.get("parts") or [{"file": p["file"], "sec": p.get("sec")}]
             cand = glob.glob(os.path.join(TXT, p["id"] + "*.txt"))
             if not cand:
                 print("skip (no text):", p["id"])
                 continue
             txt = cand[0]
-            lines = [l.strip() for l in open(txt, encoding="utf-8").read().split("\n") if l.strip()]
-            mp3 = os.path.join(AUD, p["file"])
-            starts, ends, dur = silences(mp3)
-            starts_ts = timings(lines, starts, ends, dur)
+            vq = "?v=" + str(idx.get("v")) if idx.get("v") else ""
+            verses, out_parts, offset = [], [], 0.0
+            for pi, part in enumerate(parts):
+                tf = glob.glob(os.path.join(TXT, part["file"].replace(".mp3", "") + ".txt"))
+                if not tf:
+                    print("skip part (no text):", part["file"])
+                    continue
+                lines = [l.strip() for l in open(tf[0], encoding="utf-8").read().split("\n") if l.strip()]
+                mp3 = os.path.join(AUD, part["file"])
+                starts, ends, dur = silences(mp3)
+                starts_ts = timings(lines, starts, ends, dur)
+                out_parts.append({"audio": "/audio/poems/" + part["file"] + vq, "duration": round(dur, 2)})
+                for i, l in enumerate(lines):
+                    st = starts_ts[i] if i < len(starts_ts) else None
+                    verses.append({"text": l, "part": pi, "start": st})
+                offset += dur
+            if not out_parts:
+                continue
             data = {
                 "id": p["id"],
                 "title": p["title"],
                 "poet": p["poet"],
                 "book": int(book),
                 "bookTitle": b["title"],
-                "audio": "/audio/poems/" + p["file"] + ("?v=" + str(idx.get("v")) if idx.get("v") else ""),
-                "duration": round(dur, 2),
-                "verses": [{"text": l, "start": (starts_ts[i] if i < len(starts_ts) else None)} for i, l in enumerate(lines)],
+                "parts": out_parts,
+                "audio": out_parts[0]["audio"],
+                "duration": round(offset, 2),
+                "verses": verses,
             }
             json.dump(data, open(os.path.join(OUT, p["id"] + ".json"), "w", encoding="utf-8"),
                       ensure_ascii=False, indent=1)

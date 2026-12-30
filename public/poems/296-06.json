@@ -4,23 +4,33 @@
  "poet": "الإمام الشافعي",
  "book": 296,
  "bookTitle": "ديوان الإمام الشافعي",
- "audio": "/audio/poems/296-06-qudat-aldahr.mp3?v=2",
+ "parts": [
+  {
+   "audio": "/audio/poems/296-06-qudat-aldahr.mp3?v=3",
+   "duration": 13.01
+  }
+ ],
+ "audio": "/audio/poems/296-06-qudat-aldahr.mp3?v=3",
  "duration": 13.01,
  "verses": [
   {
    "text": "قُضَاةُ الدَّهْرِ قَدْ ضَلُّوا",
+   "part": 0,
    "start": 2.68
   },
   {
    "text": "فَقَدْ بَانَتْ خَسَارَتُهُمْ",
+   "part": 0,
    "start": 6.03
   },
   {
    "text": "فَبَاعُوا الدِّينَ بِالدُّنْيَا",
+   "part": 0,
    "start": 9.28
   },
   {
    "text": "فَمَا رَبِحَتْ تِجَارَتُهُمْ",
+   "part": 0,
    "start": null
   }
  ]

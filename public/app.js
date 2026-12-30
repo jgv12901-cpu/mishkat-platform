@@ -482,7 +482,7 @@ const QP = (() => {
 
 // ===== فقاعة الصوت العائمة: تظهر أول ما تخرج من صفحة الصوت وهو شغّال، وتتبع المقطع الحالي =====
 const AUDIO_BUBBLE = (() => {
-  let box = null, prog = null, ttlEl = null, subEl = null, playBtn = null, openEl = null, timer = null, shrinkT = null;
+  let box = null, prog = null, ttlEl = null, subEl = null, playBtn = null, openEl = null, timer = null, shrinkT = null, timeEl = null;
   const mmss = (v) => { v = Math.max(0, Math.floor(v || 0)); return Math.floor(v / 60) + ":" + String(v % 60).padStart(2, "0"); };
   const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
   const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg>';
@@ -498,7 +498,8 @@ const AUDIO_BUBBLE = (() => {
       <span class="ab-txt"><b id="abTitle"></b><span id="abSub"></span></span>
       <a class="ab-open" id="abOpen" href="#/">فتح</a>
       <button class="ab-close" id="abClose" type="button" aria-label="إخفاء الفقاعة">إخفاء</button>
-      <span class="ab-bar"><i id="abProg"></i></span>`;
+      <span class="ab-bar"><i id="abProg"></i></span>
+      <span class="ab-time" id="abTime" dir="ltr">0:00</span>`;
     document.body.appendChild(box);
     prog = box.querySelector("#abProg");
     ttlEl = box.querySelector("#abTitle");
@@ -512,16 +513,51 @@ const AUDIO_BUBBLE = (() => {
       sync();
     });
     box.querySelector("#abClose").addEventListener("click", () => { QP.close(); sync(); });
-    // لمسة على القرص تفتح التحكم، ويسكن تاني بعد ٧ ثواني
+    // ==== سحب القرص في أي حتة على الشاشة + لمسة تفتح التحكم ====
+    timeEl = box.querySelector("#abTime");
+    const W = 58, H = 58;
+    const place = (x, y) => {
+      const maxX = Math.max(6, innerWidth - W - 6), maxY = Math.max(6, innerHeight - H - 6);
+      x = Math.max(6, Math.min(maxX, x)); y = Math.max(6, Math.min(maxY, y));
+      box.style.inset = "auto"; box.style.right = "auto"; box.style.bottom = "auto"; box.style.insetInlineEnd = "auto";
+      box.style.left = x + "px"; box.style.top = y + "px";
+      try { localStorage.setItem("mk_bubble_pos", JSON.stringify({ x: Math.round(x), y: Math.round(y) })); } catch (e) {}
+      return { x, y };
+    };
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem("mk_bubble_pos") || "null"); } catch (e) {}
+    if (saved && typeof saved.x === "number") place(saved.x, saved.y);
+    else place(14, innerHeight - 96 - H);
+    let drag = null, moved = false;
+    const openControls = () => {
+      box.classList.remove("mini");
+      box.classList.add("open");
+      clearTimeout(shrinkT);
+      shrinkT = setTimeout(() => { if (box && box.classList.contains("open")) { box.classList.remove("open"); box.classList.add("mini"); } }, 7000);
+    };
     box.addEventListener("pointerdown", (ev) => {
-      if (box.classList.contains("mini")) {
-        ev.preventDefault();
-        box.classList.remove("mini");
-        box.classList.add("open");
-        clearTimeout(shrinkT);
-        shrinkT = setTimeout(() => { if (box && box.classList.contains("open")) { box.classList.remove("open"); box.classList.add("mini"); } }, 7000);
-      }
+      if (box.classList.contains("open")) return;
+      ev.preventDefault();
+      moved = false;
+      const r = box.getBoundingClientRect();
+      drag = { sx: ev.clientX, sy: ev.clientY, ox: r.left, oy: r.top };
+      try { box.setPointerCapture(ev.pointerId); } catch (e) {}
     });
+    box.addEventListener("pointermove", (ev) => {
+      if (!drag) return;
+      const dx = ev.clientX - drag.sx, dy = ev.clientY - drag.sy;
+      if (!moved && Math.abs(dx) + Math.abs(dy) < 8) return;
+      moved = true;
+      place(drag.ox + dx, drag.oy + dy);
+    });
+    const endDrag = () => {
+      if (drag && !moved) openControls();
+      drag = null;
+      moved = false;
+    };
+    box.addEventListener("pointerup", endDrag);
+    box.addEventListener("pointercancel", () => { drag = null; moved = false; });
+    addEventListener("resize", () => { const r = box.getBoundingClientRect(); place(r.left, r.top); });
     timer = setInterval(() => { if (box && box.classList.contains("on")) paint(); }, 500);
 
   }
@@ -534,6 +570,7 @@ const AUDIO_BUBBLE = (() => {
     prog.style.width = dur ? Math.min(100, (el.currentTime / dur) * 100) + "%" : "0%";
     playBtn.innerHTML = el.paused ? PLAY : PAUSE;
     openEl.href = QP.href || "#/";
+    if (timeEl) timeEl.textContent = mmss(el.currentTime) + " / " + mmss(dur);
   }
   function sync() {
     bind();
@@ -3887,6 +3924,7 @@ async function poemPage(id) {
     app.innerHTML = `<div class="card"><h2>القصيدة غير موجودة</h2><a class="btn" href="#/sheer">قصائد المنصة</a></div>`;
     return;
   }
+  const parts = d.parts && d.parts.length ? d.parts : [{ audio: d.audio, duration: d.duration }];
   const mmss = (v) => { v = Math.max(0, Math.floor(v || 0)); return Math.floor(v / 60) + ":" + String(v % 60).padStart(2, "0"); };
   app.innerHTML = `
     <a class="small" href="#/k/${d.book}">← ${esc(d.bookTitle || "الكتاب")}</a>
@@ -3895,29 +3933,41 @@ async function poemPage(id) {
       <button class="btn lime" id="poemPlay" type="button">${ico("play")}<span>اسمع القصيدة</span></button>
       <span class="small" id="poemPos">0:00 / ${mmss(d.duration)}</span>
     </div>
+    ${parts.length > 1 ? `<p class="small" id="poemPart" style="text-align:center;margin:-6px 0 10px">الجزء ١ من ${parts.length}</p>` : ""}
     <article class="card poem-sheet" id="poemSheet">
-      ${d.verses.map((v, i) => `<p class="bayt" data-i="${i}" data-t="${v.start == null ? "" : v.start}">${esc(v.text)}</p>`).join("")}
+      ${d.verses.map((v, i) => `<p class="bayt" data-i="${i}" data-p="${v.part || 0}" data-t="${v.start == null ? "" : v.start}">${esc(v.text)}</p>`).join("")}
     </article>
     <p class="small" style="text-align:center">تسجيل صوتي · منصة مشكاة</p>`;
 
   const rows = Array.from(document.querySelectorAll(".poem-sheet .bayt"));
   const btn = document.getElementById("poemPlay");
   const pos = document.getElementById("poemPos");
-  const key = "poem:" + d.id;
-  const starts = rows.map((r) => (r.getAttribute("data-t") === "" ? null : Number(r.getAttribute("data-t"))));
-  let lastActive = -1;
+  const partLbl = document.getElementById("poemPart");
+  const baseKey = "poem:" + d.id;
+  const metas = rows.map((r) => ({ p: Number(r.getAttribute("data-p")) || 0, t: r.getAttribute("data-t") === "" ? null : Number(r.getAttribute("data-t")) }));
+  const startsAt = (i) => parts.slice(0, i).reduce((a, x) => a + (Number(x.duration) || 0), 0);
+  let curPart = 0, lastActive = -1;
+
+  const open = (i, autoplay) => {
+    curPart = i;
+    try { const prev = QP.el; if (prev && prev !== QP.base) { prev.pause(); QP.release(); } } catch (e) {}
+    QP.openTrack(baseKey + ":" + i, parts[i].audio, d.title + (parts.length > 1 ? " — الجزء " + (i + 1) : ""), d.poet, "#/poem/" + d.id);
+    if (autoplay) { const pr = QP.base.play(); if (pr && pr.catch) pr.catch(() => {}); }
+    setTimeout(paint, 80);
+  };
   const paint = () => {
     const el = QP.base;
-    const mine = (QP.n || "") === key;
+    const mine = (QP.n || "") === baseKey + ":" + curPart;
     const t = mine ? el.currentTime || 0 : 0;
     btn.innerHTML = (mine && !el.paused ? ico("pause") : ico("play")) + "<span>" + (mine && !el.paused ? "إيقاف مؤقت" : "اسمع القصيدة") + "</span>";
-    pos.textContent = mmss(t) + " / " + mmss(d.duration);
+    pos.textContent = mmss(startsAt(curPart) + t) + " / " + mmss(d.duration);
+    if (partLbl) partLbl.textContent = "الجزء " + (curPart + 1) + " من " + parts.length;
     if (!mine) { rows.forEach((r) => r.classList.remove("now")); lastActive = -1; return; }
     let idx = -1;
-    for (let i = 0; i < starts.length; i++) {
-      const st = starts[i];
-      if (st == null) continue;
-      if (t >= st - 0.05) idx = i;
+    for (let i = 0; i < metas.length; i++) {
+      const m = metas[i];
+      if (m.p !== curPart || m.t == null) continue;
+      if (t >= m.t - 0.05) idx = i;
     }
     if (idx !== lastActive) {
       rows.forEach((r, i) => r.classList.toggle("now", i === idx));
@@ -3934,18 +3984,19 @@ async function poemPage(id) {
   };
   btn.addEventListener("click", () => {
     const el = QP.base;
-    if ((QP.n || "") === key && el.getAttribute("src")) {
+    if ((QP.n || "") === baseKey + ":" + curPart && el.getAttribute("src")) {
       if (el.paused) { const p1 = el.play(); if (p1 && p1.catch) p1.catch(() => {}); }
       else el.pause();
-    } else {
-      try { const prev = QP.el; if (prev && prev !== QP.base) { prev.pause(); QP.release(); } } catch (e) {}
-      QP.openTrack(key, d.audio, d.title, d.poet, "#/poem/" + d.id);
-      const pr = QP.base.play();
-      if (pr && pr.catch) pr.catch(() => {});
+      setTimeout(paint, 80);
+      return;
     }
-    setTimeout(paint, 80);
+    open(curPart, true);
   });
   QP.base.addEventListener("timeupdate", paint);
+  QP.base.addEventListener("ended", () => {
+    if ((QP.n || "") !== baseKey + ":" + curPart) return;
+    if (curPart + 1 < parts.length) open(curPart + 1, true);
+  });
   QP.sub(() => setTimeout(paint, 40));
   paint();
 }
