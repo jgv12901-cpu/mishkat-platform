@@ -1521,3 +1521,17 @@ body .audio-bubble.open .ab-txt span{color:#cbbf9e}
 /* أيقونة الكروت تفضل بنفس الحجم مهما طال العنوان */
 .sec-tile>.sec-icon,.qd-tile>.qd-icon{flex:0 0 auto;align-self:flex-start;width:46px;height:46px;min-width:46px;min-height:46px}
 .sec-tile>.sec-icon img,.sec-tile .note-tile-logo{width:100%;height:100%;object-fit:contain;display:block;border-radius:12px}
+
+/* كروت المذكرات: الارتفاع يتمدد مع المحتوى، ومفيش قص */
+#app .grid{grid-auto-rows:auto}
+#app .grid>.sec-tile{height:auto!important;min-height:0!important;max-height:none!important;justify-content:flex-start!important;
+  overflow:visible!important;padding:18px!important;align-items:flex-start}
+#app .grid>.sec-tile>strong{width:100%}
+#app .grid>.sec-tile>small{width:100%}
+
+/* كروت المذكرات: مربّعة الأبعاد بقت ممنوعة، والارتفاع يتمدد مع النص */
+#app .grid>.note-tile{aspect-ratio:auto!important;min-height:96px;justify-content:flex-start!important;overflow:visible!important}
+#app .grid:has(.note-tile){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+@media(min-width:760px){#app .grid:has(.note-tile){grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px!important}}
+#app .grid>.note-tile>strong{font-size:14px!important;line-height:1.4!important}
+#app .grid>.note-tile>small{font-size:11.5px!important;line-height:1.45!important}
