@@ -1250,9 +1250,30 @@
       '<span class="adhan-logo-word">الأذان</span></span>' +
       '<span class="adhan-txt"><b>أذان ' + (PR_NAMES[key] || "") + '</b><span class="small">حان الآن وقت الصلاة</span></span>' +
       '<button type="button" class="adhan-btn" id="adhanMute" aria-label="إسكات الأذان">\u{1F50A}</button>' +
-      '<button type="button" class="adhan-btn" id="adhanClose" aria-label="إغلاق">\u2715</button>';
+      '<button type="button" class="adhan-btn" id="adhanClose" aria-label="إغلاق">\u2715</button>' +
+      (window.__MK_PREEMPTED ? '<button type="button" class="adhan-resume" id="adhanResume">\u25B6 رجّع اللي كنت بتسمعه</button>' : '');
     document.body.appendChild(b);
     const au = prState.audio;
+    const resumeBtn = document.getElementById("adhanResume");
+    if (resumeBtn) resumeBtn.addEventListener("click", function () {
+      const pre = window.__MK_PREEMPTED;
+      window.__MK_PREEMPTED = null;
+      try { if (au) { au.pause(); au.currentTime = 0; } } catch (e) {}
+      try { if (window.__MK_ADHAN_DONE) window.__MK_ADHAN_DONE(); } catch (e) {}
+      try {
+        if (pre && pre.el) {
+          const el = pre.el;
+          const cur = String(el.currentSrc || el.src || "");
+          if (pre.src && cur !== pre.src) {
+            el.src = pre.src;
+            el.addEventListener("loadedmetadata", function () { try { el.currentTime = pre.t || 0; } catch (e) {} }, { once: true });
+          } else { try { el.currentTime = pre.t || 0; } catch (e) {} }
+          const pr = el.play();
+          if (pr && pr.catch) pr.catch(function () {});
+        }
+      } catch (e) {}
+      b.remove();
+    });
     document.getElementById("adhanMute").addEventListener("click", function () {
       if (!au) return;
       au.muted = !au.muted;
@@ -1264,6 +1285,7 @@
       b.classList.toggle("open");
     });
     document.getElementById("adhanClose").addEventListener("click", () => {
+      window.__MK_PREEMPTED = null;
       try { if (au) { au.pause(); au.currentTime = 0; } } catch (e) {}
       try { if (window.__MK_ADHAN_DONE) window.__MK_ADHAN_DONE(); } catch (e) {}
       b.remove();
@@ -1275,10 +1297,12 @@
     if (localStorage.getItem(dayKey) === "1") return;
     const markDone = () => { try { localStorage.setItem(dayKey, "1"); } catch (e) {} };
     try { window.__MK_ADHAN_DONE = markDone; } catch (e) {}
+    // نفتكر اللي كان شغّال قبل الأذان، وبعدين نعرض الفقاعة بزر الرجوع
+    try { if (window.mkPlayingSnapshot) window.mkPlayingSnapshot(); } catch (e) {}
     // الفقاعة تظهر دائمًا في وقت الأذان، حتى لو المتصفح منع تشغيل الصوت تلقائيًا
     try { prBubble(key); } catch (e) {}
     try {
-      if (!prState.audio) prState.audio = mkReg(new Audio("/audio/adhan.mp3"));
+      if (!prState.audio) { prState.audio = mkReg(new Audio("/audio/adhan.mp3")); try { prState.audio.setAttribute("data-noadopt", "1"); } catch (e) {} }
       prState.audio.muted = false;
       prState.audio.currentTime = 0;
       const pr = prState.audio.play();
@@ -1304,7 +1328,7 @@
   }
   function prUnlock() {
     try {
-      if (!prState.audio) prState.audio = mkReg(new Audio("/audio/adhan.mp3"));
+      if (!prState.audio) { prState.audio = mkReg(new Audio("/audio/adhan.mp3")); try { prState.audio.setAttribute("data-noadopt", "1"); } catch (e) {} }
       prState.audio.muted = true;
       const p = prState.audio.play();
       if (p && p.then) p.then(() => { prState.audio.pause(); prState.audio.currentTime = 0; prState.audio.muted = false; }).catch(() => { prState.audio.muted = false; });

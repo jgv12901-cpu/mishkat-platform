@@ -717,9 +717,19 @@ function mkRegisterAudio(el) {
   return el;
 }
 function mkStopOthers(keep) {
+  // لو اللي بيقطع الصوت هو الأذان، نفتكر اللي كان شغال عشان نقدر نرجّعه
+  var byAdhan = false;
+  try { byAdhan = /adhan\.mp3/.test(String(keep && (keep.currentSrc || keep.src || keep.getAttribute("src") || ""))); } catch (e) {}
   MK_AUDIOS.forEach((a) => {
     if (a === keep) return;
-    try { if (!a.paused && !a.muted) a.pause(); } catch (e) {}
+    try {
+      if (!a.paused && !a.muted) {
+        if (byAdhan && a.currentTime > 1) {
+          window.__MK_PREEMPTED = { src: a.currentSrc || a.src || "", t: a.currentTime, el: a, key: (a === QP.el ? QP.key : "") };
+        }
+        a.pause();
+      }
+    } catch (e) {}
   });
   try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
 }
@@ -729,6 +739,20 @@ function mkAnyAudioPlaying() {
   try { if (window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) on = true; } catch (e) {}
   return on;
 }
+// نفتكر اللي شغّال دلوقتي قبل ما الأذان يقطعه (عشان زر «رجّع اللي كنت بتسمعه»)
+function mkPlayingSnapshot() {
+  var found = null;
+  MK_AUDIOS.forEach((a) => {
+    try {
+      if (a.paused || a.muted) return;
+      if (/adhan\.mp3/.test(String(a.currentSrc || a.src || ""))) return;
+      found = { src: a.currentSrc || a.src || "", t: a.currentTime, el: a, key: (a === QP.el ? QP.key : "") };
+    } catch (e) {}
+  });
+  if (found) window.__MK_PREEMPTED = found;
+  return found;
+}
+window.mkPlayingSnapshot = mkPlayingSnapshot;
 window.mkRegisterAudio = mkRegisterAudio;
 window.mkStopOthers = mkStopOthers;
 window.mkAnyAudioPlaying = mkAnyAudioPlaying;
