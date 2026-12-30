@@ -1448,7 +1448,7 @@ body .audio-bubble.open .ab-txt span{color:#cbbf9e}
 .audio-card .ab-play{position:absolute;inset-inline-end:11px;top:9px;width:32px;height:32px;border-radius:50%;border:1px solid #C9A227;background:#2a2316;color:#F0E2B8;display:grid;place-items:center;padding:0}
 .audio-card .ab-play svg{width:16px;height:16px}
 .audio-card .ab-txt{padding-inline-end:40px}
-.audio-card .ab-open,.audio-card .ab-close{font-size:12px;border-radius:9px;padding:6px 10px;text-decoration:none;white-space:nowrap;text-align:center}
+.audio-card .ab-open,.audio-card .ab-close{font-size:13px;border-radius:10px;padding:0 12px;text-decoration:none;white-space:nowrap;text-align:center;min-height:44px;display:flex;align-items:center;justify-content:center}
 .audio-card .ab-open{color:#14110c;background:#E4C878;flex:1}
 .audio-card .ab-close{color:#cbbf9e;background:transparent;border:1px solid rgba(201,162,39,.45)}
 .audio-card .ab-bar{display:block;height:3px;background:rgba(201,162,39,.22);border-radius:3px;overflow:hidden;margin-top:2px}
@@ -1458,4 +1458,4 @@ body .audio-bubble.open .ab-txt span{color:#cbbf9e}
 /* زر X لإخفاء الكروت */
 .card-x{flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:1px solid rgba(201,162,39,.5);background:transparent;color:#6b6047;font-size:15px;line-height:1;display:grid;place-items:center;cursor:pointer;font-family:inherit}
 .card-x:hover,.card-x:focus-visible{background:rgba(201,162,39,.16);color:#3a3220}
-.audio-card .ab-close{font-size:13px;padding:6px 9px;min-width:34px}
+.audio-card .ab-close{min-width:44px;font-size:16px;touch-action:manipulation}

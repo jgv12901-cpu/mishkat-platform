@@ -113,24 +113,24 @@ const Sound = (() => {
       if (!muted) beep(880, 0.1, "sine", 0.05);
       return muted;
     },
-    // دوسة ناعمة: نبضة قصيرة مفلترة بدل الصفير
+    // دوسة ناعمة: نقرة خشبية دافئة منخفضة (بدون صفير)
     tap() {
       if (muted) return;
       const c = ac(); if (!c) return;
       const t0 = c.currentTime;
       const o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
-      o.type = "sine";
-      o.frequency.setValueAtTime(1180, t0);
-      o.frequency.exponentialRampToValueAtTime(520, t0 + 0.045);
-      f.type = "lowpass"; f.frequency.value = 2600;
+      o.type = "triangle";
+      o.frequency.setValueAtTime(430, t0);
+      o.frequency.exponentialRampToValueAtTime(300, t0 + 0.07);
+      f.type = "lowpass"; f.frequency.value = 1500; f.Q.value = 0.6;
       g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(0.035, t0 + 0.004);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.028, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.11);
       o.connect(f).connect(g).connect(c.destination);
-      o.start(t0); o.stop(t0 + 0.08);
+      o.start(t0); o.stop(t0 + 0.14);
     },
-    // اختيار: نقرة أدفأ
-    select() { this.tap(); beep(880, 0.05, "sine", 0.018, 0.03); },
+    // اختيار: نفس النقرة بلمسة أنعم وأعمق
+    select() { this.tap(); },
     // تنبيه/إرسال: نغمتان ناعمتان (دو-صول) مع صدى قصير
     send() {
       if (muted) return;
@@ -560,7 +560,13 @@ const AUDIO_BUBBLE = (() => {
       else el.pause();
       setTimeout(sync, 60);
     });
-    card.querySelector("#abClose").addEventListener("click", () => { QP.close(); sync(); });
+    card.querySelector("#abClose").addEventListener("click", (ev) => {
+      ev.preventDefault(); ev.stopPropagation();
+      try { QP.close(); } catch (e) {}
+      card.classList.remove("on");
+      box.classList.remove("on");
+      try { document.body.classList.remove("mk-bubble-on"); } catch (e) {}
+    });
 
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem("mk_bubble_pos") || "null"); } catch (e) {}
@@ -610,7 +616,7 @@ const AUDIO_BUBBLE = (() => {
   function sync() {
     bind();
     const el = QP.el;
-    const has = !!(el && (el.getAttribute("src") || el.currentSrc));
+    const has = !!(el && el.getAttribute("src"));
     const isLesson = (QP.n || "").indexOf("lesson:") === 0;
     const here = (QP.href || "").replace(/\?.*$/, "");
     const now = (location.hash || "#/").replace(/\?.*$/, "");
