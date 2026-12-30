@@ -1436,3 +1436,21 @@ body .audio-bubble{touch-action:none}
 /* الكارت المفتوح: مسافة بين اسم المقطع والحالة عشان ميبقوش لازقين */
 body .audio-bubble.open .ab-txt b{margin-inline-end:8px}
 body .audio-bubble.open .ab-txt span{color:#cbbf9e}
+
+/* ===== الفقاعة الجديدة: قرص ثابت + كارت تحكم منفصل جنبه ===== */
+.audio-card{position:fixed;z-index:9401;display:none;flex-direction:column;gap:6px;
+  background:linear-gradient(180deg,#231d12,#14110c);border:1px solid #C9A227;border-radius:16px;
+  padding:9px 11px 10px;color:#F0E2B8;box-shadow:0 10px 28px rgba(0,0,0,.55);max-width:min(300px,calc(100vw - 24px))}
+.audio-card.on{display:flex}
+.audio-card .ab-txt{display:flex;flex-direction:column;line-height:1.3;gap:2px}
+.audio-card .ab-txt b{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.audio-card .ab-txt span{font-size:11px;color:#cbbf9e}
+.audio-card .ab-play{position:absolute;inset-inline-end:11px;top:9px;width:32px;height:32px;border-radius:50%;border:1px solid #C9A227;background:#2a2316;color:#F0E2B8;display:grid;place-items:center;padding:0}
+.audio-card .ab-play svg{width:16px;height:16px}
+.audio-card .ab-txt{padding-inline-end:40px}
+.audio-card .ab-open,.audio-card .ab-close{font-size:12px;border-radius:9px;padding:6px 10px;text-decoration:none;white-space:nowrap;text-align:center}
+.audio-card .ab-open{color:#14110c;background:#E4C878;flex:1}
+.audio-card .ab-close{color:#cbbf9e;background:transparent;border:1px solid rgba(201,162,39,.45)}
+.audio-card .ab-bar{display:block;height:3px;background:rgba(201,162,39,.22);border-radius:3px;overflow:hidden;margin-top:2px}
+.audio-card .ab-bar i{display:block;height:100%;width:0;background:#E4C878;transition:width .3s linear}
+.audio-card .ab-row{display:flex;gap:8px;align-items:center}

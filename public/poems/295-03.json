@@ -6,16 +6,20 @@
  "bookTitle": "المعلقات العشر",
  "parts": [
   {
-   "audio": "/audio/poems/295-03a-zuhayr.mp3?v=4",
+   "audio": "/audio/poems/295-03a-zuhayr.mp3?v=6",
    "duration": 232.07
   },
   {
-   "audio": "/audio/poems/295-03b-zuhayr.mp3?v=4",
+   "audio": "/audio/poems/295-03b-zuhayr.mp3?v=6",
    "duration": 272.8
+  },
+  {
+   "audio": "/audio/poems/295-03c-zuhayr.mp3?v=6",
+   "duration": 20.42
   }
  ],
- "audio": "/audio/poems/295-03a-zuhayr.mp3?v=4",
- "duration": 504.86,
+ "audio": "/audio/poems/295-03a-zuhayr.mp3?v=6",
+ "duration": 525.28,
  "verses": [
   {
    "text": "أَمِنْ أُمِّ أَوْفَى دِمْنَةٌ لَمْ تَكَلَّمِ",
@@ -615,6 +619,26 @@
   {
    "text": "فَلَمْ يَبْقَ إَلا صُورَةُ اللَّحْمِ وَالدَّمِ",
    "part": 1,
+   "start": null
+  },
+  {
+   "text": "وَإِنَّ سَفَاهَ الشَّيْخِ لَا حِلْمَ بَعْدَهُ",
+   "part": 2,
+   "start": 4.37
+  },
+  {
+   "text": "وَإِنَّ الْفَتَى بَعْدَ السَّفَاهَةِ يَحْلُمِ",
+   "part": 2,
+   "start": 9.22
+  },
+  {
+   "text": "سَأَلْنَا فَأَعْطَيْتُمْ وَعُدْنَا فَعُدْتُمْ",
+   "part": 2,
+   "start": 14.78
+  },
+  {
+   "text": "وَمَنْ أَكْثَرَ التِّسْآلَ يَوْماً سَيُحْرَمِ",
+   "part": 2,
    "start": null
   }
  ]

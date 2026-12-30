@@ -482,80 +482,85 @@ const QP = (() => {
 
 // ===== فقاعة الصوت العائمة: تظهر أول ما تخرج من صفحة الصوت وهو شغّال، وتتبع المقطع الحالي =====
 const AUDIO_BUBBLE = (() => {
-  let box = null, prog = null, ttlEl = null, subEl = null, playBtn = null, openEl = null, timer = null, shrinkT = null, timeEl = null;
+  let box = null, card = null, prog = null, ttlEl = null, subEl = null, playBtn = null, openEl = null, timer = null, shrinkT = null, timeEl = null;
   const mmss = (v) => { v = Math.max(0, Math.floor(v || 0)); return Math.floor(v / 60) + ":" + String(v % 60).padStart(2, "0"); };
   const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
   const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg>';
+  const W = 58, H = 58;
+  let curPos = { x: 14, y: 200 };
+
+  const place = (x, y, save) => {
+    const maxX = Math.max(6, innerWidth - W - 6), maxY = Math.max(6, innerHeight - H - 6);
+    x = Math.max(6, Math.min(maxX, x)); y = Math.max(6, Math.min(maxY, y));
+    box.style.inset = "auto"; box.style.right = "auto"; box.style.bottom = "auto"; box.style.insetInlineEnd = "auto";
+    box.style.left = Math.round(x) + "px"; box.style.top = Math.round(y) + "px";
+    curPos = { x, y };
+    if (save !== false) { try { localStorage.setItem("mk_bubble_pos", JSON.stringify({ x: Math.round(x), y: Math.round(y) })); } catch (e) {} }
+    return curPos;
+  };
+
+  // الكارت بيتحط جنب القرص من غير ما يغطيه ويبان كله جوه الشاشة
+  const placeCard = () => {
+    if (!card) return;
+    const pad = 8, gap = 10;
+    const cw = card.offsetWidth || 240, ch = card.offsetHeight || 70;
+    let x = curPos.x + W + gap;
+    if (x + cw > innerWidth - pad) x = curPos.x - cw - gap;
+    if (x < pad) x = Math.max(pad, Math.min(innerWidth - cw - pad, curPos.x));
+    let y = curPos.y + H / 2 - ch / 2;
+    y = Math.max(pad, Math.min(innerHeight - ch - pad, y));
+    card.style.inset = "auto"; card.style.right = "auto"; card.style.bottom = "auto";
+    card.style.left = Math.round(x) + "px"; card.style.top = Math.round(y) + "px";
+  };
+
   function build() {
     if (box) return;
     box = document.createElement("div");
     box.id = "audioBubble";
     box.className = "audio-bubble";
     box.setAttribute("dir", "rtl");
-    box.innerHTML = `
-      <span class="ab-ico"><img src="/logo.jpg" alt="شعار مشكاة" /></span>
-      <button class="ab-play" id="abPlay" type="button" aria-label="تشغيل أو إيقاف">${PLAY}</button>
-      <span class="ab-txt"><b id="abTitle"></b><span id="abSub"></span></span>
-      <a class="ab-open" id="abOpen" href="#/">فتح</a>
-      <button class="ab-close" id="abClose" type="button" aria-label="إخفاء الفقاعة">إخفاء</button>
-      <span class="ab-bar"><i id="abProg"></i></span>
+    box.innerHTML = `<span class="ab-ico"><img src="/logo.jpg" alt="شعار مشكاة" /></span>
       <span class="ab-time" id="abTime" dir="ltr">0:00</span>`;
     document.body.appendChild(box);
-    prog = box.querySelector("#abProg");
-    ttlEl = box.querySelector("#abTitle");
-    subEl = box.querySelector("#abSub");
-    playBtn = box.querySelector("#abPlay");
-    openEl = box.querySelector("#abOpen");
+
+    card = document.createElement("div");
+    card.id = "audioCard";
+    card.className = "audio-card";
+    card.setAttribute("dir", "rtl");
+    card.innerHTML = `
+      <span class="ab-txt"><b id="abTitle"></b><span id="abSub"></span></span>
+      <button class="ab-play" id="abPlay" type="button" aria-label="تشغيل أو إيقاف">${PLAY}</button>
+      <span class="ab-row"><a class="ab-open" id="abOpen" href="#/">فتح</a>
+      <button class="ab-close" id="abClose" type="button" aria-label="إخفاء">إخفاء</button></span>
+      <span class="ab-bar"><i id="abProg"></i></span>`;
+    document.body.appendChild(card);
+
+    timeEl = box.querySelector("#abTime");
+    prog = card.querySelector("#abProg");
+    ttlEl = card.querySelector("#abTitle");
+    subEl = card.querySelector("#abSub");
+    playBtn = card.querySelector("#abPlay");
+    openEl = card.querySelector("#abOpen");
     playBtn.addEventListener("click", () => {
       const el = QP.el;
       if (el.paused) { const pr = el.play(); if (pr && pr.catch) pr.catch(() => {}); }
       else el.pause();
-      sync();
+      setTimeout(sync, 60);
     });
-    box.querySelector("#abClose").addEventListener("click", () => { QP.close(); sync(); });
-    // ==== سحب القرص في أي حتة على الشاشة + لمسة تفتح التحكم ====
-    timeEl = box.querySelector("#abTime");
-    const W = 58, H = 58;
-    let curPos = { x: 14, y: innerHeight - 96 - H };
-    const place = (x, y, save) => {
-      const maxX = Math.max(6, innerWidth - W - 6), maxY = Math.max(6, innerHeight - H - 6);
-      x = Math.max(6, Math.min(maxX, x)); y = Math.max(6, Math.min(maxY, y));
-      box.style.inset = "auto"; box.style.right = "auto"; box.style.bottom = "auto"; box.style.insetInlineEnd = "auto";
-      box.style.left = x + "px"; box.style.top = y + "px";
-      curPos = { x, y };
-      if (save !== false) { try { localStorage.setItem("mk_bubble_pos", JSON.stringify({ x: Math.round(x), y: Math.round(y) })); } catch (e) {} }
-      return { x, y };
-    };
+    card.querySelector("#abClose").addEventListener("click", () => { QP.close(); sync(); });
+
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem("mk_bubble_pos") || "null"); } catch (e) {}
-    if (saved && typeof saved.x === "number") place(saved.x, saved.y);
-    else place(14, innerHeight - 96 - H);
+    if (saved && typeof saved.x === "number") place(saved.x, saved.y, false);
+    else place(innerWidth - W - 14, 118, false);
+
+    // سحب القرص + لمسة تفتح/تقفل الكارت
     let drag = null, moved = false;
-    const shrink = () => {
-      if (!box || !box.classList.contains("open")) return;
-      box.classList.remove("open");
-      box.classList.add("mini");
-      place(curPos.x, curPos.y, false); // القرص يرجع مكانه الأصلي
-    };
-    const openControls = () => {
-      const keep = { x: curPos.x, y: curPos.y };
-      box.classList.remove("mini");
-      box.classList.add("open");
-      // لازم الكارت كله يبان جوه الشاشة مهما كان مكان القرص
-      const r = box.getBoundingClientRect();
-      const pad = 8;
-      const x = Math.max(pad, Math.min(innerWidth - r.width - pad, r.left));
-      const y = Math.max(pad, Math.min(innerHeight - r.height - pad, r.top));
-      box.style.inset = "auto"; box.style.right = "auto"; box.style.bottom = "auto"; box.style.insetInlineEnd = "auto";
-      box.style.left = Math.round(x) + "px"; box.style.top = Math.round(y) + "px";
-      curPos = keep;
-      clearTimeout(shrinkT);
-      shrinkT = setTimeout(shrink, 7000);
-    };
+    const openCard = () => { card.classList.add("on"); placeCard(); clearTimeout(shrinkT); shrinkT = setTimeout(closeCard, 7000); };
+    const closeCard = () => { if (card) card.classList.remove("on"); clearTimeout(shrinkT); };
+    const toggleCard = () => { if (card && card.classList.contains("on")) closeCard(); else openCard(); };
     box.addEventListener("pointerdown", (ev) => {
-      if (box.classList.contains("open")) return;
-      ev.preventDefault();
-      moved = false;
+      ev.preventDefault(); moved = false;
       const r = box.getBoundingClientRect();
       drag = { sx: ev.clientX, sy: ev.clientY, ox: r.left, oy: r.top };
       try { box.setPointerCapture(ev.pointerId); } catch (e) {}
@@ -566,48 +571,45 @@ const AUDIO_BUBBLE = (() => {
       if (!moved && Math.abs(dx) + Math.abs(dy) < 8) return;
       moved = true;
       place(drag.ox + dx, drag.oy + dy);
+      if (card && card.classList.contains("on")) placeCard();
     });
-    const endDrag = () => {
-      if (drag && !moved) openControls();
-      drag = null;
-      moved = false;
-    };
+    const endDrag = () => { if (drag && !moved) toggleCard(); drag = null; moved = false; };
     box.addEventListener("pointerup", endDrag);
     box.addEventListener("pointercancel", () => { drag = null; moved = false; });
-    addEventListener("resize", () => { const r = box.getBoundingClientRect(); place(r.left, r.top); });
+    addEventListener("resize", () => { place(curPos.x, curPos.y, false); if (card && card.classList.contains("on")) placeCard(); });
     timer = setInterval(() => { if (box && box.classList.contains("on")) paint(); }, 500);
-
   }
+
   function paint() {
     const el = QP.el;
-    if (!box) return;
-    ttlEl.textContent = QP.title || "مقطع صوتي";
+    if (!box || !card) return;
     const dur = el.duration || 0;
+    if (timeEl) timeEl.textContent = mmss(el.currentTime);
+    ttlEl.textContent = QP.title || "مقطع صوتي";
     subEl.textContent = (el.paused ? "متوقف" : "يعمل") + (dur ? " · " + mmss(el.currentTime) + " / " + mmss(dur) : "");
     prog.style.width = dur ? Math.min(100, (el.currentTime / dur) * 100) + "%" : "0%";
     playBtn.innerHTML = el.paused ? PLAY : PAUSE;
     openEl.href = QP.href || "#/";
-    if (timeEl) timeEl.textContent = mmss(el.currentTime);
+    const isVid = !!(el && el.tagName === "VIDEO");
+    if (card) card.classList.toggle("is-video", isVid);
   }
+
   function sync() {
     bind();
     const el = QP.el;
-    const has = !!(el && el.getAttribute("src"));
-    const playing = has && !el.paused && (el.currentTime > 0 || (el.duration || 0) > 0);
+    const has = !!(el && (el.getAttribute("src") || el.currentSrc));
     const isLesson = (QP.n || "").indexOf("lesson:") === 0;
     const here = (QP.href || "").replace(/\?.*$/, "");
     const now = (location.hash || "#/").replace(/\?.*$/, "");
-    const watchHref = isLesson ? "#/watch/" + QP.n.slice(7) : "";
-    const same = (here && now === here) || (watchHref && now === watchHref);
-    // الفقاعة تفضل طول ما فيه مقطع محمّل — واقف أو خلّص — لحد ما المستخدم يقفلها
+    const same = here && now === here;
     const show = has && !same;
     try { document.body.classList.toggle("mk-bubble-on", show); } catch (e) {}
-    if (!show) { if (box) box.classList.remove("on"); return; }
+    if (!show) { if (box) box.classList.remove("on"); if (card) card.classList.remove("on"); return; }
     build();
+    place(curPos.x, curPos.y, false);
     paint();
     box.classList.add("on");
-    if (!box.classList.contains("open")) box.classList.add("mini");
-
+    if (card && card.classList.contains("on")) placeCard();
   }
   let boundEl = null;
   function bind() {
@@ -1404,6 +1406,8 @@ const MINIWATCH = (() => {
     big.href = "#/watch/" + id;
   }
   function sync() {
+    if (box) { box.classList.remove("on"); }
+    if (true) return;
     const el = QP.el;
     const id = (QP.n || "").indexOf("lesson:") === 0 ? QP.n.slice(7) : "";
     const now = (location.hash || "#/").replace(/\?.*$/, "");
