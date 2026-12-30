@@ -21,6 +21,8 @@
     return s.replace(/\s+/g, " ").trim().toLowerCase();
   }
 
+  function toAr(n) { return String(n).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[+d]; }); }
+
   function getJSON(u, fb) {
     return fetch(u, { cache: "force-cache" })
       .then(function (r) { return r.ok ? r.json() : fb; })
@@ -37,7 +39,7 @@
       getJSON("/quran/index.json", { surahs: [] }),
       getJSON("/hadith/index.json", { collections: [] }),
       getJSON("/api/notes", { notes: [] }),
-      getJSON("/notes/index.json", [])
+      getJSON("/notes/index.json?v=8", [])
     ]).then(function (r) {
       var items = [];
       (r[0].lessons || []).forEach(function (l) {
@@ -81,9 +83,12 @@
           });
         }
       } catch (e) {}
+      var GR = { g1: "الصف الأول الابتدائي", g2: "الصف الثاني الابتدائي", g3: "الصف الثالث الابتدائي", g4: "الصف الرابع الابتدائي", g5: "الصف الخامس الابتدائي", g6: "الصف السادس الابتدائي", g7: "الصف الأول المتوسط", g8: "الصف الثاني المتوسط", g9: "الصف الثالث المتوسط", g10: "الصف الأول الثانوي", g11: "الصف الثاني الثانوي", g12: "الصف الثالث الثانوي" };
       (Array.isArray(r[6]) ? r[6] : []).forEach(function (b) {
-        items.push({ g: "مذكرة PDF", title: b.title, sub: "ملف PDF جاهز للطباعة" + (b.pages ? " · " + b.pages + " صفحة" : ""),
-          href: b.file, extra: "", n: b.file });
+        var cur = b.curriculum === "eg" ? "المنهج المصري" : b.curriculum === "sa" ? "المنهج السعودي" : "";
+        var trm = String(b.term || "") === "1" ? "الترم الأول" : String(b.term || "") === "2" ? "الترم الثاني" : "";
+        var sub = [GR[b.grade] || "", cur, trm].filter(Boolean).join(" · ") + " · ملف PDF جاهز للطباعة" + (b.pages ? " · " + ((typeof arCount === "function") ? arCount(b.pages, { one: "صفحة", two: "صفحتان", few: "صفحات", many: "صفحة" }) : toAr(b.pages) + " صفحة") : "");
+        items.push({ g: "مذكرة PDF", title: b.title, sub: sub, href: b.file, extra: (GR[b.grade] || "") + " " + cur + " " + trm, n: b.file });
       });
       var STORIES = [["adam","قصة آدم عليه السلام"],["nuh","قصة نوح والسفينة"],["hud","قصة هود عليه السلام"],["salih","قصة صالح والناقة"],["ibrahim","قصة إبراهيم عليه السلام"],["lut","قصة لوط عليه السلام"],["shuayb","قصة شعيب عليه السلام"],["yusuf","قصة يوسف عليه السلام"],["ayyub","قصة أيوب عليه السلام"],["musa","قصة موسى وفرعون"],["khidr","قصة موسى والخضر"],["dawud","قصة داود عليه السلام"],["zakariya","قصة زكريا ويحيى"],["maryam","قصة مريم عليها السلام"],["luqman","قصة لقمان الحكيم"],["dhulqarnayn","قصة ذي القرنين"],["kahf","قصة أصحاب الكهف"],["fil","قصة أصحاب الفيل"],["talut","قصة طالوت وجالوت"],["yunus","قصة يونس في بطن الحوت"]];
       STORIES.forEach(function (st) {
@@ -167,8 +172,9 @@
         '<p class="small">جرّب كلمة أقصر، أو اكتب اسم المادة أو الصف (مثال: رياضيات رابع، سورة الكهف، كتاب الطهارة).</p></div>';
     }
     var total = r.all.length;
-    return '<div class="sr-count small">' + total + " نتيجة</div>" + r.groups.map(function (grp) {
-      var LABEL = { "درس": "الدروس", "تدريب": "التدريبات", "كتاب": "الكتب", "سورة": "السور", "حديث": "الحديث الشريف", "مذكرة": "المذكرات", "علوم": "العلوم العربية" };
+    var totalTxt = (typeof arCount === "function") ? arCount(total, { one: "نتيجة", two: "نتيجتان", few: "نتائج", many: "نتيجة" }) : toAr(total) + " نتيجة";
+    return '<div class="sr-count small">' + totalTxt + "</div>" + r.groups.map(function (grp) {
+      var LABEL = { "درس": "الدروس", "تدريب": "التدريبات", "كتاب": "الكتب", "سورة": "السور", "حديث": "الحديث الشريف", "مذكرة": "المذكرات", "مذكرة PDF": "مذكرات PDF", "علوم": "العلوم العربية" };
       return '<section class="sr-group"><div class="section-title"><h2>' + esc(LABEL[grp.g] || grp.g) + '</h2>' +
         '<span class="small">' + grp.items.length + " من " +
         r.all.filter(function (h) { return h.it.g === grp.g; }).length + "</span></div>" +
