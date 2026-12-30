@@ -623,13 +623,6 @@
 "file": "/notes/g5-social.pdf"
 },
 {
-"title": "مذكرة الرياضيات",
-"grade": "g5",
-"subject": "math",
-"pages": 32,
-"file": "/notes/g5-math.pdf"
-},
-{
 "title": "مذكرة العلوم",
 "grade": "g5",
 "subject": "science",
@@ -979,8 +972,8 @@
 "subject": "math",
 "curriculum": "sa",
 "term": "1",
-"pages": 58,
-"file": "/notes/g4-math-sa-t1.pdf?v=3"
+"pages": 105,
+"file": "/notes/g4-math-sa-t1.pdf?v=4"
 },
 {
 "title": "العلوم — الترم الأول",
@@ -1071,5 +1064,14 @@
 "term": "1",
 "pages": 34,
 "file": "/notes/g5-arabic-sa-t1.pdf"
+},
+{
+"title": "الرياضيات — الترم الأول",
+"grade": "g5",
+"subject": "math",
+"curriculum": "sa",
+"term": "1",
+"pages": 96,
+"file": "/notes/g5-math-sa-t1.pdf"
 }
 ]
