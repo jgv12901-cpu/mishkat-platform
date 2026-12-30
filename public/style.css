@@ -1413,3 +1413,22 @@ a.card .btn{white-space:nowrap;flex:none}
 .toc-list{display:flex;flex-direction:column;gap:2px;max-height:320px;overflow:auto;margin-top:8px}
 .toc-item{text-align:right;background:transparent;border:0;border-bottom:1px dashed rgba(201,162,39,.35);padding:8px 4px;font-family:inherit;font-size:14px;color:inherit;cursor:pointer}
 .toc-item:hover{background:rgba(201,162,39,.12)}
+
+/* أزرار مشغل الصوت في الفقاعة */
+.audio-bubble .ab-skip,.audio-bubble .ab-rate{flex:none;border:1px solid rgba(201,162,39,.5);background:rgba(201,162,39,.12);color:inherit;border-radius:999px;font-family:inherit;font-size:12px;padding:5px 8px;cursor:pointer;line-height:1}
+.audio-bubble .ab-rate{min-width:38px}
+.audio-bubble #abBar{cursor:pointer}
+.audio-bubble.mini .ab-skip,.audio-bubble.mini .ab-rate{display:none}
+
+/* فقاعة الصوت: سطر للعنوان وسطر للأزرار عشان ما تزنقش على الموبايل */
+.audio-bubble{display:flex;flex-wrap:wrap;align-items:center;gap:6px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:70}
+.audio-bubble .ab-txt{order:-1;flex:1 1 100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.audio-bubble .ab-txt b,.audio-bubble .ab-txt span{display:inline;margin-inline-end:6px}
+.audio-bubble .ab-bar{flex:1 1 100%;order:9;margin-top:2px}
+.audio-bubble.mini{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+
+/* تسجيل الخروج: آخر عنصر في القائمة وباللون الأحمر */
+.drawer-links a.danger,.nav a.danger{color:#e5484d}
+.drawer-links a.danger .ico,.nav a.danger .ico{color:#e5484d}
+.drawer-links a.danger{margin-top:8px;border-top:1px solid rgba(229,72,77,.25);padding-top:10px}
+.drawer-links a.danger:hover{background:rgba(229,72,77,.12);color:#ff6b6f}

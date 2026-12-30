@@ -255,7 +255,6 @@ function navItems() {
   if (ME && ME.role !== "teacher") items.push(["#/progress", "تقدّمي", "chart"]);
   if (ME && ME.role !== "teacher") items.push(["#/leaderboard", "المتصدرون", "trophy"]);
   if (ME && ME.role !== "teacher") items.push(["#/hifz", "تحفيظ القرآن", "quran"]);
-  if (ME) items.push(["#/logout", "تسجيل الخروج", "login"]);
   if (ME && ME.role === "teacher") items.push(["#/content", "إضافة محتوى", "book"]);
   if (ME && ME.role === "teacher") items.push(["#/review", "مراجعة الأسئلة المولّدة", "bot"]);
   items.push(["#/quran", "القرآن الكريم", "quran"]);
@@ -269,6 +268,7 @@ function navItems() {
   if (ME) items.push(["#/messages", "المحادثات", "send"]);
   if (ME) items.push(["#/members", "الأعضاء", "user"]);
   items.push(["#/settings", "الإعدادات", "gear"]);
+  if (ME) items.push(["#/logout", "تسجيل الخروج", "login", "danger"]);
   return items;
 }
 
@@ -285,7 +285,7 @@ function renderDrawer(active) {
   const d = document.getElementById("drawer");
   if (!d) return;
   const links = navItems()
-    .map(([href, label, icon]) => `<a href="${href}" class="${href === active ? "active" : ""}">${ico(icon)}<span>${label}</span></a>`)
+    .map(([href, label, icon, mod]) => `<a href="${href}" class="${href === active ? "active" : ""}${mod ? " " + mod : ""}">${ico(icon)}<span>${label}</span></a>`)
     .join("");
   d.innerHTML = `<div class="drawer-scrim" data-drawer-close></div>
     <div class="drawer-sheet" role="dialog" aria-modal="true" aria-label="قائمة المنصة">
@@ -299,7 +299,7 @@ function renderDrawer(active) {
 function renderNav(active) {
   renderDrawer(active);
   nav.innerHTML = navItems()
-    .map(([href, label, icon]) => `<a href="${href}" class="${href === active ? "active" : ""}">${ico(icon)}<span>${label}</span></a>`)
+    .map(([href, label, icon, mod]) => `<a href="${href}" class="${href === active ? "active" : ""}${mod ? " " + mod : ""}">${ico(icon)}<span>${label}</span></a>`)
     .join("");
   const act = nav.querySelector("a.active");
   if (act && nav.scrollWidth > nav.clientWidth + 4 && act.scrollIntoView) {
@@ -495,9 +495,12 @@ const AUDIO_BUBBLE = (() => {
       <span class="ab-ico"><img src="/logo.jpg" alt="شعار مشكاة" /></span>
       <button class="ab-play" id="abPlay" type="button" aria-label="تشغيل أو إيقاف">${PLAY}</button>
       <span class="ab-txt"><b id="abTitle"></b><span id="abSub"></span></span>
+      <button class="ab-skip" id="abBack" type="button" aria-label="رجوع ١٠ ثوان">−١٠</button>
+      <button class="ab-skip" id="abFwd" type="button" aria-label="تقديم ١٠ ثوان">+١٠</button>
+      <button class="ab-rate" id="abRate" type="button" aria-label="سرعة التشغيل">١×</button>
       <a class="ab-open" id="abOpen" href="#/">فتح</a>
       <button class="ab-close" id="abClose" type="button" aria-label="إخفاء الفقاعة">إخفاء</button>
-      <span class="ab-bar"><i id="abProg"></i></span>`;
+      <span class="ab-bar" id="abBar" role="slider" aria-label="شريط التقدم"><i id="abProg"></i></span>`;
     document.body.appendChild(box);
     prog = box.querySelector("#abProg");
     ttlEl = box.querySelector("#abTitle");
@@ -511,11 +514,35 @@ const AUDIO_BUBBLE = (() => {
       sync();
     });
     box.querySelector("#abClose").addEventListener("click", () => { QP.close(); sync(); });
+    const jump = (d) => { const el = QP.el; if (!el) return; el.currentTime = Math.max(0, Math.min((el.duration || 1e9), (el.currentTime || 0) + d)); paint(); };
+    box.querySelector("#abBack").addEventListener("click", () => jump(-10));
+    box.querySelector("#abFwd").addEventListener("click", () => jump(10));
+    const RATES = [1, 1.25, 1.5, 0.75];
+    box.querySelector("#abRate").addEventListener("click", (ev) => {
+      const el = QP.el; if (!el) return;
+      const cur = RATES.indexOf(el.playbackRate);
+      const nx = RATES[(cur + 1) % RATES.length];
+      el.playbackRate = nx;
+      ev.currentTarget.textContent = (nx === 1 ? "١" : String(nx).replace(".", "٫")) + "×";
+    });
+    const seekTo = (ev) => {
+      const el = QP.el; if (!el || !el.duration) return;
+      const r = box.querySelector("#abBar").getBoundingClientRect();
+      const frac = Math.min(1, Math.max(0, (r.right - ev.clientX) / r.width));
+      el.currentTime = frac * el.duration;
+      paint();
+    };
+    box.querySelector("#abBar").addEventListener("click", seekTo);
     timer = setInterval(() => { if (box && box.classList.contains("on")) paint(); }, 500);
     // تنكمش لوحدها بعد ٧ ثواني من غير لمس، وترجع تتفتح باللمس
     const shrink = () => { if (box && !box.dataset.hold) box.classList.add("mini"); };
     box.addEventListener("pointerdown", () => {
-      if (box.classList.contains("mini")) { box.classList.remove("mini"); clearTimeout(shrinkT); shrinkT = setTimeout(shrink, 7000); }
+      if (box.classList.contains("mini")) {
+        box.classList.remove("mini");
+        box.classList.add("open");
+        clearTimeout(shrinkT);
+        shrinkT = setTimeout(() => { box.classList.remove("open"); if (!box.dataset.hold) box.classList.add("mini"); }, 7000);
+      }
     }, { passive: true });
     box.addEventListener("mouseenter", () => box.classList.remove("mini"));
     shrinkT = setTimeout(shrink, 7000);
@@ -547,9 +574,10 @@ const AUDIO_BUBBLE = (() => {
     build();
     paint();
     box.classList.add("on");
+    // الصوت بيظهر فقاعة صغيرة على طول؛ اللمس بيفتح التحكم
+    if (!box.classList.contains("open")) box.classList.add("mini");
     if (shrinkT) clearTimeout(shrinkT);
-    box.classList.remove("mini");
-    shrinkT = setTimeout(() => { if (box && !box.dataset.hold) box.classList.add("mini"); }, 7000);
+    shrinkT = setTimeout(() => { if (box && !box.classList.contains("open")) box.classList.add("mini"); }, 7000);
   }
   let boundEl = null;
   function bind() {
@@ -1134,6 +1162,7 @@ async function home() {
         <div class="cta">
           <a class="btn lime" href="#/grades">${ico("book")}<span>ابدأ بالمذاكرة</span></a>
           <a class="btn ghost" href="#/quizzes">${ico("quiz")}<span>ابدأ تدريبًا</span></a>
+          <a class="btn lime" href="#/works"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.5 2.5 0 0 0 2.4 7.2C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8C22 15.2 22 12 22 12s0-3.2-.4-4.8ZM10 15.2V8.8L15.5 12 10 15.2Z"/></svg><span>أعمال مشكاة الأصلية</span></a>
         </div>
       </div>
       <img class="hero-logo" src="/logo.jpg" alt="شعار منصة مشكاة" />
