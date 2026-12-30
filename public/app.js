@@ -4237,6 +4237,89 @@ async function libTextPage(b) {
   await loadPart();
 }
 
+// ===== كتاب القارئ: استماع للكتاب كامل بصوت المنصة =====
+let BK_INDEX = null;
+async function booksAudioIndex() {
+  if (BK_INDEX) return BK_INDEX;
+  try { BK_INDEX = await (await fetch("/books-audio/index.json", { cache: "no-store" })).json(); }
+  catch (e) { BK_INDEX = { books: [] }; }
+  return BK_INDEX;
+}
+function bkFindAudio(idx, b) {
+  const list = (idx && idx.books) || [];
+  const hit = list.find((x) => x && (x.n === Number(b.n) || x.id === b.id));
+  if (!hit || !Array.isArray(hit.chapters) || !hit.chapters.length) return null;
+  const ready = hit.chapters.some((c) => c && Array.isArray(c.parts) && c.parts.length);
+  return ready ? hit : null;
+}
+const BKP = (() => {
+  const el = mkRegisterAudio(new Audio());
+  let book = null, ci = 0, pi = 0, bar = null, saveT = 0;
+  const key = () => "mk_bk_" + (book && book.id ? book.id : "");
+  function store() {
+    if (!book) return;
+    try { localStorage.setItem(key(), JSON.stringify({ ch: ci, part: pi, t: Math.round(el.currentTime) })); } catch (e) {}
+  }
+  function load() {
+    try { const v = JSON.parse(localStorage.getItem(key()) || "null"); if (v && typeof v.ch === "number") { ci = Math.min(v.ch, book.chapters.length - 1); pi = v.part | 0; saveT = v.t | 0; } } catch (e) {}
+  }
+  function chapter() { return book && book.chapters[ci]; }
+  function parts() { const c = chapter(); return (c && c.parts) || []; }
+  function paint() {
+    if (!bar) return;
+    const c = chapter();
+    const on = !el.paused;
+    bar.querySelector(".bk-title").textContent = book ? book.title : "";
+    bar.querySelector(".bk-ch").textContent = c ? (c.title + " · " + (pi + 1) + "/" + parts().length) : "";
+    const b = bar.querySelector(".bk-play");
+    b.textContent = on ? "\u23F8" : "\u25B6";
+    b.setAttribute("aria-label", on ? "إيقاف مؤقت" : "تشغيل");
+    const d = el.duration || 0;
+    bar.querySelector(".bk-bar i").style.width = d ? Math.round((el.currentTime / d) * 100) + "%" : "0%";
+    bar.classList.toggle("on", true);
+  }
+  function playPart(restoreT) {
+    const list = parts();
+    if (!list.length) return;
+    if (pi < 0) pi = 0;
+    if (pi >= list.length) { if (ci < book.chapters.length - 1) { ci++; pi = 0; } else { pi = list.length - 1; } }
+    const url = parts()[pi];
+    if (!url) return;
+    el.src = url;
+    el.addEventListener("loadedmetadata", function () { if (restoreT) { try { el.currentTime = restoreT; } catch (e) {} } }, { once: true });
+    const pr = el.play(); if (pr && pr.catch) pr.catch(function () {});
+    paint(); store();
+  }
+  el.addEventListener("ended", function () {
+    const list = parts();
+    if (pi < list.length - 1) { pi++; playPart(0); }
+    else if (ci < book.chapters.length - 1) { ci++; pi = 0; playPart(0); }
+    else paint();
+  });
+  el.addEventListener("timeupdate", function () {
+    if (bar) { const d = el.duration || 0; bar.querySelector(".bk-bar i").style.width = d ? Math.round((el.currentTime / d) * 100) + "%" : "0%"; }
+    if (Math.abs(el.currentTime - saveT) > 4) { saveT = el.currentTime; store(); }
+  });
+  el.addEventListener("play", paint); el.addEventListener("pause", paint);
+  function mount(host, b) {
+    book = b; load();
+    bar = document.createElement("div");
+    bar.className = "bk-player";
+    bar.innerHTML = '<div class="bk-head"><b class="bk-title"></b><span class="bk-ch"></span></div>' +
+      '<div class="bk-row"><button class="bk-btn bk-prev" type="button" aria-label="السابق">\u23EE</button>' +
+      '<button class="bk-btn bk-play" type="button" aria-label="تشغيل">\u25B6</button>' +
+      '<button class="bk-btn bk-next" type="button" aria-label="التالي">\u23ED</button>' +
+      '<div class="bk-bar"><i></i></div></div>';
+    host.appendChild(bar);
+    bar.querySelector(".bk-play").addEventListener("click", function () { if (el.paused) playPart(saveT); else { store(); el.pause(); } });
+    bar.querySelector(".bk-next").addEventListener("click", function () { if (pi < parts().length - 1) { pi++; playPart(0); } else if (ci < book.chapters.length - 1) { ci++; pi = 0; playPart(0); } });
+    bar.querySelector(".bk-prev").addEventListener("click", function () { if (el.currentTime > 4) { try { el.currentTime = 0; } catch (e) {} } else if (pi > 0) { pi--; playPart(0); } else if (ci > 0) { ci--; pi = 0; playPart(0); } });
+    paint();
+  }
+  return { mount: mount, play: function () { playPart(saveT); }, el: el };
+})();
+window.__BKP = BKP;
+
 async function libBookPage(n) {
   let data = null;
   try { data = await api("/library/book/" + Number(n)); } catch (e) {}
@@ -4246,6 +4329,8 @@ async function libBookPage(n) {
   }
   const b = data.book;
   if (b.kind === "text") { return libTextPage(b); }
+  const bkIdx = await booksAudioIndex();
+  const ab = bkFindAudio(bkIdx, b);
   const mb = b.size ? (b.size / 1048576).toFixed(1) + " ميجا" : "";
   app.innerHTML = `
     <a class="small" href="#/index">← فهرس الكتب</a>
@@ -4262,8 +4347,26 @@ async function libBookPage(n) {
           : `<a class="btn ghost" href="${esc(b.dl)}" download>حمّل PDF ⤓</a>`}
       </p>
       ${(b.parts | 0) > 1 ? `<p class="small">هذا الكتاب كبير، فقُسّم إلى ${b.parts} أجزاء لتسهيل القراءة والتحميل.</p>` : ""}
+      ${ab ? `<div class="bk-listen-wrap"><button class="btn" id="bkListen" type="button">\u{1F3A7}<span>استماع للكتاب</span></button>
+        <span class="small">${ab.chapters.length} بابًا · يُقرأ بصوت المنصة، بابًا بابًا</span></div>` : ""}
+      <div id="bkPlayerHost"></div>
     </div>
     ${innerWidth >= 820 ? `<div class="card" style="padding:8px"><iframe src="${esc(b.url)}" style="width:100%;height:72vh;border:0;border-radius:12px" title="${esc(b.title)}"></iframe></div>` : `<p class="small">الكتاب يُقرأ داخل المنصة على الشاشات الكبيرة، وعلى الجوال استخدم زر «اقرأ الكتاب» أو حمّله.</p>`}`;
+  try { bkBindListen(ab); } catch (e) {}
+}
+
+function bkBindListen(ab) {
+  const btn = document.getElementById("bkListen");
+  const host = document.getElementById("bkPlayerHost");
+  if (!btn || !host || !ab) return;
+  btn.addEventListener("click", function () {
+    if (!host.dataset.on) {
+      host.dataset.on = "1";
+      BKP.mount(host, ab);
+      setTimeout(function () { host.scrollIntoView({ block: "center" }); }, 50);
+    }
+    BKP.play();
+  });
 }
 
 async function poemPage(id) {

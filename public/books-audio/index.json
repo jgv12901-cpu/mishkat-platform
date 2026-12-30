@@ -1,0 +1,51 @@
+{
+ "books": [
+  {
+   "id": "bk-kalila",
+   "n": 1,
+   "title": "كليلة ودمنة",
+   "author": "عبد الله بن المقفّع",
+   "voice": "Sulafat",
+   "chapters": [
+    {
+     "num": 1,
+     "title": "باب مقدمة الكتاب",
+     "parts": [
+      "/audio/books/bk-kalila/01-001.mp3",
+      "/audio/books/bk-kalila/01-002.mp3",
+      "/audio/books/bk-kalila/01-003.mp3",
+      "/audio/books/bk-kalila/01-004.mp3",
+      "/audio/books/bk-kalila/01-005.mp3",
+      "/audio/books/bk-kalila/01-006.mp3",
+      "/audio/books/bk-kalila/01-007.mp3",
+      "/audio/books/bk-kalila/01-008.mp3",
+      "/audio/books/bk-kalila/01-009.mp3",
+      "/audio/books/bk-kalila/01-010.mp3",
+      "/audio/books/bk-kalila/01-011.mp3",
+      "/audio/books/bk-kalila/01-012.mp3",
+      "/audio/books/bk-kalila/01-013.mp3",
+      "/audio/books/bk-kalila/01-014.mp3",
+      "/audio/books/bk-kalila/01-015.mp3",
+      "/audio/books/bk-kalila/01-016.mp3",
+      "/audio/books/bk-kalila/01-017.mp3",
+      "/audio/books/bk-kalila/01-018.mp3",
+      "/audio/books/bk-kalila/01-019.mp3",
+      "/audio/books/bk-kalila/01-020.mp3",
+      "/audio/books/bk-kalila/01-021.mp3",
+      "/audio/books/bk-kalila/01-022.mp3",
+      "/audio/books/bk-kalila/01-023.mp3",
+      "/audio/books/bk-kalila/01-024.mp3",
+      "/audio/books/bk-kalila/01-025.mp3",
+      "/audio/books/bk-kalila/01-026.mp3",
+      "/audio/books/bk-kalila/01-027.mp3",
+      "/audio/books/bk-kalila/01-028.mp3",
+      "/audio/books/bk-kalila/01-029.mp3",
+      "/audio/books/bk-kalila/01-030.mp3",
+      "/audio/books/bk-kalila/01-031.mp3",
+      "/audio/books/bk-kalila/01-032.mp3"
+     ]
+    }
+   ]
+  }
+ ]
+}
