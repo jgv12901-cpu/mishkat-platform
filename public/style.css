@@ -1396,3 +1396,15 @@ body .audio-bubble.open{
 body .audio-bubble.open .ab-txt,body .audio-bubble.open .ab-open,body .audio-bubble.open .ab-close,body .audio-bubble.open .ab-bar{display:flex}
 body .audio-bubble.open .ab-txt{order:-1;flex:1 1 100%;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body .audio-bubble.open .ab-bar{flex:1 1 100%;order:9}
+
+/* ===== الاستماع في صفحة الكتاب: صفوف المقاطع الصوتية ===== */
+.poem-list{display:flex;flex-direction:column;gap:8px}
+.poem-row{display:flex;align-items:center;gap:12px;width:100%;text-align:right;background:#fff;border:1px solid #e3e8ef;border-radius:14px;padding:10px 12px;cursor:pointer;font:inherit;color:inherit;transition:border-color .15s,box-shadow .15s}
+.poem-row:hover{border-color:#c9d6e6}
+.poem-row.on{border-color:#1f7a4d;box-shadow:0 0 0 2px rgba(31,122,77,.12)}
+.poem-play{flex:0 0 34px;height:34px;border-radius:50%;background:#eef6f1;color:#1f7a4d;display:flex;align-items:center;justify-content:center}
+.poem-play .ico{width:16px;height:16px}
+.poem-txt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.poem-txt b{font-weight:700;font-size:15px}
+.poem-txt small{color:#6b7280;font-size:12px}
+.poem-dur{flex:0 0 auto;color:#6b7280;font-size:12px;font-variant-numeric:tabular-nums}

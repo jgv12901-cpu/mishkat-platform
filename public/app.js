@@ -576,7 +576,7 @@ AUDIO_BUBBLE.init();
   const origPlay = HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play = function () {
     try {
-      if (this.tagName === "AUDIO" && this !== QP.el && this.getAttribute("src")) {
+      if (this.tagName === "AUDIO" && this !== QP.el && this.getAttribute("src") && !this.muted) {
         const t = this.getAttribute("data-title") || this.getAttribute("data-ttl") || this.getAttribute("aria-label") || "";
         QP.attach(this, t || "", location.hash || "#/");
         setTimeout(() => AUDIO_BUBBLE.sync(), 20);
@@ -599,13 +599,14 @@ function mkRegisterAudio(el) {
   if (!el || el.__mkSolo) return el;
   el.__mkSolo = true;
   MK_AUDIOS.add(el);
-  el.addEventListener("play", () => { try { mkStopOthers(el); } catch (e) {} });
+  // صوت مكتوم (زي فكّ قفل الأذان) مش بيوقف اللي شغّال
+  el.addEventListener("play", () => { try { if (!el.muted) mkStopOthers(el); } catch (e) {} });
   return el;
 }
 function mkStopOthers(keep) {
   MK_AUDIOS.forEach((a) => {
     if (a === keep) return;
-    try { if (!a.paused) a.pause(); } catch (e) {}
+    try { if (!a.paused && !a.muted) a.pause(); } catch (e) {}
   });
   try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
 }
@@ -3642,6 +3643,7 @@ async function libTextPage(b) {
       ${b.note ? `<p class="small">${esc(b.note)}</p>` : ""}
       <p class="small">المصدر: <a href="https://ar.wikisource.org/wiki/${encodeURIComponent((b.source || "").replace(/^ar\.wikisource\.org\/wiki\//, "").replace(/ /g, "_"))}" target="_blank" rel="noopener">ويكي مصدر</a> · الترخيص: ${esc(b.license || "CC BY-SA 4.0")}</p>
     </div>
+    <div class="card" id="ftAudio" style="display:none"></div>
     <div class="card" id="ftResume" style="display:none;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap">
       <span class="small" id="ftResumeTxt"></span>
       <button class="btn" id="ftResumeBtn" type="button">كمّل من حيث وقفت</button>
@@ -3652,6 +3654,67 @@ async function libTextPage(b) {
     <p class="small" id="ftCount" style="text-align:center"></p>`;
 
   const reader = document.getElementById("ftReader");
+
+  // الاستماع: تسجيلات صوتية للكتاب لو موجودة في /audio/poems/index.json
+  (async () => {
+    try {
+      const box = document.getElementById("ftAudio");
+      if (!box) return;
+      const r = await fetch("/audio/poems/index.json", { cache: "no-store" });
+      if (!r.ok) return;
+      const d = await r.json();
+      const entry = d && d.books && d.books[String(n)];
+      const poems = (entry && entry.poems) || [];
+      if (!poems.length) return;
+      const fmt = (s) => { s = Number(s) || 0; const m = Math.floor(s / 60); const ss = String(s % 60).padStart(2, "0"); return m + ":" + ss; };
+      box.style.display = "block";
+      box.innerHTML = `<h2 style="margin:0 0 4px">الاستماع</h2>
+        <p class="small" style="margin:0 0 12px">تسجيلات صوتية لمختارات من الكتاب، بقراءة مشكّلة. اختر المقطع ليبدأ التشغيل.</p>
+        <div class="poem-list">${poems.map((p) => `<button class="poem-row" type="button" data-id="${esc(p.id)}" data-file="${esc(p.file)}" data-title="${esc(p.title)}" data-sec="${Number(p.sec) || 0}">
+          <span class="poem-play">${ico("play") || "▶"}</span>
+          <span class="poem-txt"><b>${esc(p.title)}</b><small>${esc(p.poet)}</small></span>
+          <span class="poem-dur">${fmt(p.sec)}</span>
+        </button>`).join("")}</div>`;
+      const bookTitle = entry.title || b.title || "";
+      const rows = Array.from(box.querySelectorAll(".poem-row"));
+      const paintRows = () => {
+        const onKey = QP.n || "";
+        const playing = !QP.base.paused;
+        rows.forEach((r) => {
+          const mine = onKey === "poem:" + r.getAttribute("data-id");
+          r.classList.toggle("on", mine);
+          const slot = r.querySelector(".poem-play");
+          if (slot) slot.innerHTML = mine && playing ? ico("pause") : ico("play");
+        });
+      };
+      rows.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-id");
+          const file = btn.getAttribute("data-file");
+          const t = btn.getAttribute("data-title");
+          const key = "poem:" + id;
+          // نفس المقطع شغّال؟ وقفة/تكملة
+          if ((QP.n || "") === key && QP.base.getAttribute("src")) {
+            if (QP.base.paused) { const p1 = QP.base.play(); if (p1 && p1.catch) p1.catch(() => {}); }
+            else QP.base.pause();
+            setTimeout(paintRows, 60);
+            return;
+          }
+          // لو فيه مشغّل تاني متبنّى (زي فقاعة الأذان) نرجّع المشغّل الأساسي الأول
+          try {
+            const prev = QP.el;
+            if (prev && prev !== QP.base) { prev.pause(); QP.release(); }
+          } catch (e) {}
+          QP.openTrack(key, "/audio/poems/" + file, t, bookTitle, "#/k/" + n);
+          const pr = QP.base.play();
+          if (pr && pr.catch) pr.catch(() => {});
+          setTimeout(paintRows, 80);
+        });
+      });
+      QP.sub(paintRows);
+      paintRows();
+    } catch (e) {}
+  })();
   const sent = document.getElementById("ftSent");
   const counter = document.getElementById("ftCount");
   let meta = null;
