@@ -623,13 +623,6 @@
 "file": "/notes/g5-social.pdf"
 },
 {
-"title": "مذكرة العلوم",
-"grade": "g5",
-"subject": "science",
-"pages": 32,
-"file": "/notes/g5-science.pdf"
-},
-{
 "title": "مذكرة اللغة الإنجليزية",
 "grade": "g5",
 "subject": "english",
@@ -1073,5 +1066,14 @@
 "term": "1",
 "pages": 96,
 "file": "/notes/g5-math-sa-t1.pdf"
+},
+{
+"title": "العلوم — الترم الأول",
+"grade": "g5",
+"subject": "science",
+"curriculum": "sa",
+"term": "1",
+"pages": 53,
+"file": "/notes/g5-science-sa-t1.pdf"
 }
 ]
