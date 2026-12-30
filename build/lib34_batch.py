@@ -30,9 +30,9 @@ for src in SRCS:
         body = '\n\n'.join(parts)
         if len(body) < 4000:
             print('skip', b['title'], len(body)); continue
-        chunks = [body[i:i + 20000] for i in range(0, len(body), 20000)]
-        json.dump({'n': n, 'title': b['title'], 'author': b.get('author', ''), 'parts': chunks},
-                  open('public/texts/%d.json' % n, 'w', encoding='utf-8'), ensure_ascii=False)
+        from splittext import write_text
+        chunks = write_text(n, b['title'], b.get('author', ''), body)
+        chunks = list(range(chunks))
         slug = 'ws:' + b['title']
         sql.append("INSERT OR REPLACE INTO files (id,title,filename,mime,size,chunks,uploaded_by,created_at,kind) VALUES (%s,%s,%s,'text/plain',%d,%d,'wikisource','2026-12-29T20:00:00.000Z','library');"
                    % (q(slug), q(b['title']), q(b['title'] + '.txt'), len(body), len(chunks)))

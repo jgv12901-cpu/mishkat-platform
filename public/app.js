@@ -3484,47 +3484,90 @@ async function indexPage() {
 }
 
 async function libTextPage(b) {
+  const n = Number(b.n);
   app.innerHTML = `<a class="small" href="#/index">← فهرس الكتب</a>
-    ${pgHero(b.title, (b.author || "مؤلف غير معروف"), "cap")}
-    <div class="card"><p class="small">جارٍ تحميل النص…</p></div>`;
-  let data = null;
-  try { data = await (await fetch("/texts/" + Number(b.n) + ".json", { cache: "force-cache" })).json(); } catch (e) {}
-  if (!data || !data.parts) {
-    try { data = await api("/library/text/" + Number(b.n)); } catch (e) {}
-  }
-  if (!data || !data.parts) {
-    app.innerHTML = `<div class="card"><h2>تعذّر تحميل نص الكتاب الآن</h2><p class="small">حاول مرة أخرى بعد قليل.</p><a class="btn" href="#/index">فهرس الكتب</a></div>`;
-    return;
-  }
-  const paras = data.parts.join("\n").split(/\n+/).filter((t) => t.trim().length > 1);
-  app.innerHTML = `
-    <a class="small" href="#/index">← فهرس الكتب</a>
     ${pgHero(b.title, b.author || "مؤلف غير معروف", "cap")}
     <div class="card">
       <div class="meta">رقم الكتاب في الفهرس: <b>${b.n}</b> · ${esc(b.category || "تراث")}</div>
       ${b.note ? `<p class="small">${esc(b.note)}</p>` : ""}
       <p class="small">المصدر: <a href="https://ar.wikisource.org/wiki/${encodeURIComponent((b.source || "").replace(/^ar\.wikisource\.org\/wiki\//, "").replace(/ /g, "_"))}" target="_blank" rel="noopener">ويكي مصدر</a> · الترخيص: ${esc(b.license || "CC BY-SA 4.0")}</p>
     </div>
-    <article class="card ft-reader" id="ftReader"></article>
-    <div style="display:flex;gap:10px;justify-content:center;margin:14px 0">
-      <button class="btn" id="ftMore" type="button" hidden>اعرض المزيد</button>
-    </div>
+    <article class="card ft-reader" id="ftReader"><p class="small">جارٍ تحميل أول جزء من الكتاب…</p></article>
+    <div id="ftSent" style="display:flex;gap:10px;justify-content:center;margin:14px 0"><button class="btn ghost" id="ftMore" type="button" hidden>اعرض الجزء التالي</button></div>
     <p class="small" id="ftCount" style="text-align:center"></p>`;
+
   const reader = document.getElementById("ftReader");
-  const more = document.getElementById("ftMore");
+  const sent = document.getElementById("ftSent");
   const counter = document.getElementById("ftCount");
-  const STEP = 200;
-  let shown = 0;
-  function renderChunk() {
-    const slice = paras.slice(shown, shown + STEP);
-    if (!slice.length) { if (more) more.hidden = true; return; }
-    reader.insertAdjacentHTML("beforeend", slice.map((t) => `<p>${esc(t)}</p>`).join(""));
-    shown += slice.length;
-    if (counter) counter.textContent = "ظهر " + shown + " من " + paras.length + " مقطعًا";
-    if (more) more.hidden = shown >= paras.length;
+  let meta = null;
+  try { meta = await (await fetch("/texts/" + n + ".json", { cache: "force-cache" })).json(); } catch (e) {}
+
+  // صيغة قديمة: الكتاب كله في ملف واحد
+  if (meta && Array.isArray(meta.parts)) {
+    const paras = meta.parts.join("\n").split(/\n+/).filter((t) => t.trim().length > 1);
+    reader.innerHTML = "";
+    let shown = 0;
+    const moreOld = document.getElementById("ftMore");
+    const STEP = 200;
+    const drawOld = () => {
+      const slice = paras.slice(shown, shown + STEP);
+      if (!slice.length) { if (moreOld) moreOld.hidden = true; return; }
+      reader.insertAdjacentHTML("beforeend", slice.map((t) => `<p>${esc(t)}</p>`).join(""));
+      shown += slice.length;
+      if (counter) counter.textContent = "ظهر " + shown + " من " + paras.length + " مقطعًا";
+      if (moreOld) moreOld.hidden = shown >= paras.length;
+    };
+    drawOld();
+    if (moreOld) moreOld.addEventListener("click", drawOld);
+    return;
   }
-  renderChunk();
-  if (more) more.addEventListener("click", renderChunk);
+
+  const total = meta && meta.chunks ? meta.chunks : 0;
+  if (!total) {
+    app.innerHTML = `<div class="card"><h2>تعذّر تحميل نص الكتاب الآن</h2><p class="small">حاول مرة أخرى بعد قليل.</p><a class="btn" href="#/index">فهرس الكتب</a></div>`;
+    return;
+  }
+
+  const more = document.getElementById("ftMore");
+  let next = 0, busy = false, finished = false, shownParas = 0, observer = null;
+  reader.innerHTML = "";
+  const setCount = () => {
+    if (counter) counter.textContent = "الجزء " + Math.min(next, total) + " من " + total + " · " + shownParas + " مقطعًا";
+  };
+  async function loadPart() {
+    if (busy || finished) return;
+    busy = true;
+    if (more) { more.hidden = false; more.disabled = true; more.textContent = "جارٍ التحميل…"; }
+    try {
+      const r = await fetch("/texts/" + n + "/" + next + ".json", { cache: "force-cache" });
+      if (!r.ok) throw new Error("part");
+      const d = await r.json();
+      const paras = String(d.t || "").split(/\n+/).filter((t) => t.trim().length > 1);
+      reader.insertAdjacentHTML("beforeend", paras.map((t) => `<p>${esc(t)}</p>`).join(""));
+      shownParas += paras.length;
+      next += 1;
+      setCount();
+      if (next >= total) {
+        finished = true;
+        if (more) more.hidden = true;
+        if (sent) sent.innerHTML = `<p class="small">تم عرض الكتاب كله.</p>`;
+        if (observer) observer.disconnect();
+      } else if (more) {
+        more.hidden = false; more.disabled = false; more.textContent = "اعرض الجزء التالي";
+      }
+    } catch (e) {
+      if (more) { more.hidden = false; more.disabled = false; more.textContent = "تعذّر التحميل — جرّب تاني"; }
+    } finally {
+      busy = false;
+    }
+    if (!finished && sent && sent.getBoundingClientRect().top < window.innerHeight + 700) loadPart();
+  }
+  if (more) more.addEventListener("click", loadPart);
+  if ("IntersectionObserver" in window && sent) {
+    observer = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) loadPart(); }, { rootMargin: "700px 0px" });
+    observer.observe(sent);
+  }
+  await loadPart();
 }
 
 async function libBookPage(n) {
