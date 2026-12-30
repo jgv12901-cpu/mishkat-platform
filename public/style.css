@@ -1432,3 +1432,13 @@ a.card .btn{white-space:nowrap;flex:none}
 .drawer-links a.danger .ico,.nav a.danger .ico{color:#e5484d}
 .drawer-links a.danger{margin-top:8px;border-top:1px solid rgba(229,72,77,.25);padding-top:10px}
 .drawer-links a.danger:hover{background:rgba(229,72,77,.12);color:#ff6b6f}
+
+/* فقاعة الأذان: قرص صغير بدل الشريط العريض (صوت بس) */
+body .adhan-bubble{inset-inline:auto; inset-inline-start:12px; bottom:calc(180px + env(safe-area-inset-bottom,0px));
+  width:auto; max-width:calc(100% - 24px); padding:6px; gap:6px; border-radius:999px; margin:0}
+body .adhan-bubble .adhan-txt{display:none}
+body .adhan-bubble.open{flex-wrap:wrap;border-radius:16px;padding:8px 10px;max-width:min(320px,calc(100% - 24px))}
+body .adhan-bubble.open .adhan-txt{display:flex;flex:1 1 120px}
+body .adhan-bubble .adhan-logo-wrap{width:30px;height:30px;border-radius:50%}
+body .adhan-bubble .adhan-logo-word{display:none}
+@media(min-width:760px){ body .adhan-bubble{inset-inline-start:auto; inset-inline-end:24px; bottom:96px} }

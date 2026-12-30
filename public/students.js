@@ -1259,6 +1259,10 @@
       this.textContent = au.muted ? "\u{1F507}" : "\u{1F50A}";
       this.setAttribute("aria-label", au.muted ? "تشغيل صوت الأذان" : "إسكات الأذان");
     });
+    b.addEventListener("click", function (ev) {
+      if (ev.target.closest(".adhan-btn")) return;
+      b.classList.toggle("open");
+    });
     document.getElementById("adhanClose").addEventListener("click", () => {
       try { if (au) { au.pause(); au.currentTime = 0; } } catch (e) {}
       try { if (window.__MK_ADHAN_DONE) window.__MK_ADHAN_DONE(); } catch (e) {}
