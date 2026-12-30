@@ -1178,6 +1178,7 @@ async function route() {
     if (parts[0] === "quiz") return quiz(parts[1]);
     if (parts[0] === "assistant") return assistant();
     if (parts[0] === "notes") return notesPage(parts[1]);
+    if (parts[0] === "eg") return egNotesPage(parts[1]);
     if (parts[0] === "slides") return slidesPage();
     if (parts[0] === "slide") return slidePage(parts[1]);
     if (parts[0] === "booklet") return bookletPage(parts[1]);
@@ -1212,7 +1213,7 @@ async function route() {
 async function getNotesPdf() {
   if (window.__NOTES_PDF) return window.__NOTES_PDF;
   window.__NOTES_PDF = [];
-  try { window.__NOTES_PDF = await (await fetch("/notes/index.json?v=6", { cache: "force-cache" })).json(); } catch (e) {}
+  try { window.__NOTES_PDF = await (await fetch("/notes/index.json?v=8", { cache: "force-cache" })).json(); } catch (e) {}
   return window.__NOTES_PDF;
 }
 
@@ -1957,7 +1958,7 @@ async function subjectPage(gradeId, subjectId, term) {
         <a class="sec-tile" href="#/note/${esc(gradeId)}-${esc(subjectId)}"><span class="sec-icon">${ico("book")}</span><strong>مذكرة المادة</strong><small>مذكرة ${esc(sub.name)} كاملة</small></a>
         <a class="sec-tile" href="#/book/${esc(gradeId)}-${esc(subjectId)}"><span class="sec-icon">${ico("cap")}</span><strong>كتاب المادة</strong><small>كتاب ${esc(sub.name)} من محتوى المنصة</small></a>
         <a class="sec-tile" href="#/summaries/${esc(gradeId)}"><span class="sec-icon">${ico("check")}</span><strong>الملخصات</strong><small>ملخص كل درس في نقاط</small></a>
-        ${(() => { const pm = (window.__NOTES_PDF || []).find((b) => b.grade === gradeId && b.subject === subjectId); return pm ? `<a class="sec-tile" href="${esc(pm.file)}" target="_blank" rel="noopener"><span class="sec-icon">${ico("book")}</span><strong>${esc(pm.title)} PDF</strong><small>${arCount(pm.pages || 0, { one: "صفحة", two: "صفحتان", few: "صفحات", many: "صفحة" })} جاهزة للطباعة</small></a>` : ""; })()}
+        ${(() => { const pms = (window.__NOTES_PDF || []).filter((b) => b.grade === gradeId && b.subject === subjectId); if (!pms.length) return ""; if (pms.length > 1) return `<a class="sec-tile" href="#/notes/${esc(gradeId)}"><span class="sec-icon">${ico("book")}</span><strong>مذكرات ${esc((cat.subjects.find((y) => y.id === subjectId) || {}).name || "")} PDF</strong><small>${arCount(pms.length, { one: "مذكرة", two: "مذكرتان", few: "مذكرات", many: "مذكرة" })} — سعودي ومصري</small></a>`; const pm = pms[0]; return `<a class="sec-tile" href="${esc(pm.file)}" target="_blank" rel="noopener"><span class="sec-icon">${ico("book")}</span><strong>${esc(pm.title)} PDF</strong><small>${arCount(pm.pages || 0, { one: "صفحة", two: "صفحتان", few: "صفحات", many: "صفحة" })} جاهزة للطباعة</small></a>`; })()}
       </div>
       <div class="grid">
         ${terms.map((t) => `
@@ -4651,7 +4652,13 @@ async function notesPage(gid) {
           <strong>مذكرات ${esc(g.name)}</strong>
           <small>مذكرة لكل مادة</small>
         </a>`).join("")}
-      </div>`;
+      </div>
+      <div class="section-title"><h2>المنهج المصري</h2><span class="small">قسم مستقل</span></div>
+      <div class="grid"><a class="sec-tile note-tile" href="#/eg">
+        <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
+        <strong>مذكرات المنهج المصري</strong>
+        <small>لكل صف مذكراته — ترم أول وتاني</small>
+      </a></div>`;
     return;
   }
   const g = (cat.grades || []).find((x) => x.id === gid);
@@ -4665,20 +4672,72 @@ async function notesPage(gid) {
     </a>`;
   }).join("");
   let pdfs = [];
-  try { pdfs = await (await fetch("/notes/index.json?v=6", { cache: "no-store" })).json(); } catch (e) { pdfs = []; }
+  try { pdfs = await (await fetch("/notes/index.json?v=8", { cache: "no-store" })).json(); } catch (e) { pdfs = []; }
   const minePdf = (pdfs || []).filter((b) => b.grade === gid);
-  const pdfCards = minePdf.map((b) => `<a class="sec-tile note-tile" href="${esc(b.file)}" target="_blank" rel="noopener">
+  const termName = (t) => (String(t) === "1" ? "الترم الأول" : String(t) === "2" ? "الترم الثاني" : "");
+  const pdfCard = (b) => `<a class="sec-tile note-tile" href="${esc(b.file)}" target="_blank" rel="noopener">
       <span class="sec-icon note-tile-ico">${ico("book")}</span>
       <strong>${esc(b.title)}</strong>
-      <small>${arCount(b.pages || 0, { one: "صفحة", two: "صفحتان", few: "صفحات", many: "صفحة" })} · PDF جاهز للطباعة</small>
-    </a>`).join("");
+      <small>${b.term ? esc(termName(b.term)) + " · " : ""}${arCount(b.pages || 0, { one: "صفحة", two: "صفحتان", few: "صفحات", many: "صفحة" })} · PDF جاهز للطباعة</small>
+    </a>`;
+  const pdfCount = (n) => arCount(n, { one: "مذكرة", two: "مذكرتان", few: "مذكرات", many: "مذكرة" });
+  const general = minePdf.filter((b) => !b.curriculum);
+  const curBlock = (cur, label) => {
+    const arr = minePdf.filter((b) => b.curriculum === cur).sort((a, b) => String(a.term || "").localeCompare(String(b.term || "")));
+    if (!arr.length) return "";
+    return `<div class="section-title"><h2>${label}</h2><span class="small">${pdfCount(arr.length)}</span></div><div class="grid">${arr.map(pdfCard).join("")}</div>`;
+  };
+  const pdfCards = general.length ? `<div class="section-title"><h2>مذكرات جاهزة PDF</h2><span class="small">${pdfCount(general.length)}</span></div><div class="grid">${general.map(pdfCard).join("")}</div>` : "";
   app.innerHTML = `
     <a class="small" href="#/grade/${esc(gid)}">← ${esc(g.name)}</a>
     ${pgHero("المذكرات — " + g.name, "مذكرة لكل مادة، تُقرأ وتُطبع أو تُحفظ PDF.", "book")}
-    ${pdfCards ? `<div class="section-title"><h2>مذكرات جاهزة PDF</h2><span class="small">${arCount(minePdf.length, { one: "مذكرة", two: "مذكرتان", few: "مذكرات", many: "مذكرة" })}</span></div>
-    <div class="grid">${pdfCards}</div>` : ""}
+    ${curBlock("sa", "المنهج السعودي")}
+    ${minePdf.some((b) => b.curriculum === "eg") ? `<div class="section-title"><h2>المنهج المصري</h2><span class="small">قسم مستقل</span></div><div class="grid"><a class="sec-tile note-tile" href="#/eg/${esc(gid)}"><span class="sec-icon note-tile-ico">${ico("book")}</span><strong>مذكرات ${esc(g.name)} — المنهج المصري</strong><small>ترم أول وتاني في قسم لوحده</small></a></div>` : ""}
+    ${pdfCards}
     <div class="section-title"><h2>مذكرات المنصة</h2><span class="small">من دروس المنصة</span></div>
     <div class="grid">${cards || '<p class="small">مذكرات هذا الصف بتتجهّز.</p>'}</div>`;
+}
+async function egNotesPage(gid) {
+  const cat = await getCatalog();
+  let pdfs = [];
+  try { pdfs = await (await fetch("/notes/index.json?v=8", { cache: "no-store" })).json(); } catch (e) { pdfs = []; }
+  const eg = (pdfs || []).filter((b) => b.curriculum === "eg");
+  const termName = (t) => (String(t) === "1" ? "الترم الأول" : String(t) === "2" ? "الترم الثاني" : "بدون ترم");
+  const nCount = (n) => arCount(n, { one: "مذكرة", two: "مذكرتان", few: "مذكرات", many: "مذكرة" });
+  const card = (b) => `<a class="sec-tile note-tile" href="${esc(b.file)}" target="_blank" rel="noopener">
+      <span class="sec-icon note-tile-ico">${ico("book")}</span>
+      <strong>${esc(b.title)}</strong>
+      <small>${esc(termName(b.term))} · ${arCount(b.pages || 0, { one: "صفحة", two: "صفحتان", few: "صفحات", many: "صفحة" })} · PDF جاهز للطباعة</small>
+    </a>`;
+  if (!gid) {
+    const ids = [...new Set(eg.map((b) => b.grade))];
+    const tiles = ids.map((x) => {
+      const g = (cat.grades || []).find((y) => y.id === x) || { name: x };
+      const n = eg.filter((b) => b.grade === x).length;
+      return `<a class="sec-tile note-tile" href="#/eg/${esc(x)}">
+        <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
+        <strong>${esc(g.name)}</strong>
+        <small>${nCount(n)} — ترم أول وتاني</small>
+      </a>`;
+    }).join("");
+    app.innerHTML = `
+      <a class="small" href="#/notes">← المذكرات</a>
+      ${pgHero("المنهج المصري", "قسم مستقل لمذكرات المنهج المصري، ولكل صف مذكراته مفصولة بالترم الأول والثاني.", "book")}
+      <div class="grid">${tiles || '<p class="small">مذكرات المنهج المصري بتتجهّز.</p>'}</div>`;
+    return;
+  }
+  const g = (cat.grades || []).find((y) => y.id === gid) || { name: gid };
+  const mine = eg.filter((b) => b.grade === gid).sort((a, b) => String(a.term || "").localeCompare(String(b.term || "")));
+  const block = (t) => {
+    const arr = mine.filter((b) => String(b.term || "") === t);
+    if (!arr.length) return `<div class="section-title"><h2>${termName(t)}</h2><span class="small">بيتجهّز</span></div><p class="small">مذكرات ${termName(t)} للمنهج المصري لسه بتتجهّز.</p>`;
+    return `<div class="section-title"><h2>${termName(t)}</h2><span class="small">${nCount(arr.length)}</span></div><div class="grid">${arr.map(card).join("")}</div>`;
+  };
+  app.innerHTML = `
+    <a class="small" href="#/eg">← المنهج المصري</a>
+    ${pgHero("المنهج المصري — " + g.name, "مذكرات المنهج المصري لهذا الصف، مفصولة بالترم الأول والثاني.", "book")}
+    ${block("1")}
+    ${block("2")}`;
 }
 async function notePage(key) {
   const cat = await getCatalog();

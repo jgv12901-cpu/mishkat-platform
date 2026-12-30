@@ -107,6 +107,16 @@ function __seoLookup(pathname) {
       desc: kind + " " + GRADE_NAME[mng[2]] + " على منصة مشكاة: " + (mng[1] === "notes" ? "مذكرة PDF جاهزة للطباعة لكل مادة." : mng[1] === "books" ? "كتاب لكل مادة من محتوى المنصة بفهرس وفصول كاملة." : "خلاصة كل درس في نقاط سريعة للمراجعة.")
     };
   }
+  const meg = p.match(/^\/eg(?:\/([\w-]+))?$/);
+  if (meg && (!meg[1] || GRADE_NAME[meg[1]])) {
+    const gn = meg[1] ? GRADE_NAME[meg[1]] : "";
+    return {
+      path: p, hash: meg[1] ? "#/eg/" + meg[1] : "#/eg",
+      title: gn ? "مذكرات المنهج المصري " + gn + " — " + __SEO_SITE : "مذكرات المنهج المصري — ترم أول وتاني — " + __SEO_SITE,
+      desc: gn ? "مذكرات المنهج المصري " + gn + " على منصة مشكاة: مذكرة لكل مادة، الترم الأول والثاني، PDF جاهز للطباعة والمراجعة."
+              : "قسم مستقل لمذكرات المنهج المصري على منصة مشكاة: لكل صف مذكراته مفصولة بالترم الأول والثاني، PDF جاهز للطباعة."
+    };
+  }
   return null;
 }
 
@@ -235,6 +245,8 @@ function __seoSitemap(extraXml) {
   for (const l of LESSONS) { const k = l.grade + "/" + l.subject; if (!__seenSub[k]) { __seenSub[k] = 1; add("/subject/" + k, "0.7", "monthly"); } }
   for (const st of __SEO_STORIES) add("/qisas/" + st[0], "0.6", "monthly");
   add("/notes", "0.6", "weekly");
+  add("/eg", "0.6", "weekly");
+  for (const g of Object.keys(GRADE_NAME)) add("/eg/" + g, "0.5", "monthly");
   add("/summaries", "0.6", "weekly");
   add("/books", "0.6", "weekly");
   add("/ulum/adab", "0.6", "monthly");
