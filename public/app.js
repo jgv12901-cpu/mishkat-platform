@@ -525,7 +525,7 @@ const QP = (() => {
 
 // ===== فقاعة الصوت العائمة: تظهر أول ما تخرج من صفحة الصوت وهو شغّال، وتتبع المقطع الحالي =====
 // نسخة ملفات صوت الدروس: تترفع عند استبدال أي تسجيل عشان الكاش ميمسكش القديم
-const LESSON_AUDIO_V = 10;
+const LESSON_AUDIO_V = 18;
 
 const AUDIO_BUBBLE = (() => {
   let box = null, card = null, prog = null, ttlEl = null, subEl = null, playBtn = null, openEl = null, timer = null, shrinkT = null, timeEl = null;
