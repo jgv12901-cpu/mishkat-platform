@@ -581,20 +581,6 @@
 "file": "/notes/g4-art.pdf"
 },
 {
-"title": "مذكرة الدراسات الاجتماعية",
-"grade": "g4",
-"subject": "social",
-"pages": 32,
-"file": "/notes/g4-social.pdf"
-},
-{
-"title": "مذكرة اللغة الإنجليزية",
-"grade": "g4",
-"subject": "english",
-"pages": 32,
-"file": "/notes/g4-english.pdf"
-},
-{
 "title": "مذكرة المهارات الحياتية والأسرية",
 "grade": "g4",
 "subject": "life",
@@ -965,7 +951,7 @@
 "curriculum": "sa",
 "term": "1",
 "pages": 54,
-"file": "/notes/g4-arabic-sa-t1.pdf"
+"file": "/notes/g4-arabic-sa-t1.pdf?v=2"
 },
 {
 "title": "لغتي الجميلة — الترم الثاني",
@@ -974,7 +960,7 @@
 "curriculum": "sa",
 "term": "2",
 "pages": 54,
-"file": "/notes/g4-arabic-sa-t2.pdf"
+"file": "/notes/g4-arabic-sa-t2.pdf?v=2"
 },
 {
 "title": "اللغة العربية — الترم الأول",
@@ -1001,7 +987,7 @@
 "curriculum": "sa",
 "term": "1",
 "pages": 58,
-"file": "/notes/g4-math-sa-t1.pdf?v=2"
+"file": "/notes/g4-math-sa-t1.pdf?v=3"
 },
 {
 "title": "العلوم — الترم الأول",
@@ -1010,7 +996,7 @@
 "curriculum": "sa",
 "term": "1",
 "pages": 63,
-"file": "/notes/g4-science-sa-t1.pdf"
+"file": "/notes/g4-science-sa-t1.pdf?v=2"
 },
 {
 "title": "الدراسات الإسلامية — الترم الأول",
@@ -1019,6 +1005,24 @@
 "curriculum": "sa",
 "term": "1",
 "pages": 100,
-"file": "/notes/g4-islamic-sa-t1.pdf"
+"file": "/notes/g4-islamic-sa-t1.pdf?v=2"
+},
+{
+"title": "الدراسات الاجتماعية — الترم الأول",
+"grade": "g4",
+"subject": "social",
+"curriculum": "sa",
+"term": "1",
+"pages": 51,
+"file": "/notes/g4-social-sa-t1.pdf?v=2"
+},
+{
+"title": "اللغة الإنجليزية — الترم الأول",
+"grade": "g4",
+"subject": "english",
+"curriculum": "sa",
+"term": "1",
+"pages": 18,
+"file": "/notes/g4-english-sa-t1.pdf"
 }
 ]
