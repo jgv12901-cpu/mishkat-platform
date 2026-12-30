@@ -1024,5 +1024,23 @@
 "term": "1",
 "pages": 18,
 "file": "/notes/g4-english-sa-t1.pdf"
+},
+{
+"title": "الرياضيات — الترم الثاني",
+"grade": "g4",
+"subject": "math",
+"curriculum": "sa",
+"term": "2",
+"pages": 76,
+"file": "/notes/g4-math-sa-t2.pdf"
+},
+{
+"title": "العلوم — الترم الثاني",
+"grade": "g4",
+"subject": "science",
+"curriculum": "sa",
+"term": "2",
+"pages": 42,
+"file": "/notes/g4-science-sa-t2.pdf"
 }
 ]
