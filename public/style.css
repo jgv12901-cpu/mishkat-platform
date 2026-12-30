@@ -1380,11 +1380,19 @@ body.mk-bubble-on .mk-orb{opacity:0;pointer-events:none;transition:opacity .2s e
 @media(prefers-reduced-motion:reduce){.hero .hero-ticker .hero-marquee-track{animation:none;transform:none}}
 
 
-/* فقاعة الصوت: بطاقة عائمة صغيرة (مش شريط بعرض الشاشة) — نفس محتوى الفقاعة الأصلي */
+/* فقاعة الصوت: قرص صغير دايري (النسخة الأصلية)، والضغط بيفتح التحكم */
 body .audio-bubble{
   inset-inline:auto; inset-inline-end:12px;
-  bottom:calc(84px + env(safe-area-inset-bottom,0px));
-  width:auto; max-width:min(320px,calc(100% - 24px));
-  padding:9px 11px 10px; border-radius:18px;
+  bottom:calc(96px + env(safe-area-inset-bottom,0px));
+  width:auto; max-width:64px; padding:6px; gap:0; border-radius:999px;
 }
-body .audio-bubble .ab-txt{max-width:150px}
+body .audio-bubble .ab-txt,body .audio-bubble .ab-open,body .audio-bubble .ab-close,body .audio-bubble .ab-bar{display:none}
+body .audio-bubble .ab-ico{width:30px;height:30px}
+body .audio-bubble .ab-play{width:34px;height:34px}
+body .audio-bubble.open{
+  display:flex; max-width:min(320px,calc(100% - 24px)); padding:9px 11px 10px; border-radius:18px;
+  flex-wrap:wrap; gap:6px;
+}
+body .audio-bubble.open .ab-txt,body .audio-bubble.open .ab-open,body .audio-bubble.open .ab-close,body .audio-bubble.open .ab-bar{display:flex}
+body .audio-bubble.open .ab-txt{order:-1;flex:1 1 100%;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body .audio-bubble.open .ab-bar{flex:1 1 100%;order:9}

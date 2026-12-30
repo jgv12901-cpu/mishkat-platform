@@ -262,6 +262,7 @@ function navItems() {
   items.push(["#/path", "مسار القدرات", "chart"]);
   items.push(["#/qisas", "قصص من القرآن", "quran"]);
   items.push(["#/works", "أعمال مشكاة الأصلية", "star"]);
+  items.push(["#/sheer", "الشعر", "note"]);
   items.push(["#/creations", "إبداعاتي", "palette"]);
   items.push(["#/research", "البحث العلمي", "cap"]);
   if (ME) items.push(["#/profile", "حسابي", "user"]);
@@ -511,6 +512,16 @@ const AUDIO_BUBBLE = (() => {
       sync();
     });
     box.querySelector("#abClose").addEventListener("click", () => { QP.close(); sync(); });
+    // لمسة على القرص تفتح التحكم، ويسكن تاني بعد ٧ ثواني
+    box.addEventListener("pointerdown", (ev) => {
+      if (box.classList.contains("mini")) {
+        ev.preventDefault();
+        box.classList.remove("mini");
+        box.classList.add("open");
+        clearTimeout(shrinkT);
+        shrinkT = setTimeout(() => { if (box && box.classList.contains("open")) { box.classList.remove("open"); box.classList.add("mini"); } }, 7000);
+      }
+    });
     timer = setInterval(() => { if (box && box.classList.contains("on")) paint(); }, 500);
 
   }
@@ -541,6 +552,7 @@ const AUDIO_BUBBLE = (() => {
     build();
     paint();
     box.classList.add("on");
+    if (!box.classList.contains("open")) box.classList.add("mini");
 
   }
   let boundEl = null;
@@ -1009,6 +1021,7 @@ async function route() {
     if (parts[0] === "section") return sectionPage(parts[1]);
     if (parts[0] === "tahsili") return tahsiliPage();
     if (parts[0] === "works") return worksPage();
+    if (parts[0] === "sheer") return sheerPage();
     if (parts[0] === "contact") return contactPage();
     if (parts[0] === "inbox") return inboxPage();
     if (parts[0] === "thread") return threadPage(parts[1]);
@@ -1082,6 +1095,7 @@ async function home() {
     ["#/library", "المكتبة", ico("shelf")],
     ["#/slides", "العروض", ico("present")],
     ["#/works", "أعمال مشكاة الأصلية", ico("star")],
+    ["#/sheer", "الشعر", ico("note")],
   ].map(([href, label, svg]) => `<a class="sec-chip" href="${href}"><span class="sec-chip-ico">${svg}</span><span class="sec-chip-t">${label}</span></a>`).join("");
   const lastLesson = (() => { try { return JSON.parse(localStorage.getItem("mk_last_lesson") || "null"); } catch (e) { return null; } })();
   const gradeRow = `<div class="card">
@@ -4049,6 +4063,42 @@ function bubble(sender, text, at) {
 
 
 // ===== أعمال مشكاة الأصلية: فيديوهات قناتنا على يوتيوب =====
+
+// ===== الشعر: مرتب بالأدوار والعهود =====
+const SHEER_ERAS = ["الشعر الجاهلي", "صدر الإسلام والأموي", "العصر العباسي", "الأدب الأندلسي", "العصر الحديث", "دواوين ومختارات أخرى"];
+function sheerBucket(b) {
+  const e = String(b.era || "");
+  if (/جاهلي/.test(e)) return "الشعر الجاهلي";
+  if (/أندلس/.test(e)) return "الأدب الأندلسي";
+  if (/إسلامي|أموي/.test(e)) return "صدر الإسلام والأموي";
+  if (/عباسي/.test(e)) return "العصر العباسي";
+  if (/حديث|عشرين|الرابع عشر/.test(e)) return "العصر الحديث";
+  return "دواوين ومختارات أخرى";
+}
+async function sheerPage() {
+  app.innerHTML = `<div class="mk-skel" aria-hidden="true"><div class="mk-skel-h"></div><div class="mk-skel-c"></div><div class="mk-skel-c"></div></div>`;
+  let data = { books: [] };
+  try { data = await api("/library/catalog"); } catch (e) {}
+  const books = (data.books || []).filter((b) => /شعر|أدب/.test(b.category || "") || /ديوان|معلقات|مختارات/.test(b.title || ""));
+  const byEra = {};
+  books.forEach((b) => { const k = sheerBucket(b); (byEra[k] = byEra[k] || []).push(b); });
+  const order = SHEER_ERAS.filter((e) => byEra[e]);
+  app.innerHTML = `
+    ${pgHero("الشعر", "المعلقات والدواوين والمختارات، مرتبة بأدوارها: الجاهلي، ثم صدر الإسلام، فالأموي، فالعباسي، فالأندلسي، ثم الحديث.", "book")}
+    <p class="small">${books.length} كتابًا شعريًا وأدبيًا، كلها نصوص كاملة تُقرأ داخل المنصة.</p>
+    ${order.map((e) => `
+      <div class="section-title"><h2>${esc(e)}</h2><span class="small">${byEra[e].length}</span></div>
+      <div class="card">
+        <div class="bk-list">
+          ${byEra[e].map((b) => `<a class="bk-row" href="#/k/${b.n}">
+            <b class="bk-n">${b.n}</b>
+            <span class="bk-t"><strong>${esc(b.title)}</strong><small>${esc(b.author || "")}</small></span>
+          </a>`).join("")}
+        </div>
+      </div>`).join("")}
+    ${books.length ? "" : `<div class="card"><p class="small">الشعر بيتجهّز، ارجع بعد قليل.</p></div>`}`;
+}
+
 async function worksPage() {
   app.innerHTML = `${pgHero("أعمال مشكاة الأصلية", "فيديوهات من إنتاج مشكاة: آيات مصوّرة، وشرح للأطفال، وتلاوات مختارة.", "star")}
     <div class="card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between">
