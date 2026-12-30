@@ -253,15 +253,19 @@ async function stApi(req, env, url) {
     if (name.length < 3) return json({ error: "اكتب الاسم كاملًا (٣ حروف على الأقل)" }, 400);
     if (password.length < 4) return json({ error: "كلمة السر ٤ حروف أو أرقام على الأقل" }, 400);
     if (!GRADE_NAME[grade]) return json({ error: "اختر الصف" }, 400);
+    const ageRaw = String(body.age == null ? "" : body.age).trim();
+    const age = parseInt(ageRaw, 10);
+    if (!ageRaw || !(age >= 4 && age <= 99)) return json({ error: "اكتب السن (بين ٤ و٩٩)" }, 400);
     const displayName = await stUniqueName(env, name);
     const code = await stNewCode(env);
     if (!code) return json({ error: "تعذّر توليد كود، جرّب تاني" }, 500);
     const salt = randomHex(16);
     const hash = await hashPassword(password, salt);
     const id = "u_" + randomHex(8);
+    try { await env.DB.prepare("ALTER TABLE users ADD COLUMN age INTEGER").run(); } catch (e) {}
     await env.DB.prepare(
-      "INSERT INTO users (id, name, email, grade, role, salt, hash, created_at, code) VALUES (?,?,?,?,?,?,?,?,?)"
-    ).bind(id, displayName, stEmail(code), grade, "student", salt, hash, new Date().toISOString(), code).run();
+      "INSERT INTO users (id, name, email, grade, role, salt, hash, created_at, code, age) VALUES (?,?,?,?,?,?,?,?,?,?)"
+    ).bind(id, displayName, stEmail(code), grade, "student", salt, hash, new Date().toISOString(), code, age).run();
     const cookie = await stSession(env, id);
     return json({ user: { id, name: displayName, grade, role: "student", code }, code, loginName: displayName }, 200, { "set-cookie": cookie });
   }
@@ -539,6 +543,10 @@ async function dmTables(env) {
     "CREATE TABLE IF NOT EXISTS dm_messages (id TEXT PRIMARY KEY, thread_id TEXT, from_id TEXT, to_id TEXT, body TEXT, created_at TEXT, read_at TEXT)"
   ).run();
   await env.DB.prepare("CREATE INDEX IF NOT EXISTS dm_thread ON dm_messages(thread_id, created_at)").run();
+  try { await env.DB.prepare("ALTER TABLE dm_messages ADD COLUMN deleted INTEGER DEFAULT 0").run(); } catch (e) {}
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS dm_reports (id TEXT PRIMARY KEY, message_id TEXT, thread_id TEXT, reporter_id TEXT, reason TEXT, created_at TEXT, handled INTEGER DEFAULT 0)"
+  ).run();
   __dmReady = true;
 }
 function dmPair(x, y) { return x < y ? [x, y] : [y, x]; }
@@ -689,7 +697,7 @@ async function dmApi(req, env, url, path, method, user) {
   if (path === "/dm/request" && method === "POST") {
     const body = await req.json().catch(() => ({}));
     const peerId = String(body.peerId || "");
-    const peer = await env.DB.prepare("SELECT id, name, role FROM users WHERE id = ?").bind(peerId).first();
+    const peer = await env.DB.prepare("SELECT id, name, role, grade FROM users WHERE id = ?").bind(peerId).first();
     if (!peer) return json({ error: "العضو غير موجود" }, 404);
     if (peer.id === meId) return json({ error: "مش ممكن تبعت لنفسك" }, 400);
     const exists = await dmContact(env, meId, peer.id);
@@ -756,12 +764,49 @@ async function dmApi(req, env, url, path, method, user) {
     const text = String(body.body || "").trim().slice(0, 1000);
     if (!text) return json({ error: "اكتب رسالة" }, 400);
     const c = await dmContact(env, meId, peerId);
+    if (c && c.status === "blocked") return json({ error: "المحادثة موقوفة من الإشراف" }, 403);
     if (!c || c.status !== "accepted") return json({ error: "لازم قبول الطلب الأول" }, 403);
     const tid = dmThreadId(meId, peerId);
     const id = "dmm_" + randomHex(8);
     await env.DB.prepare("INSERT INTO dm_messages (id, thread_id, from_id, to_id, body, created_at, read_at) VALUES (?,?,?,?,?,?,?)")
       .bind(id, tid, meId, peerId, text, new Date().toISOString(), null).run();
     return json({ ok: true, id });
+  }
+
+  // إبلاغ عن رسالة (طالب)
+  if (path === "/dm/report" && method === "POST") {
+    const body = await req.json().catch(() => ({}));
+    const messageId = String(body.messageId || "");
+    const reason = String(body.reason || "").slice(0, 300);
+    const m = await env.DB.prepare("SELECT * FROM dm_messages WHERE id = ?").bind(messageId).first();
+    if (!m) return json({ error: "الرسالة غير موجودة" }, 404);
+    if (m.from_id !== meId && m.to_id !== meId) return json({ error: "غير مسموح" }, 403);
+    await env.DB.prepare("INSERT INTO dm_reports (id, message_id, thread_id, reporter_id, reason, created_at, handled) VALUES (?,?,?,?,?,?,0)")
+      .bind("dmr_" + randomHex(8), messageId, m.thread_id, meId, reason, new Date().toISOString()).run();
+    return json({ ok: true, message: "وصل الإبلاغ للمعلم" });
+  }
+
+  // حذف رسالة (معلم فقط)
+  if (path === "/dm/delete" && method === "POST") {
+    if (!isTeacher) return json({ error: "غير مسموح" }, 403);
+    const body = await req.json().catch(() => ({}));
+    const messageId = String(body.messageId || "");
+    const m = await env.DB.prepare("SELECT id FROM dm_messages WHERE id = ?").bind(messageId).first();
+    if (!m) return json({ error: "الرسالة غير موجودة" }, 404);
+    await env.DB.prepare("UPDATE dm_messages SET deleted = 1, body = '— حُذفت بواسطة الإشراف —' WHERE id = ?").bind(messageId).run();
+    return json({ ok: true });
+  }
+
+  // إيقاف/استئناف محادثة (معلم فقط)
+  if (path === "/dm/block" && method === "POST") {
+    if (!isTeacher) return json({ error: "غير مسموح" }, 403);
+    const body = await req.json().catch(() => ({}));
+    const contactId = String(body.contactId || "");
+    const c = await env.DB.prepare("SELECT * FROM dm_contacts WHERE id = ?").bind(contactId).first();
+    if (!c) return json({ error: "المحادثة غير موجودة" }, 404);
+    const next = String(body.resume || "") === "1" ? "accepted" : "blocked";
+    await env.DB.prepare("UPDATE dm_contacts SET status = ? WHERE id = ?").bind(next, contactId).run();
+    return json({ ok: true, status: next });
   }
 
   // إشراف المعلم: كل المحادثات وآخر الرسائل

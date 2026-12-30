@@ -1999,6 +1999,11 @@ async function gradePage(gid) {
         <strong>كتب الصف</strong>
         <small>كتاب كل مادة للفصلين من بوابة عين</small>
       </a>
+      <a class="sec-tile note-tile" href="#/books">
+        <span class="sec-icon note-tile-ico">${ico("cap")}</span>
+        <strong>كتاب المنصة</strong>
+        <small>كتاب كل مادة من محتوى مشكاة، بفهرس وفصول كاملة</small>
+      </a>
       ${["g10", "g11", "g12"].indexOf(gid) >= 0 ? `<a class="sec-tile note-tile" href="#/qudurat">
         <span class="sec-icon note-tile-ico">${ico("star")}</span>
         <strong>القدرات</strong>
@@ -3882,7 +3887,6 @@ async function libraryPage() {
     ${pgHero("المكتبة", "كل مواد المنصة في مكان واحد: مذكرات للمراجعة، وكتب كاملة، وملخصات سريعة.", "shelf")}
     <div class="tile-row">
       <a class="sec-tile" href="#/notes"><span class="sec-icon">${ico("book")}</span><strong>المذكرات</strong><small>مذكرة لكل صف ومادة، تُقرأ وتُطبع أو تُحفظ PDF</small></a>
-      <a class="sec-tile" href="#/books"><span class="sec-icon">${ico("cap")}</span><strong>الكتب</strong><small>كتاب المنصة لكل مادة: فهرس وفصول كاملة</small></a>
       <a class="sec-tile" href="#/index"><span class="sec-icon">${ico("shelf")}</span><strong>فهرس الكتب</strong><small>كتب كاملة بصيغة PDF داخل المنصة، لكل كتاب رقم ثابت تبحث به</small></a>
       <a class="sec-tile" href="#/index/أدب"><span class="sec-icon">${ico("book")}</span><strong>الأدب والشعر</strong><small>المعلقات ودواوين الشعر والأدب الأندلسي والموشحات — نصوص كاملة</small></a>
       <a class="sec-tile" href="#/summaries"><span class="sec-icon">${ico("check")}</span><strong>الملخصات</strong><small>خلاصة كل درس في نقاط سريعة للمراجعة</small></a>

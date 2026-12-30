@@ -40,6 +40,8 @@
           <option value="">اختر الصف</option>
           ${grades.map((g) => `<option value="${h(g.id)}">${h(g.name)}</option>`).join("")}
         </select>
+        <label>السن</label>
+        <input name="age" type="number" inputmode="numeric" required min="4" max="99" placeholder="مثال: ١٢" />
         <label>كلمة السر</label>
         <input name="password" type="password" required minlength="4" autocomplete="new-password" placeholder="٤ حروف أو أرقام على الأقل" />
         <div id="sterr"></div>
@@ -54,7 +56,7 @@
       try {
         const res = await api("/st/signup", {
           method: "POST",
-          body: JSON.stringify({ name: f.name.value, grade: f.grade.value, password: f.password.value })
+          body: JSON.stringify({ name: f.name.value, grade: f.grade.value, age: f.age.value, password: f.password.value })
         });
         ME = res.user;
         await boot();
@@ -655,9 +657,16 @@
     }
     if (parts && parts[1]) return dmThreadPage(parts[1]);
 
-    app.innerHTML = `<section class="pf-hero"><h1>المحادثات</h1><p>لا تصل أي رسالة إلا بعد موافقة صاحبها.</p>
-      <div class="pf-hero-stats"><span><b id="dmUnread">0</b> غير مقروءة</span><span><b id="dmReqN">0</b> طلب</span><span><b id="dmFriends">0</b> محادثة</span></div></section>
-      <p class="small" id="dmLoad">جارٍ التحميل…</p><div id="dmBody"></div>`;
+    app.innerHTML = `<div class="ig-wrap">
+      <aside class="ig-side">
+        <div class="ig-side-head"><b>الرسائل</b>
+          <div class="ig-search"><input id="dmSearch" type="search" placeholder="ابحث عن زميل بالاسم" autocomplete="off" /></div>
+          <div class="ig-stories" id="dmStories"></div>
+        </div>
+        <div class="ig-list"><p class="small" id="dmLoad" style="padding:14px">جارٍ التحميل…</p><div id="dmBody"></div></div>
+      </aside>
+      <section class="ig-main"><div class="ig-empty">اختار محادثة من القائمة، أو ابدأ محادثة جديدة من البحث.<br><span style="font-size:12px">لا تصل أي رسالة إلا بعد موافقة صاحبها.</span></div></section>
+    </div>`;
     let data;
     try {
       const r = await fetch("/api/st/dm", { credentials: "include" });
@@ -698,15 +707,11 @@
         <div class="dm-row"><div class="dm-av">${dmAvatar(c.peer.name)}</div>
           <div class="dm-row-t"><b>${h(c.peer.name)}</b><span>بانتظار موافقته</span></div></div>`).join("")}</div>` : ""}
 
-      <h2 style="margin-top:18px">ابدأ محادثة جديدة</h2>
-      <div class="st-set" style="padding:12px">
-        <input class="dm-search" id="dmQ" type="search" placeholder="اكتب اسم العضو" />
-        <div id="dmResults" class="dm-results"></div>
-      </div>`;
+      <div id="dmResults" class="dm-results"></div>`;
 
     body.querySelectorAll("[data-accept]").forEach((b) => b.addEventListener("click", () => dmRespond(b.getAttribute("data-accept"), "accept")));
     body.querySelectorAll("[data-decline]").forEach((b) => b.addEventListener("click", () => dmRespond(b.getAttribute("data-decline"), "decline")));
-    const q = document.getElementById("dmQ");
+    const q = document.getElementById("dmSearch");
     let tmr = null;
     q.addEventListener("input", () => {
       clearTimeout(tmr);
@@ -717,6 +722,7 @@
           const r = await fetch("/api/st/dm/search?q=" + encodeURIComponent(v), { credentials: "include" });
           const d = await r.json();
           const box = document.getElementById("dmResults");
+          if (box) box.classList.toggle("on", (d.results || []).length > 0);
           box.innerHTML = (d.results || []).length
             ? d.results.map((u) => `<div class="dm-res"><div class="dm-av">${dmAvatar(u.name)}</div>
                 <div class="dm-row-t"><b>${h(u.name)}</b><span>${u.role === "teacher" ? "معلم" : "طالب"}</span></div>
@@ -777,8 +783,16 @@
         if (msgs.length !== lastCount) {
           lastCount = msgs.length;
           const box = document.getElementById("dmMsgs");
-          box.innerHTML = msgs.length ? msgs.map((m) => `<div class="dm-b ${m.mine ? "mine" : ""}">${h(m.body)}<span>${dmTime(m.at)}</span></div>`).join("") : `<p class="small">ابدأ المحادثة — أول رسالة بتفتح المحادثة.</p>`;
+          box.innerHTML = msgs.length ? msgs.map((m) => `<div class="dm-b ${m.mine ? "mine" : ""}">${m.mine ? "" : `<button class="dm-rep" type="button" data-rep="${h(m.id)}" aria-label="إبلاغ">\u2691</button>`}${h(m.body)}<span>${dmTime(m.at)}</span></div>`).join("") : `<p class="small">ابدأ المحادثة — أول رسالة بتفتح المحادثة.</p>`;
           box.scrollTop = box.scrollHeight;
+          box.querySelectorAll("[data-rep]").forEach((b) => b.addEventListener("click", async function () {
+            if (!confirm("تبلّغ المعلم عن الرسالة دي؟")) return;
+            try {
+              const rr = await fetch("/api/st/dm/report", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ messageId: b.getAttribute("data-rep"), reason: "إبلاغ من الطالب" }) });
+              const dd = await rr.json();
+              alert(dd.message || dd.error || "تم");
+            } catch (e) { alert("تعذر الإبلاغ"); }
+          }));
         }
       } catch (e) {}
     }
