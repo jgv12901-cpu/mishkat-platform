@@ -264,5 +264,11 @@ window.QISAS_AUDIO = {
   musa: ["/audio/qisas/musa-1.mp3", "/audio/qisas/musa-2.mp3", "/audio/qisas/musa-3.mp3"],
   talut: ["/audio/qisas/talut-1.mp3", "/audio/qisas/talut-2.mp3"],
   yunus: ["/audio/qisas/yunus-1.mp3", "/audio/qisas/yunus-2.mp3"],
-  kahf: ["/audio/qisas/kahf-1.mp3", "/audio/qisas/kahf-2.mp3", "/audio/qisas/kahf-3.mp3"]
+  kahf: ["/audio/qisas/kahf-1.mp3", "/audio/qisas/kahf-2.mp3", "/audio/qisas/kahf-3.mp3"],
+  ayyub: ["/audio/qisas/ayyub-1.mp3", "/audio/qisas/ayyub-2.mp3", "/audio/qisas/ayyub-3.mp3", "/audio/qisas/ayyub-4.mp3", "/audio/qisas/ayyub-5.mp3", "/audio/qisas/ayyub-6.mp3", "/audio/qisas/ayyub-7.mp3", "/audio/qisas/ayyub-8.mp3"],
+  dawud: ["/audio/qisas/dawud-1.mp3", "/audio/qisas/dawud-2.mp3", "/audio/qisas/dawud-3.mp3", "/audio/qisas/dawud-4.mp3", "/audio/qisas/dawud-5.mp3", "/audio/qisas/dawud-6.mp3", "/audio/qisas/dawud-7.mp3", "/audio/qisas/dawud-8.mp3", "/audio/qisas/dawud-9.mp3"],
+  zakariya: ["/audio/qisas/zakariya-1.mp3", "/audio/qisas/zakariya-2.mp3", "/audio/qisas/zakariya-3.mp3", "/audio/qisas/zakariya-4.mp3", "/audio/qisas/zakariya-5.mp3", "/audio/qisas/zakariya-6.mp3", "/audio/qisas/zakariya-7.mp3", "/audio/qisas/zakariya-8.mp3", "/audio/qisas/zakariya-9.mp3"],
+  maryam: ["/audio/qisas/maryam-1.mp3", "/audio/qisas/maryam-2.mp3", "/audio/qisas/maryam-3.mp3", "/audio/qisas/maryam-4.mp3", "/audio/qisas/maryam-5.mp3", "/audio/qisas/maryam-6.mp3", "/audio/qisas/maryam-7.mp3", "/audio/qisas/maryam-8.mp3", "/audio/qisas/maryam-9.mp3"],
+  luqman: ["/audio/qisas/luqman-1.mp3", "/audio/qisas/luqman-2.mp3", "/audio/qisas/luqman-3.mp3", "/audio/qisas/luqman-4.mp3", "/audio/qisas/luqman-5.mp3", "/audio/qisas/luqman-6.mp3", "/audio/qisas/luqman-7.mp3", "/audio/qisas/luqman-8.mp3"],
+  dhulqarnayn: ["/audio/qisas/dhulqarnayn-1.mp3", "/audio/qisas/dhulqarnayn-2.mp3", "/audio/qisas/dhulqarnayn-3.mp3", "/audio/qisas/dhulqarnayn-4.mp3", "/audio/qisas/dhulqarnayn-5.mp3", "/audio/qisas/dhulqarnayn-6.mp3", "/audio/qisas/dhulqarnayn-7.mp3", "/audio/qisas/dhulqarnayn-8.mp3"],
 };
