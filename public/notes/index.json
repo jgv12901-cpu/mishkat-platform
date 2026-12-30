@@ -47,5 +47,418 @@
   "subject": "life",
   "pages": 32,
   "file": "/notes/g5-life.pdf"
+ },
+ {
+  "title": "مذكرة الرياضيات",
+  "grade": "g6",
+  "subject": "math",
+  "pages": 32,
+  "file": "/notes/g6-math.pdf"
+ },
+ {
+  "title": "مذكرة العلوم",
+  "grade": "g6",
+  "subject": "science",
+  "pages": 32,
+  "file": "/notes/g6-science.pdf"
+ },
+ {
+  "title": "مذكرة لغتي (اللغة العربية)",
+  "grade": "g6",
+  "subject": "arabic",
+  "pages": 32,
+  "file": "/notes/g6-arabic.pdf"
+ },
+ {
+  "title": "مذكرة التربية الإسلامية",
+  "grade": "g6",
+  "subject": "islamic",
+  "pages": 32,
+  "file": "/notes/g6-islamic.pdf"
+ },
+ {
+  "title": "مذكرة الدراسات الاجتماعية",
+  "grade": "g6",
+  "subject": "social",
+  "pages": 32,
+  "file": "/notes/g6-social.pdf"
+ },
+ {
+  "title": "مذكرة اللغة الإنجليزية",
+  "grade": "g6",
+  "subject": "english",
+  "pages": 32,
+  "file": "/notes/g6-english.pdf"
+ },
+ {
+  "title": "مذكرة المهارات الرقمية",
+  "grade": "g6",
+  "subject": "digital",
+  "pages": 32,
+  "file": "/notes/g6-digital.pdf"
+ },
+ {
+  "title": "مذكرة التربية الفنية",
+  "grade": "g6",
+  "subject": "art",
+  "pages": 32,
+  "file": "/notes/g6-art.pdf"
+ },
+ {
+  "title": "مذكرة التربية البدنية",
+  "grade": "g6",
+  "subject": "pe",
+  "pages": 32,
+  "file": "/notes/g6-pe.pdf"
+ },
+ {
+  "title": "مذكرة المهارات الحياتية",
+  "grade": "g6",
+  "subject": "life",
+  "pages": 32,
+  "file": "/notes/g6-life.pdf"
+ },
+ {
+  "title": "مذكرة الرياضيات",
+  "grade": "g7",
+  "subject": "math",
+  "pages": 32,
+  "file": "/notes/g7-math.pdf"
+ },
+ {
+  "title": "مذكرة العلوم",
+  "grade": "g7",
+  "subject": "science",
+  "pages": 32,
+  "file": "/notes/g7-science.pdf"
+ },
+ {
+  "title": "مذكرة لغتي (اللغة العربية)",
+  "grade": "g7",
+  "subject": "arabic",
+  "pages": 32,
+  "file": "/notes/g7-arabic.pdf"
+ },
+ {
+  "title": "مذكرة الدراسات الإسلامية",
+  "grade": "g7",
+  "subject": "islamic",
+  "pages": 32,
+  "file": "/notes/g7-islamic.pdf"
+ },
+ {
+  "title": "مذكرة الدراسات الاجتماعية",
+  "grade": "g7",
+  "subject": "social",
+  "pages": 32,
+  "file": "/notes/g7-social.pdf"
+ },
+ {
+  "title": "مذكرة اللغة الإنجليزية",
+  "grade": "g7",
+  "subject": "english",
+  "pages": 32,
+  "file": "/notes/g7-english.pdf"
+ },
+ {
+  "title": "مذكرة المهارات الرقمية",
+  "grade": "g7",
+  "subject": "digital",
+  "pages": 32,
+  "file": "/notes/g7-digital.pdf"
+ },
+ {
+  "title": "مذكرة التربية الفنية",
+  "grade": "g7",
+  "subject": "art",
+  "pages": 32,
+  "file": "/notes/g7-art.pdf"
+ },
+ {
+  "title": "مذكرة التربية البدنية",
+  "grade": "g7",
+  "subject": "pe",
+  "pages": 32,
+  "file": "/notes/g7-pe.pdf"
+ },
+ {
+  "title": "مذكرة المهارات الحياتية",
+  "grade": "g7",
+  "subject": "life",
+  "pages": 32,
+  "file": "/notes/g7-life.pdf"
+ },
+ {
+  "title": "مذكرة الرياضيات",
+  "grade": "g8",
+  "subject": "math",
+  "pages": 32,
+  "file": "/notes/g8-math.pdf"
+ },
+ {
+  "title": "مذكرة العلوم",
+  "grade": "g8",
+  "subject": "science",
+  "pages": 32,
+  "file": "/notes/g8-science.pdf"
+ },
+ {
+  "title": "مذكرة لغتي (اللغة العربية)",
+  "grade": "g8",
+  "subject": "arabic",
+  "pages": 32,
+  "file": "/notes/g8-arabic.pdf"
+ },
+ {
+  "title": "مذكرة الدراسات الإسلامية",
+  "grade": "g8",
+  "subject": "islamic",
+  "pages": 32,
+  "file": "/notes/g8-islamic.pdf"
+ },
+ {
+  "title": "مذكرة الدراسات الاجتماعية",
+  "grade": "g8",
+  "subject": "social",
+  "pages": 32,
+  "file": "/notes/g8-social.pdf"
+ },
+ {
+  "title": "مذكرة اللغة الإنجليزية",
+  "grade": "g8",
+  "subject": "english",
+  "pages": 32,
+  "file": "/notes/g8-english.pdf"
+ },
+ {
+  "title": "مذكرة المهارات الرقمية",
+  "grade": "g8",
+  "subject": "digital",
+  "pages": 32,
+  "file": "/notes/g8-digital.pdf"
+ },
+ {
+  "title": "مذكرة التربية الفنية",
+  "grade": "g8",
+  "subject": "art",
+  "pages": 32,
+  "file": "/notes/g8-art.pdf"
+ },
+ {
+  "title": "مذكرة التربية البدنية",
+  "grade": "g8",
+  "subject": "pe",
+  "pages": 32,
+  "file": "/notes/g8-pe.pdf"
+ },
+ {
+  "title": "مذكرة المهارات الحياتية",
+  "grade": "g8",
+  "subject": "life",
+  "pages": 32,
+  "file": "/notes/g8-life.pdf"
+ },
+ {
+  "title": "مذكرة الرياضيات",
+  "grade": "g4",
+  "subject": "math",
+  "pages": 32,
+  "file": "/notes/g4-math.pdf"
+ },
+ {
+  "title": "مذكرة الرياضيات",
+  "grade": "g5",
+  "subject": "math",
+  "pages": 32,
+  "file": "/notes/g5-math.pdf"
+ },
+ {
+  "title": "مذكرة الرياضيات",
+  "grade": "g9",
+  "subject": "math",
+  "pages": 32,
+  "file": "/notes/g9-math.pdf"
+ },
+ {
+  "title": "مذكرة العلوم",
+  "grade": "g9",
+  "subject": "science",
+  "pages": 32,
+  "file": "/notes/g9-science.pdf"
+ },
+ {
+  "title": "مذكرة لغتي الخالدة (اللغة العربية)",
+  "grade": "g9",
+  "subject": "arabic",
+  "pages": 32,
+  "file": "/notes/g9-arabic.pdf"
+ },
+ {
+  "title": "مذكرة الدراسات الإسلامية",
+  "grade": "g9",
+  "subject": "islamic",
+  "pages": 32,
+  "file": "/notes/g9-islamic.pdf"
+ },
+ {
+  "title": "مذكرة الدراسات الاجتماعية",
+  "grade": "g9",
+  "subject": "social",
+  "pages": 32,
+  "file": "/notes/g9-social.pdf"
+ },
+ {
+  "title": "مذكرة اللغة الإنجليزية",
+  "grade": "g9",
+  "subject": "english",
+  "pages": 32,
+  "file": "/notes/g9-english.pdf"
+ },
+ {
+  "title": "مذكرة المهارات الرقمية",
+  "grade": "g9",
+  "subject": "digital",
+  "pages": 32,
+  "file": "/notes/g9-digital.pdf"
+ },
+ {
+  "title": "مذكرة التربية الفنية",
+  "grade": "g9",
+  "subject": "art",
+  "pages": 32,
+  "file": "/notes/g9-art.pdf"
+ },
+ {
+  "title": "مذكرة التربية البدنية",
+  "grade": "g9",
+  "subject": "pe",
+  "pages": 32,
+  "file": "/notes/g9-pe.pdf"
+ },
+ {
+  "title": "مذكرة المهارات الحياتية",
+  "grade": "g9",
+  "subject": "life",
+  "pages": 32,
+  "file": "/notes/g9-life.pdf"
+ },
+ {
+  "title": "مذكرة الرياضيات ١",
+  "grade": "g10",
+  "subject": "math",
+  "pages": 32,
+  "file": "/notes/g10-math.pdf"
+ },
+ {
+  "title": "مذكرة الفيزياء ١",
+  "grade": "g10",
+  "subject": "physics",
+  "pages": 32,
+  "file": "/notes/g10-physics.pdf"
+ },
+ {
+  "title": "مذكرة الكيمياء ١",
+  "grade": "g10",
+  "subject": "chemistry",
+  "pages": 32,
+  "file": "/notes/g10-chemistry.pdf"
+ },
+ {
+  "title": "مذكرة الأحياء ١",
+  "grade": "g10",
+  "subject": "biology",
+  "pages": 32,
+  "file": "/notes/g10-biology.pdf"
+ },
+ {
+  "title": "مذكرة الكفايات اللغوية ١",
+  "grade": "g10",
+  "subject": "arabic",
+  "pages": 32,
+  "file": "/notes/g10-arabic.pdf"
+ },
+ {
+  "title": "مذكرة اللغة الإنجليزية ١",
+  "grade": "g10",
+  "subject": "english",
+  "pages": 32,
+  "file": "/notes/g10-english.pdf"
+ },
+ {
+  "title": "مذكرة الدراسات الإسلامية ١",
+  "grade": "g10",
+  "subject": "islamic",
+  "pages": 32,
+  "file": "/notes/g10-islamic.pdf"
+ },
+ {
+  "title": "مذكرة الاجتماعيات ١",
+  "grade": "g10",
+  "subject": "social",
+  "pages": 32,
+  "file": "/notes/g10-social.pdf"
+ },
+ {
+  "title": "مذكرة التقنية الرقمية ١",
+  "grade": "g10",
+  "subject": "digital",
+  "pages": 32,
+  "file": "/notes/g10-digital.pdf"
+ },
+ {
+  "title": "مذكرة المهارات الحياتية ١",
+  "grade": "g10",
+  "subject": "life",
+  "pages": 32,
+  "file": "/notes/g10-life.pdf"
+ },
+ {
+  "title": "مذكرة الرياضيات ٢",
+  "grade": "g11",
+  "subject": "math",
+  "pages": 32,
+  "file": "/notes/g11-math.pdf"
+ },
+ {
+  "title": "مذكرة الفيزياء ٢",
+  "grade": "g11",
+  "subject": "physics",
+  "pages": 32,
+  "file": "/notes/g11-physics.pdf"
+ },
+ {
+  "title": "مذكرة الكيمياء ٢",
+  "grade": "g11",
+  "subject": "chemistry",
+  "pages": 32,
+  "file": "/notes/g11-chemistry.pdf"
+ },
+ {
+  "title": "مذكرة الأحياء ٢",
+  "grade": "g11",
+  "subject": "biology",
+  "pages": 32,
+  "file": "/notes/g11-biology.pdf"
+ },
+ {
+  "title": "مذكرة الكفايات اللغوية ٢",
+  "grade": "g11",
+  "subject": "arabic",
+  "pages": 32,
+  "file": "/notes/g11-arabic.pdf"
+ },
+ {
+  "title": "مذكرة اللغة الإنجليزية ٢",
+  "grade": "g11",
+  "subject": "english",
+  "pages": 32,
+  "file": "/notes/g11-english.pdf"
+ },
+ {
+  "title": "مذكرة الدراسات الإسلامية ٢",
+  "grade": "g11",
+  "subject": "islamic",
+  "pages": 32,
+  "file": "/notes/g11-islamic.pdf"
  }
 ]
