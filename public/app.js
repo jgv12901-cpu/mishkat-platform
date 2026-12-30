@@ -3628,8 +3628,21 @@ async function indexPage(wantCat) {
   books.forEach((b) => { const k = b.category || "عام"; (cats[k] = cats[k] || []).push(b); });
   const catKeys = Object.keys(cats);
   let activeCat = wantCat && catKeys.includes(wantCat) ? wantCat : "";
+  // دروس الأدب: تظهر في قسم الأدب فوق الكتب
+  let adabLessons = [];
+  if (activeCat === "أدب" || wantCat === "أدب") {
+    try { const ld = await api("/lessons"); adabLessons = (ld.lessons || []).filter((l) => l.subject === "adab"); } catch (e) {}
+  }
   app.innerHTML = `
     <a class="small" href="#/library">← المكتبة</a>
+    ${adabLessons.length ? `<div class="section-title"><h2>دروس الأدب</h2><span class="small">${arCount(adabLessons.length, { one: "درس", two: "درسان", few: "دروس", many: "درسًا" })} مشروحة</span></div>
+    <div class="grid">
+      ${adabLessons.map((l) => `<a class="sec-tile note-tile" href="#/lesson/${esc(l.id)}">
+        <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
+        <strong>${esc(l.title)}</strong>
+        <small>${esc(l.kicker || "درس أدب")}</small>
+      </a>`).join("")}
+    </div>` : ""}
     ${pgHero("فهرس الكتب", "كل كتاب له رقم ثابت. اكتب الرقم في الخانة، أو اختر من الفهرس، والكتاب يفتح داخل المنصة.", "shelf")}
     ${(() => {
       const all = mkReadAll();
