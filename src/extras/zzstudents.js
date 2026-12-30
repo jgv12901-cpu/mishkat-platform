@@ -244,6 +244,90 @@ async function stApi(req, env, url) {
     return r || json({ error: "المسار غير موجود" }, 404);
   }
 
+  // ===== الدخول بحساب جوجل =====
+  if (path === "/google/start" && method === "GET") {
+    const cid = env.GOOGLE_CLIENT_ID;
+    if (!cid) return json({ error: "الدخول بجوجل غير مفعّل بعد" }, 503);
+    const state = randomHex(16);
+    const redirectUri = "https://mishkat.mishkat-edu.workers.dev/api/st/google/callback";
+    const u = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+    u.searchParams.set("client_id", cid);
+    u.searchParams.set("redirect_uri", redirectUri);
+    u.searchParams.set("response_type", "code");
+    u.searchParams.set("scope", "openid email profile");
+    u.searchParams.set("state", state);
+    u.searchParams.set("prompt", "select_account");
+    return new Response(null, {
+      status: 302,
+      headers: { location: u.toString(), "set-cookie": "st_gs=" + state + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=900" }
+    });
+  }
+
+  if (path === "/google/callback" && method === "GET") {
+    const code = url.searchParams.get("code") || "";
+    const state = url.searchParams.get("state") || "";
+    const ck = req.headers.get("cookie") || "";
+    const m = ck.match(/st_gs=([a-f0-9]+)/);
+    const back = (q) => new Response(null, { status: 302, headers: { location: "/#/login?" + q } });
+    if (!code || !state || !m || m[1] !== state) return back("gerr=state");
+    const cid = env.GOOGLE_CLIENT_ID, csec = env.GOOGLE_CLIENT_SECRET;
+    if (!cid || !csec) return back("gerr=config");
+    const redirectUri = "https://mishkat.mishkat-edu.workers.dev/api/st/google/callback";
+    let tok;
+    try {
+      const tr = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ code, client_id: cid, client_secret: csec, redirect_uri: redirectUri, grant_type: "authorization_code" }).toString()
+      });
+      tok = await tr.json();
+    } catch (e) { return back("gerr=token"); }
+    if (!tok || !tok.access_token) return back("gerr=token");
+    let info;
+    try {
+      const ur = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", { headers: { authorization: "Bearer " + tok.access_token } });
+      info = await ur.json();
+    } catch (e) { return back("gerr=info"); }
+    const email = String((info && info.email) || "").toLowerCase();
+    if (!email) return back("gerr=email");
+    await stAvatarCol(env);
+    try { await env.DB.prepare("ALTER TABLE users ADD COLUMN google_sub TEXT").run(); } catch (e) {}
+    let u = await env.DB.prepare("SELECT * FROM users WHERE lower(email) = ?").bind(email).first();
+    if (!u) {
+      const id = "u_" + randomHex(8);
+      const nm = String(info.name || info.given_name || email.split("@")[0]).trim().slice(0, 60);
+      const displayName = await stUniqueName(env, nm || "طالب");
+      const code2 = await stNewCode(env);
+      if (!code2) return back("gerr=server");
+      await env.DB.prepare(
+        "INSERT INTO users (id, name, email, grade, role, salt, hash, created_at, code, google_sub) VALUES (?,?,?,?,?,?,?,?,?,?)"
+      ).bind(id, displayName, email, null, "student", randomHex(16), randomHex(16), new Date().toISOString(), code2, String(info.sub || "")).run();
+      u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(id).first();
+    }
+    const cookie = await stSession(env, u.id);
+    const done = u.grade ? "/#/account" : "/#/google-finish";
+    return new Response(null, { status: 302, headers: { location: done, "set-cookie": cookie } });
+  }
+
+  // استكمال بيانات حساب جوجل: الصف والسن
+  if (path === "/google/finish" && method === "POST") {
+    const me = await currentUser(req, env);
+    if (!me) return json({ error: "سجّل الدخول الأول" }, 401);
+    const body = await req.json().catch(() => ({}));
+    const grade = String(body.grade || "");
+    const age = parseInt(String(body.age || ""), 10);
+    if (!GRADE_NAME[grade]) return json({ error: "اختر الصف" }, 400);
+    if (!(age >= 4 && age <= 99)) return json({ error: "اكتب السن (بين ٤ و٩٩)" }, 400);
+    try { await env.DB.prepare("ALTER TABLE users ADD COLUMN age INTEGER").run(); } catch (e) {}
+    await env.DB.prepare("UPDATE users SET grade = ?, age = ? WHERE id = ?").bind(grade, age, me.id).run();
+    return json({ ok: true, grade, age });
+  }
+
+  // هل الدخول بجوجل جاهز؟ (للزرار في الواجهة)
+  if (path === "/google/status" && method === "GET") {
+    return json({ enabled: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) });
+  }
+
   // تسجيل طالب جديد: اسم + صف + كلمة سر (من غير بريد)
   if (path === "/signup" && method === "POST") {
     const body = await req.json().catch(() => ({}));

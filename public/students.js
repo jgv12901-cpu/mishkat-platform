@@ -17,6 +17,44 @@
   }
   const SUBJ_AR = { arabic: "اللغة العربية", math: "الرياضيات", science: "العلوم", islamic: "التربية الإسلامية", social: "الاجتماعيات", english: "الإنجليزية", computer: "الحاسب", art: "الفنون", qudurat: "القدرات" };
 
+  // ---------- الدخول بحساب جوجل ----------
+  async function googleReady() {
+    try { const r = await fetch("/api/st/google/status", { credentials: "include" }); const d = await r.json(); return !!d.enabled; } catch (e) { return false; }
+  }
+  function googleBtnHtml() {
+    return `<a class="btn st-google" href="/api/st/google/start" style="width:100%;margin-top:10px;display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;color:#3c4043;border:1px solid #dadce0">
+      <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.4 5.4 2.5 13.2l7.8 6.1C12.2 13.2 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-2.8-.4-4.1H24v8.4h12.5c-.3 2.1-1.6 5.2-4.6 7.3l7.1 5.5c4.2-3.9 7.1-9.6 7.1-17.1z"/><path fill="#FBBC05" d="M10.3 28.7c-.5-1.4-.8-2.9-.8-4.7s.3-3.3.8-4.7l-7.8-6.1C.9 16.3 0 20 0 24s.9 7.7 2.5 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.2 0 11.4-2 15.2-5.5l-7.1-5.5c-2 1.4-4.7 2.4-8.1 2.4-6.4 0-11.8-3.7-13.7-9.1l-7.8 6.1C6.4 42.6 14.6 48 24 48z"/></svg>
+      <span>الدخول بحساب Google</span></a>`;
+  }
+  async function googleFinishPage() {
+    const app = document.getElementById("app");
+    let grades = [];
+    try { const cat = await getCatalog(); grades = cat.grades || []; } catch (e) {}
+    app.innerHTML = `<h1>خطوة أخيرة</h1>
+      <p class="small">دخلت بحساب Google. اختار صفّك وسنّك عشان نعرض لك المحتوى المناسب.</p>
+      <form class="box st-form" id="gfin">
+        <label>الصف</label>
+        <select name="grade" required><option value="">اختر الصف</option>
+          ${grades.map((g) => `<option value="${h(g.id)}">${h(g.name)}</option>`).join("")}</select>
+        <label>السن</label>
+        <input name="age" type="number" inputmode="numeric" required min="4" max="99" placeholder="مثال: ١٢" />
+        <div id="gferr"></div>
+        <p><button class="btn lime" type="submit" style="width:100%">حفظ ومتابعة</button></p>
+      </form>`;
+    document.getElementById("gfin").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const f = ev.target; const err = document.getElementById("gferr"); err.innerHTML = "";
+      try {
+        const r = await fetch("/api/st/google/finish", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ grade: f.grade.value, age: f.age.value }) });
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || "خطأ");
+        ME = await (await fetch("/api/st/me", { credentials: "include" })).json().then((x) => x.user || ME);
+        await boot();
+        location.hash = "#/progress";
+      } catch (e) { err.innerHTML = `<div class="err">${h(e.message)}</div>`; }
+    });
+  }
+
   // ---------- تسجيل جديد ----------
   async function signupPage() {
     const app = document.getElementById("app");
@@ -46,8 +84,10 @@
         <input name="password" type="password" required minlength="4" autocomplete="new-password" placeholder="٤ حروف أو أرقام على الأقل" />
         <div id="sterr"></div>
         <p><button class="btn lime" type="submit" style="width:100%">إنشاء الحساب</button></p>
+        <div id="gwrap"></div>
         <p class="small">هل لديك حساب؟ <a href="#/login">تسجيل الدخول</a></p>
       </form>`;
+    googleReady().then((ok) => { const w = document.getElementById("gwrap"); if (w && ok) w.innerHTML = `<p class="small" style="text-align:center;margin:6px 0">أو</p>` + googleBtnHtml(); });
     document.getElementById("stsignup").addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const f = ev.target;
@@ -100,7 +140,8 @@
         <p><button class="btn" type="submit" style="width:100%">دخول</button></p>
         <p class="small" style="margin:14px 0 6px">ليس لديك حساب بعد؟ لا حاجة إلى بريد إلكتروني ولا تفعيل — سجّل باسمك في أقل من دقيقة.</p>
       </form>
-      <a class="btn lime st-big-new" href="#/register">إنشاء حساب جديد</a>`;
+      <a class="btn lime st-big-new" href="#/register">إنشاء حساب جديد</a><div id="gwrap2"></div>`;
+    googleReady().then((ok) => { const w = document.getElementById("gwrap2"); if (w && ok) w.innerHTML = `<p class="small" style="text-align:center;margin:10px 0 4px">أو</p>` + googleBtnHtml(); });
     document.getElementById("stlogin").addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const f = ev.target;
@@ -1207,6 +1248,7 @@
   window.MK_ROUTES.report = reportPage;
   window.MK_ROUTES.register = signupPage;
   window.MK_ROUTES.login = loginPageV2;
+  window.MK_ROUTES["google-finish"] = googleFinishPage;
   window.MK_ROUTES.progress = progressPage;
   window.MK_ROUTES.settings = settingsPage;
   window.MK_ROUTES.messages = messagesPage;
