@@ -525,7 +525,7 @@ const QP = (() => {
 
 // ===== فقاعة الصوت العائمة: تظهر أول ما تخرج من صفحة الصوت وهو شغّال، وتتبع المقطع الحالي =====
 // نسخة ملفات صوت الدروس: تترفع عند استبدال أي تسجيل عشان الكاش ميمسكش القديم
-const LESSON_AUDIO_V = 6;
+const LESSON_AUDIO_V = 8;
 
 const AUDIO_BUBBLE = (() => {
   let box = null, card = null, prog = null, ttlEl = null, subEl = null, playBtn = null, openEl = null, timer = null, shrinkT = null, timeEl = null;
@@ -1523,7 +1523,7 @@ async function watchPage(id) {
   const l = data && data.lesson;
   if (!l) { app.innerHTML = `<div class="err">الدرس غير موجود.</div>`; return; }
   const cards = watchCards(l);
-  const weight = cards.map((c) => Math.max(60, (c.h + " " + c.b + " " + c.bullets.map((b) => b.t + b.n).join(" ")).length));
+  const weight = cards.map((c) => Math.max(20, (c.h + " " + c.b + " " + (c.bullets || []).map((b) => b.t + b.n).join(" ")).length));
   const total = weight.reduce((a, b) => a + b, 0);
   const cum = [];
   let acc = 0;
@@ -1537,12 +1537,14 @@ async function watchPage(id) {
         <div class="watch-scene" id="wScene"></div>
         <div class="watch-caption" id="wCap"></div>
         <div class="watch-dots" id="wDots">${cards.map((_, i) => `<i data-i="${i}"></i>`).join("")}</div>
+        <div class="watch-hold" id="wHold" hidden></div>
         <button class="watch-big" id="wBig" type="button" aria-label="ابدأ الشرح المرئي">${ico("play")}<span>ابدأ الشرح المرئي</span></button>
       </div>
       <div class="watch-bar">
         <button class="wbtn" id="wPrev" type="button" aria-label="المشهد السابق">‹</button>
         <button class="wbtn main" id="wPlay" type="button" aria-label="تشغيل">${ico("play")}</button>
         <button class="wbtn" id="wNext" type="button" aria-label="المشهد التالي">›</button>
+        <button class="wbtn" id="wRate" type="button" aria-label="سرعة الشرح">٠٫٩×</button>
         <span class="wtime" id="wTime">٠:٠٠ / ٠:٠٠</span>
         <span class="wprog"><i id="wProg"></i></span>
       </div>
@@ -1562,6 +1564,53 @@ async function watchPage(id) {
   const mmss = (v) => { v = Math.max(0, Math.floor(v || 0)); return Math.floor(v / 60) + ":" + String(v % 60).padStart(2, "0"); };
 
   const sentences = (c) => String(c.b || "").split(/(?<=[.!؟؛])\s+/).filter(Boolean);
+  const quizQs = (data && data.quiz && data.quiz.questions) || [];
+  const holdEl = document.getElementById("wHold");
+  const rateBtn = document.getElementById("wRate");
+  const RATES = [0.8, 0.9, 1, 1.15];
+  let rate = 0.9;
+  try { const saved = Number(localStorage.getItem("mk_watch_rate")); if (RATES.includes(saved)) rate = saved; } catch (e) {}
+  const applyRate = () => {
+    audio.playbackRate = rate;
+    try { audio.preservesPitch = true; audio.mozPreservesPitch = true; audio.webkitPreservesPitch = true; } catch (e) {}
+    if (rateBtn) rateBtn.textContent = String(rate).replace(".", "٫") + "×";
+  };
+  const heldAt = new Set();
+  const bubbleNow = () => document.getElementById("audioBubble");
+  const hideHold = () => {
+    if (holdEl) { holdEl.hidden = true; holdEl.innerHTML = ""; }
+    const b = bubbleNow(); if (b) b.style.visibility = "";
+  };
+  const showHold = (i) => {
+    if (!holdEl) return;
+    const c = cards[i] || {};
+    const q = quizQs.length ? quizQs[i % quizQs.length] : null;
+    holdEl.innerHTML = `
+      <div class="hold-card">
+        <div class="hold-k">وقفة سؤال وفهم</div>
+        <h3>${esc(c.h || "المشهد")}</h3>
+        ${q ? `<p class="hold-q">${esc(q.q)}</p>
+        <div class="hold-opts">${(q.options || []).map((o, oi) => `<button type="button" class="hold-opt" data-oi="${oi}" data-right="${oi === q.correct ? 1 : 0}">${esc(o)}</button>`).join("")}</div>
+        <div class="hold-fb small" id="holdFb"></div>` : `<p class="small">خذ نفسك لحظة، وراجع اللي فات.</p>`}
+        <div class="hold-actions">
+          <button type="button" class="btn ghost" id="holdAsk">${ico("bot")}<span>اسأل عن هذا الجزء</span></button>
+          <button type="button" class="btn lime" id="holdGo">فهمت، كمل ←</button>
+        </div>
+      </div>`;
+    holdEl.hidden = false;
+    const b0 = bubbleNow(); if (b0) b0.style.visibility = "hidden";
+    holdEl.querySelectorAll(".hold-opt").forEach((b) => b.addEventListener("click", () => {
+      const right = b.dataset.right === "1";
+      b.classList.add(right ? "good" : "bad");
+      const fb = holdEl.querySelector("#holdFb");
+      if (fb) fb.innerHTML = (right ? "✓ إجابة صحيحة. " : "✗ ليست الصحيحة. ") + esc(q.why || "");
+      if (right) Sound.select();
+    }));
+    const go = holdEl.querySelector("#holdGo");
+    if (go) go.addEventListener("click", () => { hideHold(); audio.play().catch(() => {}); });
+    const ask = holdEl.querySelector("#holdAsk");
+    if (ask) ask.addEventListener("click", () => { location.hash = "#/assistant?lesson=" + encodeURIComponent(id); });
+  };
   let cur = -1;
   const paint = (i) => {
     if (i === cur) return;
@@ -1592,22 +1641,38 @@ async function watchPage(id) {
     const dur = audio.duration || 0;
     timeEl.textContent = mmss(audio.currentTime) + " / " + mmss(dur);
     prog.style.width = dur ? Math.min(100, (audio.currentTime / dur) * 100) + "%" : "0%";
-    paint(idxAt(audio.currentTime));
+    const at = idxAt(audio.currentTime);
+    if (!audio.paused && at !== cur && at > 0 && at < cards.length && !heldAt.has(at)) {
+      heldAt.add(at);
+      audio.pause();
+      paint(at);
+      showHold(at);
+    } else if (at !== cur) {
+      paint(at);
+    }
     playBtn.innerHTML = audio.paused ? ico("play") : ico("pause");
   };
   const start = () => {
     big.classList.add("gone");
+    applyRate();
+    hideHold();
     const pr = audio.play();
     if (pr && pr.catch) pr.catch(() => {});
     sync();
   };
+  applyRate();
+  if (rateBtn) rateBtn.addEventListener("click", () => {
+    rate = RATES[(RATES.indexOf(rate) + 1) % RATES.length];
+    try { localStorage.setItem("mk_watch_rate", String(rate)); } catch (e) {}
+    applyRate();
+  });
   big.addEventListener("click", start);
   playBtn.addEventListener("click", () => { if (audio.paused) start(); else { audio.pause(); sync(); } });
   document.getElementById("wNext").addEventListener("click", () => {
-    if (cur + 1 < cards.length) { const d = audio.duration || 0; if (d) audio.currentTime = cum[cur + 1] * d; paint(cur + 1); }
+    if (cur + 1 < cards.length) { const d = audio.duration || 0; if (d) audio.currentTime = cum[cur + 1] * d; heldAt.add(cur + 1); hideHold(); paint(cur + 1); }
   });
   document.getElementById("wPrev").addEventListener("click", () => {
-    if (cur > 0) { const d = audio.duration || 0; if (d) audio.currentTime = cum[cur - 1] * d; paint(cur - 1); }
+    if (cur > 0) { const d = audio.duration || 0; if (d) audio.currentTime = cum[cur - 1] * d; heldAt.add(cur - 1); hideHold(); paint(cur - 1); }
   });
   ["timeupdate", "play", "pause", "loadedmetadata", "ended"].forEach((ev) => audio.addEventListener(ev, sync));
   try { paint(0); } catch (e) { sceneEl.textContent = String(e && e.stack || e); }
@@ -2002,7 +2067,6 @@ async function lesson(id) {
       <button class="btn ghost audio-btn" id="playLessonAudio" type="button">${ico("play")}<span>اسمع شرح الدرس</span></button>
       <span class="small">شرح مسموع بصوت طبيعي — يعمل عند الضغط، ولا يعمل تلقائيًا.</span>
     </div>` : ""}
-    ${lessonTimeline(l)}
     ${lessonQuiz ? `<div class="lesson-cta"><a class="btn lime" href="#/quiz/${lessonQuiz.id}">${ico("quiz")}<span>ابدأ أسئلة الدرس (${lessonQuiz.count} أسئلة)</span></a><span class="small">الأسئلة تُصحَّح فورًا مع التعليل، وتظهر نتيجتك في آخر المجموعة.</span></div>` : ""}
     <p style="margin-top:14px;font-size:18px">${esc(l.intro)}</p>
     <div class="lesson-body">
@@ -2014,6 +2078,7 @@ async function lesson(id) {
       `).join("")}
     </div>
     ${l.tip ? `<div class="tip"><b>خلاصة سريعة:</b> ${esc(l.tip)}</div>` : ""}
+    ${lessonTimeline(l)}
     ${genList.length ? `<div class="box" style="margin-top:16px">
       <div class="card-head">${ico("bot")}<span class="pill">من مساعد مشكاة</span></div>
       <h3 style="margin:6px 0 8px">تدريبات إضافية على الدرس</h3>

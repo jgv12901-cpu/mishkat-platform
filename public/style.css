@@ -1490,3 +1490,30 @@ body .audio-bubble.open .ab-txt span{color:#cbbf9e}
 .qfig{text-align:center;margin:8px 0}
 .qfig svg{max-width:240px;width:100%;height:auto}
 .lfig svg,.qfig svg{overflow:visible}
+.watch-hold{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(180deg,rgba(10,40,44,.15),rgba(10,40,44,.72));padding:10px;z-index:6}
+.hold-card{background:#FFFDF6;border-radius:16px;padding:12px 14px;width:100%;max-width:420px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.hold-k{font-size:.72rem;color:#8a6d1f;font-weight:700}
+.hold-card h3{margin:4px 0 6px;font-size:1.05rem}
+.hold-q{margin:6px 0 8px;font-size:.95rem;font-weight:700}
+.hold-opts{display:flex;flex-direction:column;gap:6px}
+.hold-opt{font:inherit;font-size:.92rem;text-align:start;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.hold-opt.good{border-color:#2f8f4e;background:#eaf7ee;font-weight:700}
+.hold-opt.bad{border-color:#c0392b;background:#fdecea}
+.hold-fb{margin:8px 0 0;color:#4a4a4a}
+.hold-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.watch-hold{z-index:40}
+.hold-card{padding-top:16px}
+
+/* ===== ملء العرض: الهيرو والأشرطة تأخذ كامل عرض الشاشة على الجوال ===== */
+@media(max-width:720px){
+  main{padding-top:0}
+  .wrap{padding:0 10px}
+  .hero{
+    margin-inline:-10px;
+    border-radius:0 0 24px 24px;
+    border-left:0;border-right:0;
+    padding:22px 14px 24px;
+  }
+  .hero::before{opacity:.75}
+  .page-hero,.section-band,.hero-band{margin-inline:-10px;border-radius:0 0 22px 22px}
+}
