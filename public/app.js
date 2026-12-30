@@ -525,7 +525,7 @@ const QP = (() => {
 
 // ===== فقاعة الصوت العائمة: تظهر أول ما تخرج من صفحة الصوت وهو شغّال، وتتبع المقطع الحالي =====
 // نسخة ملفات صوت الدروس: تترفع عند استبدال أي تسجيل عشان الكاش ميمسكش القديم
-const LESSON_AUDIO_V = 8;
+const LESSON_AUDIO_V = 9;
 
 const AUDIO_BUBBLE = (() => {
   let box = null, card = null, prog = null, ttlEl = null, subEl = null, playBtn = null, openEl = null, timer = null, shrinkT = null, timeEl = null;
@@ -1565,6 +1565,21 @@ async function watchPage(id) {
 
   const sentences = (c) => String(c.b || "").split(/(?<=[.!؟؛])\s+/).filter(Boolean);
   const quizQs = (data && data.quiz && data.quiz.questions) || [];
+  const norm = (t) => String(t || "").replace(/[\u064B-\u0652\u0670\u06D6-\u06ED]/g, "").replace(/[^\u0621-\u064Aa-zA-Z0-9\s]/g, " ");
+  const wordsOf = (t) => new Set(norm(t).split(/\s+/).filter((w) => w.length > 2));
+  const overlap = (a, b) => { let n = 0; a.forEach((w) => { if (b.has(w)) n++; }); return n; };
+  const cardText = (c) => [c.h, c.b, (c.bullets || []).map((b) => b.t + " " + b.n).join(" ")].join(" ");
+  const qForCard = cards.map((c) => {
+    const cw = wordsOf(cardText(c));
+    let best = null, bestScore = 0;
+    quizQs.forEach((q, qi) => {
+      const qw = wordsOf(q.q + " " + (q.options || []).join(" ") + " " + (q.why || ""));
+      const sc = overlap(cw, qw);
+      if (sc > bestScore) { bestScore = sc; best = qi; }
+    });
+    return bestScore > 0 ? best : -1;
+  });
+  const usedQ = new Set();
   const holdEl = document.getElementById("wHold");
   const rateBtn = document.getElementById("wRate");
   const RATES = [0.8, 0.9, 1, 1.15];
@@ -1584,7 +1599,16 @@ async function watchPage(id) {
   const showHold = (i) => {
     if (!holdEl) return;
     const c = cards[i] || {};
-    const q = quizQs.length ? quizQs[i % quizQs.length] : null;
+    let q = null;
+    if (quizQs.length) {
+      const hit = qForCard[i];
+      if (hit >= 0 && !usedQ.has(hit)) { q = quizQs[hit]; usedQ.add(hit); }
+      else {
+        const idx = quizQs.findIndex((_, n) => !usedQ.has(n));
+        const pick = idx >= 0 ? idx : i % quizQs.length;
+        q = quizQs[pick]; usedQ.add(pick);
+      }
+    }
     holdEl.innerHTML = `
       <div class="hold-card">
         <div class="hold-k">وقفة سؤال وفهم</div>
