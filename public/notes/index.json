@@ -567,13 +567,6 @@
 "file": "/notes/g3-digital.pdf"
 },
 {
-"title": "مذكرة التربية الإسلامية",
-"grade": "g4",
-"subject": "islamic",
-"pages": 32,
-"file": "/notes/g4-islamic.pdf"
-},
-{
 "title": "مذكرة التربية البدنية",
 "grade": "g4",
 "subject": "pe",
@@ -1018,5 +1011,14 @@
 "term": "1",
 "pages": 63,
 "file": "/notes/g4-science-sa-t1.pdf"
+},
+{
+"title": "الدراسات الإسلامية — الترم الأول",
+"grade": "g4",
+"subject": "islamic",
+"curriculum": "sa",
+"term": "1",
+"pages": 100,
+"file": "/notes/g4-islamic-sa-t1.pdf"
 }
 ]
