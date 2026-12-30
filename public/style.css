@@ -1373,3 +1373,8 @@ body.mk-bubble-on .mk-orb{opacity:0;pointer-events:none;transition:opacity .2s e
 @media(prefers-reduced-motion:reduce){
   .hero .hero-marquee-track{animation:none;transform:none}
 }
+
+/* الشريط التاني (التيكر) يتحرك في اتجاه معاكس للشريط الأول */
+.hero .hero-ticker .hero-marquee-track{direction:ltr;animation:mishkat-marquee-rev 34s linear infinite}
+@media(max-width:720px){.hero .hero-ticker .hero-marquee-track{animation-duration:28s}}
+@media(prefers-reduced-motion:reduce){.hero .hero-ticker .hero-marquee-track{animation:none;transform:none}}

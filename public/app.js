@@ -377,8 +377,28 @@ const QP = (() => {
   };
   el.addEventListener("play", syncState);
   el.addEventListener("pause", syncState);
+  let ext = null;
   const api = {
-    el,
+    get el() { return ext || el; },
+    get base() { return el; },
+    // أي مشغّل صوت تاني (حديث، تدريب سماعي، غيره) يتبنّاه نفس المشغّل عشان تظهر الفقاعة
+    attach(el2, ttl, link) {
+      if (!el2) return;
+      if (ext !== el2) {
+        try { el.pause(); } catch (e) {}
+        ext = el2;
+      }
+      if (ttl) title = ttl;
+      href = link || location.hash || "#/";
+      current = "ext:" + (el2.currentSrc || el2.getAttribute("src") || "");
+      setMeta();
+      emit();
+    },
+    release() {
+      if (!ext) return;
+      ext = null;
+      emit();
+    },
     get n() { return current; },
     get key() { return current; },
     get title() { return title; },
@@ -418,6 +438,8 @@ const QP = (() => {
       if (pr && pr.catch) pr.catch(() => {});
     },
     close() {
+      try { if (ext) ext.pause(); } catch (e) {}
+      ext = null;
       try { el.pause(); } catch (e) {}
       current = null;
       title = "";
@@ -501,6 +523,7 @@ const AUDIO_BUBBLE = (() => {
     openEl.href = QP.href || "#/";
   }
   function sync() {
+    bind();
     const el = QP.el;
     const has = !!(el && el.getAttribute("src"));
     const playing = has && !el.paused && (el.currentTime > 0 || (el.duration || 0) > 0);
@@ -517,14 +540,36 @@ const AUDIO_BUBBLE = (() => {
     paint();
     box.classList.add("on");
   }
+  let boundEl = null;
+  function bind() {
+    const cur = QP.el;
+    if (!cur || cur === boundEl) return;
+    boundEl = cur;
+    ["play", "pause", "playing", "ended", "loadedmetadata"].forEach((ev) => cur.addEventListener(ev, () => setTimeout(sync, 30)));
+  }
   function init() {
-    ["play", "pause", "playing", "ended", "loadedmetadata"].forEach((ev) => QP.el.addEventListener(ev, () => setTimeout(sync, 30)));
-    QP.sub(() => setTimeout(sync, 30));
+    bind();
+    QP.sub(() => setTimeout(() => { bind(); sync(); }, 30));
     window.addEventListener("hashchange", () => setTimeout(sync, 60));
   }
-  return { init, sync, paint };
+  return { init, sync, paint, bind };
 })();
 AUDIO_BUBBLE.init();
+
+// أي صوت في المنصة (درس، حديث، تدريب سماعي، قرآن) لازم يظهر في الفقاعة
+(function mkAudioAdoptHook() {
+  const origPlay = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    try {
+      if (this.tagName === "AUDIO" && this !== QP.el && this.getAttribute("src")) {
+        const t = this.getAttribute("data-title") || this.getAttribute("data-ttl") || this.getAttribute("aria-label") || "";
+        QP.attach(this, t || "", location.hash || "#/");
+        setTimeout(() => AUDIO_BUBBLE.sync(), 20);
+      }
+    } catch (e) {}
+    return origPlay.apply(this, arguments);
+  };
+})();
 
 // التشغيل التلقائي للمسارات: يكمل العنصر اللي بعده لوحده
 function autoNextOn() {
