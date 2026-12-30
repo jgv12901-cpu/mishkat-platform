@@ -39,7 +39,7 @@
       getJSON("/quran/index.json", { surahs: [] }),
       getJSON("/hadith/index.json", { collections: [] }),
       getJSON("/api/notes", { notes: [] }),
-      getJSON("/notes/index.json?v=8", [])
+      getJSON("/notes/index.json?v=11", [])
     ]).then(function (r) {
       var items = [];
       (r[0].lessons || []).forEach(function (l) {

@@ -595,13 +595,6 @@
 "file": "/notes/g4-social.pdf"
 },
 {
-"title": "مذكرة العلوم",
-"grade": "g4",
-"subject": "science",
-"pages": 32,
-"file": "/notes/g4-science.pdf"
-},
-{
 "title": "مذكرة اللغة الإنجليزية",
 "grade": "g4",
 "subject": "english",
@@ -1015,6 +1008,15 @@
 "curriculum": "sa",
 "term": "1",
 "pages": 58,
-"file": "/notes/g4-math-sa-t1.pdf"
+"file": "/notes/g4-math-sa-t1.pdf?v=2"
+},
+{
+"title": "العلوم — الترم الأول",
+"grade": "g4",
+"subject": "science",
+"curriculum": "sa",
+"term": "1",
+"pages": 63,
+"file": "/notes/g4-science-sa-t1.pdf"
 }
 ]
