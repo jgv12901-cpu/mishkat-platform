@@ -658,13 +658,6 @@
 "file": "/notes/g5-digital.pdf"
 },
 {
-"title": "مذكرة لغتي الجميلة",
-"grade": "g5",
-"subject": "arabic",
-"pages": 32,
-"file": "/notes/g5-arabic.pdf"
-},
-{
 "title": "مذكرة التربية الإسلامية",
 "grade": "g6",
 "subject": "islamic",
@@ -1069,5 +1062,14 @@
 "term": "2",
 "pages": 16,
 "file": "/notes/g4-english-sa-t2.pdf?v=2"
+},
+{
+"title": "لغتي الجميلة — الترم الأول",
+"grade": "g5",
+"subject": "arabic",
+"curriculum": "sa",
+"term": "1",
+"pages": 34,
+"file": "/notes/g5-arabic-sa-t1.pdf"
 }
 ]
