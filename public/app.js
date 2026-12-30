@@ -4692,7 +4692,7 @@ async function notesPage(gid) {
     <a class="small" href="#/grade/${esc(gid)}">← ${esc(g.name)}</a>
     ${pgHero("المذكرات — " + g.name, "مذكرة لكل مادة، تُقرأ وتُطبع أو تُحفظ PDF.", "book")}
     ${curBlock("sa", "المنهج السعودي")}
-    ${minePdf.some((b) => b.curriculum === "eg") ? `<div class="section-title"><h2>المنهج المصري</h2><span class="small">قسم مستقل</span></div><div class="grid"><a class="sec-tile note-tile" href="#/eg/${esc(gid)}"><span class="sec-icon note-tile-ico">${ico("book")}</span><strong>مذكرات ${esc(g.name)} — المنهج المصري</strong><small>ترم أول وتاني في قسم لوحده</small></a></div>` : ""}
+    ${minePdf.some((b) => b.curriculum === "eg") ? `<div class="section-title"><h2>المنهج المصري</h2><span class="small">قسم مستقل</span></div><p class="small">مذكرات ${esc(g.name)} للمنهج المصري في قسم لوحده، مفصولة بالترم الأول والثاني.</p><a class="btn ghost" href="#/eg/${esc(gid)}">${ico("book")}<span>افتح مذكرات المنهج المصري</span></a>` : ""}
     ${pdfCards}
     <div class="section-title"><h2>مذكرات المنصة</h2><span class="small">من دروس المنصة</span></div>
     <div class="grid">${cards || '<p class="small">مذكرات هذا الصف بتتجهّز.</p>'}</div>`;
