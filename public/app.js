@@ -955,7 +955,7 @@ async function route() {
     if (parts[0] === "scramble") return Scramble.page();
     if (parts[0] === "content") return ContentEditor.page();
     if (parts[0] === "creations") return Creations.page();
-    if (parts[0] === "ebooks") return EBooks.page();
+    if (parts[0] === "ebooks") { location.replace("#/index"); return; }
     if (parts[0] === "research") return Research.page();
     if (parts[0] === "game") return Games.play(parts[1]);
     if (parts[0] === "section") return sectionPage(parts[1]);
@@ -3424,7 +3424,6 @@ async function libraryPage() {
       <a class="sec-tile" href="#/notes"><span class="sec-icon">${ico("book")}</span><strong>المذكرات</strong><small>مذكرة لكل صف ومادة، تُقرأ وتُطبع أو تُحفظ PDF</small></a>
       <a class="sec-tile" href="#/books"><span class="sec-icon">${ico("cap")}</span><strong>الكتب</strong><small>كتاب المنصة لكل مادة: فهرس وفصول كاملة</small></a>
       <a class="sec-tile" href="#/index"><span class="sec-icon">${ico("shelf")}</span><strong>فهرس الكتب</strong><small>كتب كاملة بصيغة PDF داخل المنصة، لكل كتاب رقم ثابت تبحث به</small></a>
-      <a class="sec-tile" href="#/ebooks"><span class="sec-icon">${ico("cap")}</span><strong>كتب خارجية</strong><small>نصوص كلاسيكية في الملك العام، تُقرأ داخل المنصة</small></a>
       <a class="sec-tile" href="#/summaries"><span class="sec-icon">${ico("check")}</span><strong>الملخصات</strong><small>خلاصة كل درس في نقاط سريعة للمراجعة</small></a>
     </div>
     <div class="section-title"><h2>مواد متاحة</h2><span class="small">${arCount(groups.length, { one: "مادة", two: "مادتان", few: "مواد", many: "مادة" })}</span></div>
@@ -3695,9 +3694,26 @@ async function notesPage() {
       <small>${esc(gradeName)}</small>
     </a>`;
   }).join("");
+  let pdfs = [];
+  try {
+    const r = await fetch("/notes/index.json", { cache: "no-store" });
+    pdfs = await r.json();
+  } catch (e) { pdfs = []; }
+  const pdfCards = (pdfs || []).map((b) => {
+    const gradeName = (cat.grades.find((x) => x.id === b.grade) || {}).name || b.grade;
+    const subjectName = (cat.subjects.find((x) => x.id === b.subject) || {}).name || b.subject;
+    return `<a class="sec-tile note-tile" href="${esc(b.file)}" target="_blank" rel="noopener">
+      <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
+      <strong>${esc(b.title || subjectName)}</strong>
+      <small>${esc(gradeName)} · ${arCount(b.pages || 0, { one: "صفحة", two: "صفحتان", few: "صفحات", many: "صفحة" })} · PDF</small>
+    </a>`;
+  }).join("");
   app.innerHTML = `
     <h1>المذكرات</h1>
     <p class="small">مذكرة لكل صف ومادة: خلاصة الدروس والأمثلة والتنبيهات في صفحة واحدة، جاهزة للقراءة والطباعة أو الحفظ PDF.</p>
+    ${pdfCards ? `<div class="section-title"><h2>كتيبات جاهزة</h2><span class="small">${arCount(pdfs.length, { one: "كتيب", two: "كتيبان", few: "كتيبات", many: "كتيبًا" })}</span></div>
+    <div class="grid">${pdfCards}</div>` : ""}
+    <div class="section-title"><h2>مذكرات المنصة</h2><span class="small">من دروس المنصة</span></div>
     <div class="grid">${cards || '<p class="small">لا توجد مذكرات بعد.</p>'}</div>`;
 }
 
