@@ -1162,5 +1162,32 @@
 "term": "1",
 "pages": 22,
 "file": "/notes/g4-social-eg-t1.pdf"
+},
+{
+"title": "الرياضيات — الترم الثاني",
+"grade": "g4",
+"subject": "math",
+"curriculum": "eg",
+"term": "2",
+"pages": 23,
+"file": "/notes/g4-math-eg-t2.pdf"
+},
+{
+"title": "العلوم — الترم الثاني",
+"grade": "g4",
+"subject": "science",
+"curriculum": "eg",
+"term": "2",
+"pages": 22,
+"file": "/notes/g4-science-eg-t2.pdf"
+},
+{
+"title": "الدراسات الاجتماعية — الترم الثاني",
+"grade": "g4",
+"subject": "social",
+"curriculum": "eg",
+"term": "2",
+"pages": 22,
+"file": "/notes/g4-social-eg-t2.pdf"
 }
 ]
