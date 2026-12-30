@@ -52,7 +52,7 @@ def cached(page):
     t = page_text(page) or ''
     if len(t) > 100:
         open(f, 'w', encoding='utf-8').write(t)
-    time.sleep(1.6)
+    time.sleep(5)
     return t
 
 

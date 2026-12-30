@@ -262,6 +262,7 @@ function navItems() {
   if (!ME) items.push(["#/login", "تسجيل الدخول", "login"]);
   items.push(["#/path", "مسار القدرات", "chart"]);
   items.push(["#/qisas", "قصص من القرآن", "quran"]);
+  items.push(["#/works", "أعمال مشكاة الأصلية", "star"]);
   items.push(["#/creations", "إبداعاتي", "palette"]);
   items.push(["#/research", "البحث العلمي", "cap"]);
   if (ME) items.push(["#/profile", "حسابي", "user"]);
@@ -480,7 +481,7 @@ const QP = (() => {
 
 // ===== فقاعة الصوت العائمة: تظهر أول ما تخرج من صفحة الصوت وهو شغّال، وتتبع المقطع الحالي =====
 const AUDIO_BUBBLE = (() => {
-  let box = null, prog = null, ttlEl = null, subEl = null, playBtn = null, openEl = null, timer = null;
+  let box = null, prog = null, ttlEl = null, subEl = null, playBtn = null, openEl = null, timer = null, shrinkT = null;
   const mmss = (v) => { v = Math.max(0, Math.floor(v || 0)); return Math.floor(v / 60) + ":" + String(v % 60).padStart(2, "0"); };
   const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
   const PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg>';
@@ -511,6 +512,13 @@ const AUDIO_BUBBLE = (() => {
     });
     box.querySelector("#abClose").addEventListener("click", () => { QP.close(); sync(); });
     timer = setInterval(() => { if (box && box.classList.contains("on")) paint(); }, 500);
+    // تنكمش لوحدها بعد ٧ ثواني من غير لمس، وترجع تتفتح باللمس
+    const shrink = () => { if (box && !box.dataset.hold) box.classList.add("mini"); };
+    box.addEventListener("pointerdown", () => {
+      if (box.classList.contains("mini")) { box.classList.remove("mini"); clearTimeout(shrinkT); shrinkT = setTimeout(shrink, 7000); }
+    }, { passive: true });
+    box.addEventListener("mouseenter", () => box.classList.remove("mini"));
+    shrinkT = setTimeout(shrink, 7000);
   }
   function paint() {
     const el = QP.el;
@@ -539,6 +547,9 @@ const AUDIO_BUBBLE = (() => {
     build();
     paint();
     box.classList.add("on");
+    if (shrinkT) clearTimeout(shrinkT);
+    box.classList.remove("mini");
+    shrinkT = setTimeout(() => { if (box && !box.dataset.hold) box.classList.add("mini"); }, 7000);
   }
   let boundEl = null;
   function bind() {
@@ -1005,6 +1016,7 @@ async function route() {
     if (parts[0] === "game") return Games.play(parts[1]);
     if (parts[0] === "section") return sectionPage(parts[1]);
     if (parts[0] === "tahsili") return tahsiliPage();
+    if (parts[0] === "works") return worksPage();
     if (parts[0] === "contact") return contactPage();
     if (parts[0] === "inbox") return inboxPage();
     if (parts[0] === "thread") return threadPage(parts[1]);
@@ -1076,6 +1088,7 @@ async function home() {
     ["#/tafsir", "التفسير", '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 5.4c2.4-.9 5-.9 7.5.6 2.5-1.5 5.1-1.5 7.5-.6v11.8c-2.4-.9-5-.9-7.5.6-2.5-1.5-5.1-1.5-7.5-.6Z"/><path d="M8.6 8.6h2.6M8.6 11.4h2.6M14 8.6h2.6M14 11.4h2.6"/></svg>'],
     ["#/library", "المكتبة", ico("shelf")],
     ["#/slides", "العروض", ico("present")],
+    ["#/works", "أعمال مشكاة الأصلية", ico("star")],
   ].map(([href, label, svg]) => `<a class="sec-chip" href="${href}"><span class="sec-chip-ico">${svg}</span><span class="sec-chip-t">${label}</span></a>`).join("");
   const tail = `
     <section class="sec-grid" aria-label="أقسام المنصة">${secChips}</section>
@@ -3487,6 +3500,7 @@ async function libraryPage() {
 
 async function indexPage() {
   let data = { books: [], total: 0 };
+  app.innerHTML = `<div class="mk-skel" aria-hidden="true"><div class="mk-skel-h"></div><div class="mk-skel-c"></div><div class="mk-skel-c"></div></div>`;
   try { data = await api("/library/catalog"); } catch (e) {}
   const books = data.books || [];
   const cats = {};
@@ -3517,17 +3531,54 @@ async function indexPage() {
       <button class="btn" id="bkGo" type="button">افتح الكتاب</button>
       <span class="small" id="bkMsg"></span>
     </div>
-    <div class="section-title"><h2>الفهرس</h2><span class="small">${books.length} كتابًا</span></div>
-    ${books.length ? catKeys.map((k) => `
+    <div class="card">
+      <input id="bkSearch" type="search" placeholder="ابحث باسم الكتاب أو المؤلف" style="width:100%" />
+      <div id="bkChips" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+        <button class="pill gold" type="button" data-cat="">الكل (${books.length})</button>
+        ${catKeys.map((k) => `<button class="pill" type="button" data-cat="${esc(k)}">${esc(k)} (${cats[k].length})</button>`).join("")}
+      </div>
+    </div>
+    <div class="section-title"><h2>الفهرس</h2><span class="small" id="bkCount">${books.length} كتابًا</span></div>
+    <div id="bkResults"></div>`;
+
+  const resEl = document.getElementById("bkResults");
+  const countEl = document.getElementById("bkCount");
+  const sEl = document.getElementById("bkSearch");
+  let activeCat = "";
+  const norm = (s) => String(s || "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[\u064B-\u0652\u0640]/g, "").toLowerCase();
+  function draw() {
+    const q = norm((sEl && sEl.value) || "").trim();
+    const shown = books.filter((b) => {
+      if (activeCat && (b.category || "عام") !== activeCat) return false;
+      if (!q) return true;
+      return norm(b.title).includes(q) || norm(b.author).includes(q) || String(b.n) === q;
+    });
+    if (countEl) countEl.textContent = shown.length + " كتابًا";
+    if (!shown.length) { resEl.innerHTML = `<div class="card"><p class="small">مفيش كتاب بالاسم ده. جرّب كلمة أقصر أو رقم الكتاب.</p></div>`; return; }
+    const byCat = {};
+    shown.forEach((b) => { const k = b.category || "عام"; (byCat[k] = byCat[k] || []).push(b); });
+    resEl.innerHTML = Object.keys(byCat).map((k) => `
       <div class="card">
-        <div class="card-head">${ico("shelf")}<span class="pill">${esc(k)}</span><span class="small">${cats[k].length}</span></div>
+        <div class="card-head">${ico("shelf")}<span class="pill">${esc(k)}</span><span class="small">${byCat[k].length}</span></div>
         <div class="bk-list">
-          ${cats[k].map((b) => `<a class="bk-row" href="#/k/${b.n}">
+          ${byCat[k].map((b) => `<a class="bk-row" href="#/k/${b.n}">
             <b class="bk-n">${b.n}</b>
             <span class="bk-t"><strong>${esc(b.title)}</strong><small>${esc(b.author || "")}${b.era ? " · " + esc(b.era) : ""}</small></span>
           </a>`).join("")}
         </div>
-      </div>`).join("") : `<div class="card"><p class="small">الفهرس قيد التجهيز، والكتب تُضاف تباعًا.</p></div>`}`;
+      </div>`).join("");
+  }
+  if (sEl) sEl.addEventListener("input", draw);
+  const chips = document.getElementById("bkChips");
+  if (chips) chips.addEventListener("click", (ev) => {
+    const b = ev.target.closest("button[data-cat]");
+    if (!b) return;
+    activeCat = b.getAttribute("data-cat") || "";
+    [...chips.querySelectorAll("button")].forEach((x) => x.classList.toggle("gold", x === b));
+    draw();
+  });
+  if (books.length) draw();
+  else resEl.innerHTML = `<div class="card"><p class="small">الفهرس قيد التجهيز، والكتب تُضاف تباعًا.</p></div>`;
 
   const go = () => {
     const el = document.getElementById("bkNum");
@@ -3937,6 +3988,57 @@ function bubble(sender, text, at) {
   const mine = sender === "student";
   return `<div class="msg ${mine ? "user" : "bot"}">${esc(text)}
     <span class="msg-time">${mine ? "الطالب" : "المعلم"} · ${new Date(at).toLocaleString("ar-SA")}</span></div>`;
+}
+
+
+// ===== أعمال مشكاة الأصلية: فيديوهات قناتنا على يوتيوب =====
+async function worksPage() {
+  app.innerHTML = `${pgHero("أعمال مشكاة الأصلية", "فيديوهات من إنتاج مشكاة: آيات مصوّرة، وشرح للأطفال، وتلاوات مختارة.", "star")}
+    <div class="card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+      <span class="small">كل الأعمال على قناة مشكاة في يوتيوب.</span>
+      <a class="btn" href="https://www.youtube.com/@mishkatquran.hadith" target="_blank" rel="noopener">قناة مشكاة على يوتيوب</a>
+    </div>
+    <div id="wkList"><div class="mk-skel" aria-hidden="true"><div class="mk-skel-h"></div><div class="mk-skel-c"></div><div class="mk-skel-c"></div></div></div>`;
+  let data = { items: [] };
+  try { data = await (await fetch("/works.json", { cache: "force-cache" })).json(); } catch (e) {}
+  const items = data.items || [];
+  const list = document.getElementById("wkList");
+  if (!items.length) { list.innerHTML = `<div class="card"><p class="small">الأعمال بتتجهّز، ارجع بعد قليل.</p></div>`; return; }
+  const groups = [];
+  items.forEach((it) => { if (!groups.includes(it.group)) groups.push(it.group); });
+  list.innerHTML = `
+    <div class="card" id="wkPlayer" hidden style="padding:0;overflow:hidden">
+      <div style="position:relative;width:100%;aspect-ratio:9/16;background:#000">
+        <iframe id="wkFrame" src="" title="فيديو مشكاة" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:space-between;align-items:center;padding:10px">
+        <b id="wkTitle" class="small"></b>
+        <a class="btn ghost" id="wkOpen" href="#" target="_blank" rel="noopener">شاهد على يوتيوب</a>
+      </div>
+    </div>
+    ${groups.map((g) => `
+      <div class="section-title"><h2>${esc(g)}</h2><span class="small">${items.filter((x) => x.group === g).length}</span></div>
+      <div class="wk-grid">
+        ${items.filter((x) => x.group === g).map((it) => `
+          <button class="wk-card" type="button" data-id="${esc(it.id)}" data-title="${esc(it.title)}">
+            <span class="wk-thumb"><img loading="lazy" src="https://i.ytimg.com/vi/${esc(it.id)}/hqdefault.jpg" alt="" /></span>
+            <span class="wk-t"><strong>${esc(it.title)}</strong></span>
+          </button>`).join("")}
+      </div>`).join("")}`;
+  const player = document.getElementById("wkPlayer");
+  const frame = document.getElementById("wkFrame");
+  const ttl = document.getElementById("wkTitle");
+  const open = document.getElementById("wkOpen");
+  list.addEventListener("click", (ev) => {
+    const b = ev.target.closest(".wk-card");
+    if (!b) return;
+    const id = b.getAttribute("data-id");
+    frame.src = "https://www.youtube-nocookie.com/embed/" + id + "?rel=0&modestbranding=1&playsinline=1&autoplay=1";
+    ttl.textContent = b.getAttribute("data-title") || "";
+    open.href = "https://youtu.be/" + id;
+    player.hidden = false;
+    player.scrollIntoView({ block: "start", behavior: "smooth" });
+  });
 }
 
 async function contactPage() {

@@ -15,7 +15,7 @@ def api(params):
             return json.load(urllib.request.urlopen(r, timeout=60))
         except Exception as e:
             last = e
-            time.sleep(3 + i * 3)
+            time.sleep(8 + i * 8)
     raise last
 
 
