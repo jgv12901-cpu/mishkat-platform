@@ -3705,7 +3705,8 @@ async function libTextPage(b) {
             const prev = QP.el;
             if (prev && prev !== QP.base) { prev.pause(); QP.release(); }
           } catch (e) {}
-          QP.openTrack(key, "/audio/poems/" + file, t, bookTitle, "#/k/" + n);
+          const vq = d && d.v ? "?v=" + d.v : "";
+          QP.openTrack(key, "/audio/poems/" + file + vq, t, bookTitle, "#/k/" + n);
           const pr = QP.base.play();
           if (pr && pr.catch) pr.catch(() => {});
           setTimeout(paintRows, 80);

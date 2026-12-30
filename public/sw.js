@@ -1,5 +1,5 @@
 // عامل الخدمة — يخزّن للعمل دون اتصال، لكن الشبكة أولًا حتى لا تظهر نسخة قديمة بعد كل تحديث
-const CACHE = "mishkat-v152";
+const CACHE = "mishkat-v153";
 const SHELL = ["/manifest.json", "/logo.jpg", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
@@ -21,6 +21,8 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
   if (url.pathname.startsWith("/api/")) return; // دائمًا مباشر
+  // الصوت والفيديو: من الشبكة مباشرة — ممنوع يتخزن، عشان استبدال تسجيل بنفس الاسم يبان فورًا
+  if (/\/(?:audio|quran)\//.test(url.pathname) || /\.(?:mp3|m4a|wav|ogg|oga|opus|mp4|webm)$/.test(url.pathname)) return;
 
   // التنقّل: الشبكة أولًا، والنسخة المخزّنة للعمل دون اتصال فقط
   if (req.mode === "navigate") {
