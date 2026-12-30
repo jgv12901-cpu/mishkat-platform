@@ -3450,6 +3450,22 @@ async function indexPage() {
   app.innerHTML = `
     <a class="small" href="#/library">← المكتبة</a>
     ${pgHero("فهرس الكتب", "كل كتاب له رقم ثابت. اكتب الرقم في الخانة، أو اختر من الفهرس، والكتاب يفتح داخل المنصة.", "shelf")}
+    ${(() => {
+      const all = mkReadAll();
+      const rows = Object.keys(all).map((k) => Object.assign({ n: Number(k) }, all[k]))
+        .filter((r) => r.p > 0 && books.some((x) => Number(x.n) === r.n))
+        .sort((x, y) => (y.t || 0) - (x.t || 0)).slice(0, 3);
+      if (!rows.length) return "";
+      return `<div class="card">
+        <div class="card-head">${ico("shelf")}<b>كمّل قراءة</b><span class="small">آخر ما فتحت</span></div>
+        <div class="bk-list">
+          ${rows.map((r) => `<a class="bk-row" href="#/k/${r.n}">
+            <b class="bk-n">${r.n}</b>
+            <span class="bk-t"><strong>${esc(r.title || "")}</strong><small>واقف عند الجزء ${(r.p || 0) + 1} من ${r.c || "?"}</small></span>
+          </a>`).join("")}
+        </div>
+      </div>`;
+    })()}
     <div class="card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
       <b>اكتب رقم الكتاب</b>
       <input id="bkNum" type="number" inputmode="numeric" min="1" placeholder="الرقم" style="max-width:120px" />
@@ -3483,6 +3499,19 @@ async function indexPage() {
   if (inp) inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") go(); });
 }
 
+const MK_READ_KEY = "mk_read_v1";
+function mkReadAll() { try { return JSON.parse(localStorage.getItem(MK_READ_KEY) || "{}") || {}; } catch (e) { return {}; } }
+function mkReadSet(n, obj) {
+  try {
+    const all = mkReadAll();
+    all[n] = obj;
+    const keys = Object.keys(all).sort((x, y) => (all[y].t || 0) - (all[x].t || 0)).slice(0, 8);
+    const trimmed = {};
+    keys.forEach((k) => { trimmed[k] = all[k]; });
+    localStorage.setItem(MK_READ_KEY, JSON.stringify(trimmed));
+  } catch (e) {}
+}
+
 async function libTextPage(b) {
   const n = Number(b.n);
   app.innerHTML = `<a class="small" href="#/index">← فهرس الكتب</a>
@@ -3491,6 +3520,10 @@ async function libTextPage(b) {
       <div class="meta">رقم الكتاب في الفهرس: <b>${b.n}</b> · ${esc(b.category || "تراث")}</div>
       ${b.note ? `<p class="small">${esc(b.note)}</p>` : ""}
       <p class="small">المصدر: <a href="https://ar.wikisource.org/wiki/${encodeURIComponent((b.source || "").replace(/^ar\.wikisource\.org\/wiki\//, "").replace(/ /g, "_"))}" target="_blank" rel="noopener">ويكي مصدر</a> · الترخيص: ${esc(b.license || "CC BY-SA 4.0")}</p>
+    </div>
+    <div class="card" id="ftResume" style="display:none;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+      <span class="small" id="ftResumeTxt"></span>
+      <button class="btn" id="ftResumeBtn" type="button">كمّل من حيث وقفت</button>
     </div>
     <article class="card ft-reader" id="ftReader"><p class="small">جارٍ تحميل أول جزء من الكتاب…</p></article>
     <div id="ftSent" style="display:flex;gap:10px;justify-content:center;margin:14px 0"><button class="btn ghost" id="ftMore" type="button" hidden>اعرض الجزء التالي</button></div>
@@ -3529,11 +3562,20 @@ async function libTextPage(b) {
   }
 
   const more = document.getElementById("ftMore");
-  let next = 0, busy = false, finished = false, shownParas = 0, observer = null;
+  const resumeCard = document.getElementById("ftResume");
+  const resumeTxt = document.getElementById("ftResumeTxt");
+  const resumeBtn = document.getElementById("ftResumeBtn");
+  const saved = mkReadAll()[n];
+  let next = 0, busy = false, finished = false, shownParas = 0, observer = null, curPart = 0, jumping = false;
   reader.innerHTML = "";
+
   const setCount = () => {
     if (counter) counter.textContent = "الجزء " + Math.min(next, total) + " من " + total + " · " + shownParas + " مقطعًا";
   };
+  const persist = () => {
+    mkReadSet(n, { t: Date.now(), p: curPart, c: total, title: b.title, author: b.author || "" });
+  };
+
   async function loadPart() {
     if (busy || finished) return;
     busy = true;
@@ -3543,7 +3585,8 @@ async function libTextPage(b) {
       if (!r.ok) throw new Error("part");
       const d = await r.json();
       const paras = String(d.t || "").split(/\n+/).filter((t) => t.trim().length > 1);
-      reader.insertAdjacentHTML("beforeend", paras.map((t) => `<p>${esc(t)}</p>`).join(""));
+      reader.insertAdjacentHTML("beforeend",
+        `<section data-part="${next}">` + paras.map((t) => `<p>${esc(t)}</p>`).join("") + `</section>`);
       shownParas += paras.length;
       next += 1;
       setCount();
@@ -3562,6 +3605,47 @@ async function libTextPage(b) {
     }
     if (!finished && sent && sent.getBoundingClientRect().top < window.innerHeight + 700) loadPart();
   }
+
+  // كمّل تحميل الأجزاء لحد جزء معيّن ثم اقفز له
+  async function jumpTo(part) {
+    if (jumping) return;
+    jumping = true;
+    if (resumeBtn) { resumeBtn.disabled = true; resumeBtn.textContent = "جارٍ التحميل…"; }
+    let guard = 0;
+    while (next < Math.min(part + 1, total) && guard < 80) {
+      await loadPart();
+      guard += 1;
+    }
+    const sec = reader.querySelector('section[data-part="' + part + '"]');
+    if (sec) sec.scrollIntoView({ block: "start" });
+    curPart = part;
+    persist();
+    if (resumeBtn) { resumeBtn.disabled = false; resumeBtn.textContent = "كمّل من حيث وقفت"; }
+    if (resumeCard) resumeCard.style.display = "none";
+    jumping = false;
+  }
+
+  if (saved && saved.p > 0 && saved.p < total) {
+    if (resumeTxt) resumeTxt.textContent = "كنت واقف عند الجزء " + (saved.p + 1) + " من " + total + " في " + (saved.title || b.title);
+    if (resumeCard) resumeCard.style.display = "flex";
+    if (resumeBtn) resumeBtn.addEventListener("click", () => jumpTo(saved.p));
+  }
+
+  // تتبّع الجزء الظاهر وحفظ الموضع
+  let saveT = 0;
+  const onScroll = () => {
+    const now = Date.now();
+    if (now - saveT < 700) return;
+    saveT = now;
+    const secs = reader.querySelectorAll("section[data-part]");
+    let cur = curPart;
+    for (let i = 0; i < secs.length; i++) {
+      if (secs[i].getBoundingClientRect().top <= 160) cur = Number(secs[i].getAttribute("data-part"));
+    }
+    if (cur !== curPart) { curPart = cur; persist(); }
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+
   if (more) more.addEventListener("click", loadPart);
   if ("IntersectionObserver" in window && sent) {
     observer = new IntersectionObserver((es) => { if (es.some((x) => x.isIntersecting)) loadPart(); }, { rootMargin: "700px 0px" });
