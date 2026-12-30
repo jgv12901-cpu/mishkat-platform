@@ -1213,7 +1213,7 @@ async function route() {
 async function getNotesPdf() {
   if (window.__NOTES_PDF) return window.__NOTES_PDF;
   window.__NOTES_PDF = [];
-  try { window.__NOTES_PDF = await (await fetch("/notes/index.json?v=11", { cache: "force-cache" })).json(); } catch (e) {}
+  try { window.__NOTES_PDF = await (await fetch("/notes/index.json?v=40", { cache: "force-cache" })).json(); } catch (e) {}
   return window.__NOTES_PDF;
 }
 
@@ -4633,6 +4633,12 @@ async function summaryPage(id) {
   if (btn) btn.addEventListener("click", () => window.print());
 }
 
+const NOTE_SUBJ_ORDER = { arabic: 1, math: 2, science: 3, islamic: 4, social: 5, english: 6 };
+const noteSort = (a, b) =>
+  String(a.term || "").localeCompare(String(b.term || "")) ||
+  (NOTE_SUBJ_ORDER[a.subject] || 99) - (NOTE_SUBJ_ORDER[b.subject] || 99) ||
+  String(a.title || "").localeCompare(String(b.title || ""), "ar");
+
 async function notesPage(gid) {
   const cat = await getCatalog();
   const data = await api("/lessons");
@@ -4672,7 +4678,7 @@ async function notesPage(gid) {
     </a>`;
   }).join("");
   let pdfs = [];
-  try { pdfs = await (await fetch("/notes/index.json?v=11", { cache: "no-store" })).json(); } catch (e) { pdfs = []; }
+  try { pdfs = await (await fetch("/notes/index.json?v=40", { cache: "no-store" })).json(); } catch (e) { pdfs = []; }
   const minePdf = (pdfs || []).filter((b) => b.grade === gid);
   const termName = (t) => (String(t) === "1" ? "الترم الأول" : String(t) === "2" ? "الترم الثاني" : "");
   const pdfCard = (b) => `<a class="sec-tile note-tile" href="${esc(b.file)}" target="_blank" rel="noopener">
@@ -4683,7 +4689,7 @@ async function notesPage(gid) {
   const pdfCount = (n) => arCount(n, { one: "مذكرة", two: "مذكرتان", few: "مذكرات", many: "مذكرة" });
   const general = minePdf.filter((b) => !b.curriculum);
   const curBlock = (cur, label) => {
-    const arr = minePdf.filter((b) => b.curriculum === cur).sort((a, b) => String(a.term || "").localeCompare(String(b.term || "")));
+    const arr = minePdf.filter((b) => b.curriculum === cur).sort(noteSort);
     if (!arr.length) return "";
     return `<div class="section-title"><h2>${label}</h2><span class="small">${pdfCount(arr.length)}</span></div><div class="grid">${arr.map(pdfCard).join("")}</div>`;
   };
@@ -4700,7 +4706,7 @@ async function notesPage(gid) {
 async function egNotesPage(gid) {
   const cat = await getCatalog();
   let pdfs = [];
-  try { pdfs = await (await fetch("/notes/index.json?v=11", { cache: "no-store" })).json(); } catch (e) { pdfs = []; }
+  try { pdfs = await (await fetch("/notes/index.json?v=40", { cache: "no-store" })).json(); } catch (e) { pdfs = []; }
   const eg = (pdfs || []).filter((b) => b.curriculum === "eg");
   const termName = (t) => (String(t) === "1" ? "الترم الأول" : String(t) === "2" ? "الترم الثاني" : "بدون ترم");
   const nCount = (n) => arCount(n, { one: "مذكرة", two: "مذكرتان", few: "مذكرات", many: "مذكرة" });
@@ -4727,7 +4733,7 @@ async function egNotesPage(gid) {
     return;
   }
   const g = (cat.grades || []).find((y) => y.id === gid) || { name: gid };
-  const mine = eg.filter((b) => b.grade === gid).sort((a, b) => String(a.term || "").localeCompare(String(b.term || "")));
+  const mine = eg.filter((b) => b.grade === gid).sort(noteSort);
   const block = (t) => {
     const arr = mine.filter((b) => String(b.term || "") === t);
     if (!arr.length) return `<div class="section-title"><h2>${termName(t)}</h2><span class="small">بيتجهّز</span></div><p class="small">مذكرات ${termName(t)} للمنهج المصري لسه بتتجهّز.</p>`;
