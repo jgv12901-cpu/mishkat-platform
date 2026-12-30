@@ -3638,6 +3638,7 @@ async function libTextPage(b) {
       <span class="small" id="ftResumeTxt"></span>
       <button class="btn" id="ftResumeBtn" type="button">كمّل من حيث وقفت</button>
     </div>
+    <div id="ftToc" class="card" style="display:none"></div>
     <article class="card ft-reader" id="ftReader"><p class="small">جارٍ تحميل أول جزء من الكتاب…</p></article>
     <div id="ftSent" style="display:flex;gap:10px;justify-content:center;margin:14px 0"><button class="btn ghost" id="ftMore" type="button" hidden>اعرض الجزء التالي</button></div>
     <p class="small" id="ftCount" style="text-align:center"></p>`;
@@ -3685,6 +3686,35 @@ async function libTextPage(b) {
   const setCount = () => {
     if (counter) counter.textContent = "الجزء " + Math.min(next, total) + " من " + total + " · " + shownParas + " مقطعًا";
   };
+  const tocEl = document.getElementById("ftToc");
+  if (tocEl && meta && Array.isArray(meta.toc) && meta.toc.length) {
+    tocEl.style.display = "block";
+    const big = meta.toc.length > 300;
+    tocEl.innerHTML = `<details><summary><b>فهرس الأبواب</b> <span class="small">(${meta.toc.length})</span></summary>
+      ${big ? `<input id="tocQ" type="search" placeholder="ابحث في الأبواب" style="width:100%;margin-top:8px" />` : ""}
+      <div class="toc-list" id="tocList"></div>
+    </details>`;
+    const listEl = tocEl.querySelector("#tocList");
+    const drawToc = (q) => {
+      const nq = String(q || "").trim();
+      const rows = meta.toc.filter((x) => !nq || x.t.includes(nq)).slice(0, 200);
+      listEl.innerHTML = rows.map((x) => `<button type="button" class="toc-item" data-g="${Number(x.g)}">${esc(x.t)}</button>`).join("")
+        || `<p class="small">مفيش باب بالاسم ده.</p>`;
+    };
+    drawToc("");
+    const tq = tocEl.querySelector("#tocQ");
+    if (tq) tq.addEventListener("input", () => drawToc(tq.value));
+    tocEl.addEventListener("click", (ev) => {
+      const b = ev.target.closest(".toc-item");
+      if (!b) return;
+      ev.preventDefault();
+      const g = Number(b.getAttribute("data-g"));
+      try { b.blur(); } catch (e) {}
+      const det = tocEl.querySelector("details");
+      if (det) det.open = false;
+      setTimeout(() => jumpToGlobal(g), 60);
+    });
+  }
   const persist = () => {
     mkReadSet(n, { t: Date.now(), p: curPart, c: total, title: b.title, author: b.author || "" });
   };
@@ -3699,7 +3729,7 @@ async function libTextPage(b) {
       const d = await r.json();
       const paras = String(d.t || "").split(/\n+/).filter((t) => t.trim().length > 1);
       reader.insertAdjacentHTML("beforeend",
-        `<section data-part="${next}">` + paras.map((t) => `<p>${esc(t)}</p>`).join("") + `</section>`);
+        `<section data-part="${next}">` + paras.map((t, k) => `<p data-g="${shownParas + k}">${esc(t)}</p>`).join("") + `</section>`);
       shownParas += paras.length;
       next += 1;
       setCount();
@@ -3742,6 +3772,22 @@ async function libTextPage(b) {
     if (resumeTxt) resumeTxt.textContent = "كنت واقف عند الجزء " + (saved.p + 1) + " من " + total + " في " + (saved.title || b.title);
     if (resumeCard) resumeCard.style.display = "flex";
     if (resumeBtn) resumeBtn.addEventListener("click", () => jumpTo(saved.p));
+  }
+
+  // اقفز لمقطع معيّن من فهرس الأبواب (بيحمّل الأجزاء لحد ما يوصل له)
+  async function jumpToGlobal(g) {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    let guard = 0;
+    while (guard < 200) {
+      const hit = reader.querySelector('[data-g="' + g + '"]');
+      if (hit) { const y = hit.getBoundingClientRect().top + window.scrollY - 80; window.scrollTo(0, Math.max(0, y)); return; }
+      if (finished) break;
+      if (busy) { await sleep(120); guard += 1; continue; }
+      await loadPart();
+      guard += 1;
+    }
+    const hit = reader.querySelector('[data-g="' + g + '"]');
+    if (hit) { const y = hit.getBoundingClientRect().top + window.scrollY - 80; window.scrollTo(0, Math.max(0, y)); }
   }
 
   // تتبّع الجزء الظاهر وحفظ الموضع

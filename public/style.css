@@ -1407,3 +1407,9 @@ body.mk-bubble-on .mk-orb{opacity:0;pointer-events:none;transition:opacity .2s e
 
 /* كارت «كمّل من حيث وقفت»: الزر في سطر واحد */
 a.card .btn{white-space:nowrap;flex:none}
+
+/* فهرس الأبواب داخل الكتب */
+#ftToc summary{cursor:pointer;font-size:15px;padding:2px 0}
+.toc-list{display:flex;flex-direction:column;gap:2px;max-height:320px;overflow:auto;margin-top:8px}
+.toc-item{text-align:right;background:transparent;border:0;border-bottom:1px dashed rgba(201,162,39,.35);padding:8px 4px;font-family:inherit;font-size:14px;color:inherit;cursor:pointer}
+.toc-item:hover{background:rgba(201,162,39,.12)}
