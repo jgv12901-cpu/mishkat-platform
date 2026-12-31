@@ -120,6 +120,59 @@ function __seoLookup(pathname) {
   return null;
 }
 
+
+var __seoNotesCache = null;
+async function __seoNotes(env, url) {
+  if (__seoNotesCache) return __seoNotesCache;
+  try {
+    const r = await env.ASSETS.fetch(new Request(new URL("/notes/index.json", url).toString(), { method: "GET" }));
+    if (!r.ok) return null;
+    const j = await r.json();
+    __seoNotesCache = Array.isArray(j) ? j : null;
+    return __seoNotesCache;
+  } catch (e) { return null; }
+}
+const __SEO_TERM = { "1": "الترم الأول", "2": "الترم الثاني" };
+const __SEO_CUR = { sa: "المنهج السعودي", eg: "المنهج المصري" };
+function __seoNoteItems(list) {
+  return "<ul>" + list.map((b) =>
+    '<li><a href="' + __seoEsc(b.file) + '">' + __seoEsc(b.title) + " — " + __seoEsc(__SEO_CUR[b.curriculum] || "مذكرة عامة") +
+    (b.term ? " · " + __seoEsc(__SEO_TERM[String(b.term)] || "") : "") +
+    (b.pages ? " · " + b.pages + " صفحة" : "") + " (PDF)</a></li>"
+  ).join("") + "</ul>";
+}
+function __seoNotesBlock(info) {
+  const all = info.notes;
+  if (!all || !all.length) return "";
+  const p = info.path || "";
+  const mg = p.match(/^\/notes\/([\w-]+)$/);
+  const eg = p.match(/^\/eg(?:\/([\w-]+))?$/);
+  if (mg) {
+    const g = mg[1];
+    const list = all.filter((b) => b.grade === g);
+    const out = [];
+    const sa = list.filter((b) => b.curriculum === "sa");
+    const gen = list.filter((b) => !b.curriculum);
+    const egs = list.filter((b) => b.curriculum === "eg");
+    if (sa.length) out.push("<h2>مذكرات المنهج السعودي — " + __seoEsc(GRADE_NAME[g] || "") + "</h2>" + __seoNoteItems(sa));
+    if (gen.length) out.push("<h2>مذكرات عامة — " + __seoEsc(GRADE_NAME[g] || "") + "</h2>" + __seoNoteItems(gen));
+    if (egs.length) out.push("<h2>مذكرات المنهج المصري</h2><p>لكل صف مصري صفحة مستقلة: <a href=\"/eg/" + __seoEsc(g) + "\">مذكرات المنهج المصري " + __seoEsc(GRADE_NAME[g] || "") + " (" + egs.length + " مذكرات)</a></p>");
+    return out.join("");
+  }
+  if (eg) {
+    if (eg[1]) {
+      const list = all.filter((b) => b.curriculum === "eg" && b.grade === eg[1]);
+      return list.length ? "<h2>مذكرات المنهج المصري — " + __seoEsc(GRADE_NAME[eg[1]] || "") + "</h2>" + __seoNoteItems(list) : "";
+    }
+    const grades = [...new Set(all.filter((b) => b.curriculum === "eg").map((b) => b.grade))];
+    return grades.map((g) => {
+      const list = all.filter((b) => b.curriculum === "eg" && b.grade === g);
+      return '<h2><a href="/eg/' + __seoEsc(g) + '">' + __seoEsc(GRADE_NAME[g] || g) + "</a></h2>" + __seoNoteItems(list);
+    }).join("");
+  }
+  return "";
+}
+
 var __seoShellCache = null;
 async function __seoShell(env, url) {
   if (__seoShellCache) return __seoShellCache;
@@ -200,6 +253,8 @@ function __seoBody(info) {
   const parts = [];
   parts.push("<h1>" + __seoEsc(info.title) + "</h1>");
   parts.push("<p>" + __seoEsc(info.desc) + "</p>");
+  const __nb = __seoNotesBlock(info);
+  if (__nb) parts.push(__nb);
   const l = info.lesson;
   if (info.kind === "subject" && info.grade && info.subject) {
     const list = LESSONS.filter((x) => x.grade === info.grade && x.subject === info.subject);
@@ -279,6 +334,16 @@ worker_default.fetch = async function (req, env, ctx) {
         const rows = await env.DB.prepare("SELECT n, title, author, category FROM library_books WHERE COALESCE(cleared,1)=1 ORDER BY n ASC LIMIT 500").all();
         for (const b of (rows.results || [])) extraXml += "<url><loc>" + __seoEsc(__SEO_ORIGIN + "/k/" + b.n) + "</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>\n";
       } catch (e) {}
+      try {
+        const nr = await env.ASSETS.fetch(new Request(new URL("/notes/index.json", url).toString(), { method: "GET" }));
+        if (nr.ok) {
+          const nj = await nr.json();
+          for (const b of (Array.isArray(nj) ? nj : [])) {
+            if (!b || !b.file) continue;
+            extraXml += "<url><loc>" + __seoEsc(__SEO_ORIGIN + b.file) + "</loc><changefreq>monthly</changefreq><priority>0.5</priority></url>\n";
+          }
+        }
+      } catch (e) {}
       return new Response(req.method === "HEAD" ? null : __seoSitemap(extraXml), {
         status: 200,
         headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=1800" }
@@ -298,6 +363,7 @@ worker_default.fetch = async function (req, env, ctx) {
       try {
         const shell = await __seoShell(env, url);
         if (shell) {
+          if (!info.notes && /^\/(notes|eg)(\/|$)/.test(url.pathname)) info.notes = await __seoNotes(env, url);
           const html = __seoRender(shell, info);
           return new Response(req.method === "HEAD" ? null : html, {
             status: 200,
