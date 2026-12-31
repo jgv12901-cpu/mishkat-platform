@@ -1255,6 +1255,7 @@ async function route() {
     }
     if (parts[0] === "k") return libBookPage(parts[1]);
     if (parts[0] === "read") return pdfBookPage(parts[1], parts[2]);
+    if (parts[0] === "t") return ocrTextPage(parts[1]);
     if (parts[0] === "books") return booksPage(parts[1]);
     if (parts[0] === "book") return bookPage(parts[1]);
     if (parts[0] === "summaries") return summariesPage(parts[1]);
@@ -4420,6 +4421,23 @@ const BKP = (() => {
 window.__BKP = BKP;
 
 // قارئ PDF داخل المنصة — pdf.js محلي، والملف بييجي بالـRange من /read/
+// قراءة نص مستخرج آليًا (OCR) لكتاب مصوّر — مع تنبيه واضح ورابط للأصل
+async function ocrTextPage(n) {
+  const num = Number(n);
+  let d = null;
+  try { d = await api("/library/book/" + num); } catch (e) {}
+  const b = d && d.book;
+  if (!b) { app.innerHTML = `<div class="card"><h2>لا يوجد كتاب بهذا الرقم</h2><a class="btn" href="#/index">فهرس الكتب</a></div>`; return; }
+  await libTextPage(Object.assign({}, b, { kind: "text", source: "", license: "" }));
+  const host = document.getElementById("app");
+  const note = document.createElement("div");
+  note.className = "card";
+  note.innerHTML = '<p class="small" style="margin:0">هذا النص مستخرج آليًا (OCR) من نسخة مصوّرة للكتاب، وقد يحتوي أخطاء في الحروف أو التشكيل. <a href="#/k/' + num + '">افتح صورة الكتاب الأصلية</a> للمقارنة عند الشك.</p>';
+  const reader = document.getElementById("ftReader");
+  if (reader && reader.parentNode) reader.parentNode.insertBefore(note, reader);
+  else host.insertBefore(note, host.firstChild);
+}
+
 async function pdfBookPage(n, part) {
   const num = Number(n);
   let data = null;
@@ -4510,9 +4528,20 @@ async function libBookPage(n) {
       ${ab ? `<div class="bk-listen-wrap"><button class="btn" id="bkListen" type="button">\u{1F3A7}<span>استماع للكتاب</span></button>
         <span class="small">${cBab(ab.chapters.length)} · يُقرأ بصوت المنصة، بابًا بابًا</span></div>` : ""}
       <div id="bkPlayerHost"></div>
+      <p id="ocrRow" style="margin:12px 0 0"></p>
     </div>
     ${innerWidth >= 820 ? `<div class="card" style="padding:8px"><iframe src="${esc(b.url)}" style="width:100%;height:72vh;border:0;border-radius:12px" title="${esc(b.title)}"></iframe></div>` : `<p class="small">افتح الكتاب من زر «اقرأ داخل المنصة» — يقرأ صفحة صفحة بدون تحميل الملف كله.</p>`}`;
   try { bkBindListen(ab); } catch (e) {}
+  (async () => {
+    try {
+      const r = await fetch("/texts/" + b.n + ".json", { cache: "no-cache" });
+      if (!r.ok) return;
+      const m = await r.json();
+      if (!m || !m.chunks) return;
+      const row = document.getElementById("ocrRow");
+      if (row) row.innerHTML = `<a class="btn ghost" href="#/t/${b.n}">اقرأ نصًا مستخرجًا (OCR)</a> <span class="small">نص آلي من النسخة المصوّرة، قد يحتوي أخطاء.</span>`;
+    } catch (e) {}
+  })();
 }
 
 function bkBindListen(ab) {
