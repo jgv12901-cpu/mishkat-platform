@@ -3421,7 +3421,7 @@ async function quduratPage() {
         ${firstSet ? `<div class="qd-start"><a class="btn lime" href="#/quiz/${firstSet}">${ico("quiz")}<span>ابدأ التدريب الآن — ١٠ أسئلة</span></a></div>` : ""}
       </div>
     </section>
-    <div class="section-title"><h2>سلاسل التدريب</h2><span class="small">${allSeries.length} سلاسل · ١٠ أسئلة في المجموعة</span></div>
+    <div class="section-title"><h2>سلاسل التدريب</h2><span class="small">${arCount(allSeries.length,{one:"سلسلة",two:"سلسلتان",few:"سلاسل",many:"سلسلة"})} · ١٠ أسئلة في المجموعة</span></div>
     <div class="grid">
       ${allSeries.map((x) => `
         <a class="sec-tile note-tile" href="#/quiz/${x.first}">
@@ -3436,7 +3436,7 @@ async function quduratPage() {
         <article class="card">
           <div class="card-head">${ico("quiz")}<span class="pill">${esc(q.kicker)}</span></div>
           <h3>${esc(q.title)}</h3>
-          <div class="meta">${q.count} أسئلة</div>
+          <div class="meta">${cQ(q.count)}</div>
           <a class="more" href="#/quiz/${q.id}">ابدأ التدريب ←</a>
         </article>`).join("")}
     </div>
@@ -3446,7 +3446,7 @@ async function quduratPage() {
         <article class="card">
           <div class="card-head">${ico("quiz")}<span class="pill">${esc(q.kicker)}</span></div>
           <h3>${esc(q.title)}</h3>
-          <div class="meta">${q.count} أسئلة</div>
+          <div class="meta">${cQ(q.count)}</div>
           <a class="more" href="#/quiz/${q.id}">ابدأ التدريب ←</a>
         </article>`).join("")}
     </div>
@@ -3630,7 +3630,7 @@ async function sectionPage(kind) {
       ${plainBanks.map((q) => `<article class="card">
         <div class="card-head">${ico("quiz")}<span class="pill">${esc(q.kicker)}</span></div>
         <h3>${esc(q.title)}</h3>
-        <div class="meta">${q.count} أسئلة</div>
+        <div class="meta">${cQ(q.count)}</div>
         <a class="more" href="#/quiz/${q.id}">ابدأ التدريب ←</a>
       </article>`).join("") || '<p class="small">لا بنوك بعد.</p>'}
     </div>`;
@@ -3657,7 +3657,7 @@ async function tahsiliPage() {
       ${banks.map((q) => `<article class="card">
         <div class="card-head">${ico("quiz")}<span class="pill">${esc(q.kicker)}</span></div>
         <h3>${esc(q.title)}</h3>
-        <div class="meta">${q.count} أسئلة</div>
+        <div class="meta">${cQ(q.count)}</div>
         <a class="more" href="#/quiz/${q.id}">ابدأ التدريب ←</a>
       </article>`).join("")}
     </div>
@@ -3709,7 +3709,7 @@ async function quiz(id) {
   app.innerHTML = `
     <a class="small" href="#/quizzes">← رجوع للتدريبات</a>
     <h1 style="margin-top:10px">${esc(q.title)}</h1>
-    ${nav ? `<p class="small"><b>المجموعة ${nav.no} من ${nav.total}</b> · ${q.questions.length} أسئلة · تظهر نتيجتك بعد كل مجموعة ثم تبدأ التالية</p>` : ""}
+    ${nav ? `<p class="small"><b>المجموعة ${nav.no} من ${nav.total}</b> · ${cQ(q.questions.length)} · تظهر نتيجتك بعد كل مجموعة ثم تبدأ التالية</p>` : ""}
     <p class="small">${esc(q.intro)}</p>
     <div class="q-timer" id="qTimerBar">
       <button class="btn ghost qt-btn" id="qTimerToggle" type="button" aria-pressed="false">العداد: مغلق</button>
@@ -3720,7 +3720,7 @@ async function quiz(id) {
     <form id="quizform">
       ${q.questions.map((item) => `
         <div class="question" data-qi="${item.i}">
-          <div class="qtext">${item.i + 1}. ${esc(item.q)}</div>
+          <div class="qtext">${arNum(item.i + 1)}. ${esc(item.q)}</div>
           ${item.img ? `<div class="qfig">${mkSvg(item.img)}</div>` : ""}
           ${item.order ? `
             <p class="small q-hint">رتّب البطاقات بالضغط عليها بالترتيب الصحيح.</p>
@@ -3927,8 +3927,8 @@ function showResult(res, nav, sib, chain) {
     <div class="score">
       <div>
         <div class="small" style="color:#cfe6e9">${guest ? "نتيجتك في هذه المجموعة" : "نتيجتك المحفوظة"}</div>
-        <div class="num">${attempt.score} من ${attempt.total}</div>
-        <div>${pct}% — ${pct >= 80 ? "ممتاز، استمر" : pct >= 50 ? "جيد، راجع الأخطاء" : "راجع الدرس ثم أعد المحاولة"}</div>
+        <div class="num">${arNum(attempt.score)} من ${arNum(attempt.total)}</div>
+        <div>${arNum(pct)}% — ${pct >= 80 ? "ممتاز، استمر" : pct >= 50 ? "جيد، راجع الأخطاء" : "راجع الدرس ثم أعد المحاولة"}</div>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         ${nav && nav.nextId ? `<a class="btn lime" href="#/quiz/${nav.nextId}">المجموعة التالية (${nav.no + 1} من ${nav.total}) ←</a>` : ""}
@@ -3939,7 +3939,7 @@ function showResult(res, nav, sib, chain) {
     </div>
     ${detail.map((d) => `
       <div class="question">
-        <div class="qtext">${d.i + 1}. ${esc(d.q)}</div>
+        <div class="qtext">${arNum(d.i + 1)}. ${esc(d.q)}</div>
         ${d.options.map((o, oi) => {
           let cls = "opt";
           if (oi === d.correctIndex) cls += " right";
@@ -5173,7 +5173,7 @@ async function attemptPage(id) {
     <p class="small">${data.attempt.score} من ${data.attempt.total} · ${new Date(data.attempt.at).toLocaleString("ar-SA")}</p>
     ${data.detail.map((d) => `
       <div class="question">
-        <div class="qtext">${d.i + 1}. ${esc(d.q)}</div>
+        <div class="qtext">${arNum(d.i + 1)}. ${esc(d.q)}</div>
         ${d.options.map((o, oi) => {
           let cls = "opt";
           if (oi === d.correctIndex) cls += " right";
