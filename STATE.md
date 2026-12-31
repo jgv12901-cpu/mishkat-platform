@@ -9,7 +9,10 @@
 - ٤٠ مذكرة بعلامة مائية كاملة الصفحة (110mm, 13%) — كل ملف ?v= جديد، الفهرس v44، app v389، sw v291
 - قارئ PDF داخلي: #/read/<n>[/جزء] + pdf.js محلي في public/vendor/pdfjs (Range من /read/)
 - مراجعة يومية 11:00 (wakeschedule-01MB70WMF3CDEXFH9NPSSW0MN8)
-- OCR: tesseract موجود لكن بدون حزمة عربية — مطلوب حل قبل تنفيذ OCR للكتب الستة
+- OCR: اتحل — tessdata_best عربي في .tessdata/ + tools/ocr_clean.py + /tmp/ocrbook.sh <n>
+- كتاب ١٥ (الأربعون النووية) منشور كنص OCR مع تنبيه + زر «اقرأ نصًا» (#/t/<n>)
+- جودة OCR: 15 ممتاز (منشور) · 3 جيد (شغال، 618 صفحة) · 20 متوسط خطر · 14/19 ضعيف · 16 مخطوط مستحيل
+- مخرجات 16 اتمسحت (نص فارغ). جدولة المتابعة wakeschedule-01MB721XX5YQMAGNZV0Y4C14BR
 - خلط اختيارات: ١٨٣١ بنك / ١٣٨٩٠ سؤال (تحقق: ترتيب الاختيارات لايف == محلي في ٤ بنوك)
 - عناوين تبويب: PAGE_NAMES + syncTitle + ensureH1 (app.js v386 · sw v288)
 - مراجعة شاملة 2027-01-01: ensureH1 + syncTitle + أرقام عربية وصيغ عدّ (qudurat/adab/library/tawhid/hadith/games)
