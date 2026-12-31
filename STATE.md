@@ -5,7 +5,7 @@
 - app.js?v=376
 - search.js?v=43
 - sw: mishkat-v278
-- آخر نشر: ec3c58ff · آخر كوميت: (انظر git log)
+- آخر نشر: 941687f0 (SEO notes/eg + sitemap PDFs) · كوميت cd8f0f5 · آخر كوميت: (انظر git log)
 - noteSort: ترتيب ثابت للمواد (عربي 1، رياضيات 2، علوم 3، إسلامية 4، اجتماعيات 5، إنجليزي 6) في notesPage و egNotesPage
 
 ## خامس ابتدائي سعودي — ١٢ مذكرة (كامل، لايف)
@@ -27,6 +27,11 @@
 
 ## باكلوج
 أصوات التابات (٣ MP3) · وضع الألعاب · كويزات ٣/٤/٥ · مقامات الحريري · الدواوين الأربعة · بانرات ثانوي · باقي مصري (رابع ت٢ ناقص، وخامس مصري)
+
+## SEO (2026-12-31)
+- src/extras/zzseo.js: __seoNotesBlock/__seoNotes — قايمة المذكرات في HTML لصفحات /notes/{g} و/eg و/eg/{g}
+- sitemap: كل ملفات PDF من notes/index.json (169 رابط) + /notes + /eg + /eg/{g}
+- بعد أي تعديل في zzseo: node build.mjs (بياخد ٣-٤ دقايق) ثم node --check dist/worker.mjs ثم wrangler deploy
 
 ## أدوات
 tools/probe_final3.py (سكرين شوت 390px لـ #/notes/g5 و #/eg/g4) · tools/gen_notes.py · فحص الصور: pdfimages -list
