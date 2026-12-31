@@ -1,0 +1,19 @@
+# ملفات دفعات وكيل الدروس اللي اتعملها استيراد ونشر (سطر لكل ملف)
+mishkat-g8-science-gap-7600f037.json
+mishkat-g7-g4-science-gap-67e7fb79.json
+mishkat-g6-islamic-gap-1d22753c.json
+mishkat-g6-islamic-gap2-00d01377.json
+mishkat-g6-islamic-gap3-05e6e090.json
+mishkat-g6-islamic-gap4-ad572408.json
+mishkat-g6-islamic-gap5-bdbe09fc.json
+mishkat-g6-islamic-gap6-f23eef45.json
+mishkat-g5-islamic-gap-341090bb.json
+mishkat-g5-islamic-gap2-98fa3b0d.json
+mishkat-g5-islamic-gap3-f3eee530.json
+mishkat-g5-islamic-gap4-d7169ade.json
+mishkat-g5-islamic-gap5-672f36da.json
+mishkat-g5-islamic-gap6-008e5cd5.json
+mishkat-g5-islamic-gap7-cb3a2250.json
+mishkat-g5-islamic-t2-3282181f.json
+mishkat-g5-islamic-t2b-4783c5d9.json
+mishkat-g5-islamic-t2c-afdd08f5.json
