@@ -1118,16 +1118,30 @@ try { if (false) TTS.init(); } catch (e) {}
 
 // بعض الصفحات كانت من غير h1 (عنوان رئيسي) — نرفع أول h2 مكانه تلقائيًا لأجل السيو وقارئ الشاشة
 // عنوان التبويب لازم يعبّر عن الصفحة الحالية (كان ثابتًا على شعار المنصة في صفحات كتير)
+const PAGE_NAMES = {
+  "/": "الرئيسية", "/grades": "الصفوف والمواد", "/quizzes": "التدريبات", "/notes": "المذكرات",
+  "/library": "المكتبة", "/index": "فهرس الكتب", "/quran": "القرآن الكريم", "/hadith": "الحديث الشريف",
+  "/tafsir": "التفسير", "/tawhid": "التوحيد", "/qudurat": "قدرات", "/qisas": "قصص من القرآن",
+  "/sheer": "الشعر", "/ulum/adab": "الأدب العربي", "/games": "الألعاب", "/wordle": "كلمة اليوم",
+  "/assistant": "المساعد الدراسي", "/research": "البحث العلمي", "/creations": "إبداعاتي",
+  "/leaderboard": "المتصدرين", "/progress": "تقدّمي", "/settings": "الإعدادات", "/eg": "المنهج المصري",
+  "/works": "أعمال مشكاة", "/books": "كتب المنصة", "/summaries": "الملخصات", "/textbooks": "كتب الوزارة",
+  "/kids": "قسم الابتدائي", "/hifz": "التحفيظ", "/login": "تسجيل الدخول", "/register": "حساب جديد",
+};
 function syncTitle() {
   try {
     const app = document.getElementById("app");
     if (!app) return;
+    const h = (location.hash || "#/").replace(/^#/, "").replace(/\?.*$/, "");
+    const parts = h.split("/").filter(Boolean);
+    const key = "/" + (parts[0] || "");
+    const sec = PAGE_NAMES[key] || PAGE_NAMES["/" + parts.slice(0, 2).join("/")] || "";
     const pick = [
       (app.querySelector(".section-title h2") || {}).innerText || "",
       (app.querySelector("h1") || {}).innerText || "",
     ].map((t) => String(t).split("\n")[0].trim());
     const bad = (t) => !t || t.length > 90 || t === "مشكاة" || t === "منصة مشكاة" || t.indexOf("دروس وتمارين") === 0;
-    const t = pick.find((x) => !bad(x));
+    const t = pick.find((x) => !bad(x)) || sec;
     if (t) document.title = t + " — منصة مشكاة";
   } catch (e) {}
 }
