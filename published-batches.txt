@@ -17,3 +17,4 @@ mishkat-g5-islamic-gap7-cb3a2250.json
 mishkat-g5-islamic-t2-3282181f.json
 mishkat-g5-islamic-t2b-4783c5d9.json
 mishkat-g5-islamic-t2c-afdd08f5.json
+mishkat-g5-islamic-t2d-9bfbea99.json
