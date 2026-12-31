@@ -1121,28 +1121,21 @@ function ensureH1() {
   try {
     const app = document.getElementById("app");
     if (!app || app.querySelector("h1")) return;
-    const h2 = app.querySelector("h2");
-    if (h2) {
+    // ١) عنوان الصفحة الحقيقي: أول h2 داخل section-title
+    const st = app.querySelector(".section-title h2");
+    if (st) {
       const h1 = document.createElement("h1");
-      h1.className = h2.className || "";
-      h1.innerHTML = h2.innerHTML;
-      h2.parentNode.replaceChild(h1, h2);
+      h1.className = st.className || "";
+      h1.innerHTML = st.innerHTML;
+      st.parentNode.replaceChild(h1, st);
       return;
     }
-    const hero = app.querySelector(".hero-title, .page-title, .section-title h2, h2");
-    if (hero && hero.innerText && hero.innerText.trim()) {
-      const h1b = document.createElement("h1");
-      h1b.className = hero.className || "";
-      h1b.textContent = hero.innerText.trim();
-      if (hero.classList.contains("small")) hero.classList.add("h1-src");
-      app.insertBefore(h1b, app.firstChild);
-      return;
-    }
-    const title = (document.title || "").split("—").pop().trim();
-    if (title) {
+    // ٢) عنوان المستند (آخر جزء بعد الشرطة) — زي «التفسير» أو «الحديث الشريف»
+    const tp = (document.title || "").split("—").map((x) => x.trim()).filter(Boolean);
+    if (tp.length > 1) {
       const h1 = document.createElement("h1");
-      h1.textContent = title;
       h1.className = "small";
+      h1.textContent = tp[tp.length - 1];
       app.insertBefore(h1, app.firstChild);
     }
   } catch (e) {}

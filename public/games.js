@@ -3,7 +3,7 @@
 (function () {
   const app = () => document.getElementById("app");
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const fmt = (n) => String(n);
+  const fmt = (n) => String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[d]);
 
   async function api(path, opts = {}) {
     const res = await fetch("/api" + path, {
@@ -95,7 +95,7 @@
 
     el.innerHTML = `
       <div class="hero" style="margin-bottom:14px"><h1 style="margin:0">ألعاب تعليمية</h1>
-        <p style="margin:6px 0 0">${fmt(data.total + 4)} ألعاب: سرعة القدرات، تحدي الحساب، التوصيل، ترتيب الجمل، وكلمة اليوم والذاكرة وخمّن من الرمز ورتّب الحروف. نتيجتك تُحفظ في حسابك ويشاهدها المعلم.</p></div>
+        <p style="margin:6px 0 0">${fmt(data.total + 4)} لعبة: سرعة القدرات، تحدي الحساب، التوصيل، ترتيب الجمل، وكلمة اليوم والذاكرة وخمّن من الرمز ورتّب الحروف. نتيجتك تُحفظ في حسابك ويشاهدها المعلم.</p></div>
       ${user ? "" : `<div class="tip">العب الآن، وسجّل الدخول إذا أردت أن تُحفظ نتيجتك للمعلم.</div>`}
       <div class="grid">
         <article class="card" style="border:1px solid rgba(201,162,39,.55)">
