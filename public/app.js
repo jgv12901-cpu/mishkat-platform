@@ -223,6 +223,15 @@ function renderSoundButton() {
 
 
 const AR_D = ["\u0660","\u0661","\u0662","\u0663","\u0664","\u0665","\u0666","\u0667","\u0668","\u0669"];
+const cBook = (n) => arCount(n, { one: "كتاب", two: "كتابان", few: "كتب", many: "كتابًا" });
+const cBank = (n) => arCount(n, { one: "بنك", two: "بنكان", few: "بنوك", many: "بنكًا" });
+const cLesson = (n) => arCount(n, { one: "درس", two: "درسان", few: "دروس", many: "درسًا" });
+const cQ = (n) => arCount(n, { one: "سؤال", two: "سؤالان", few: "أسئلة", many: "سؤالًا" });
+const cBab = (n) => arCount(n, { one: "باب", two: "بابان", few: "أبواب", many: "بابًا" });
+const cNote = (n) => arCount(n, { one: "مذكرة", two: "مذكرتان", few: "مذكرات", many: "مذكرة" });
+const cTrain = (n) => arCount(n, { one: "تدريب", two: "تدريبان", few: "تدريبات", many: "تدريبًا" });
+const cTopic = (n) => arCount(n, { one: "موضوع", two: "موضوعان", few: "موضوعات", many: "موضوعًا" });
+const cHadith = (n) => arCount(n, { one: "حديث", two: "حديثان", few: "أحاديث", many: "حديثًا" });
 const arNum = (n) => String(n).split("").map((d) => AR_D[+d] || d).join("");
 function arCount(n, forms) {
   const c = Number(n) || 0;
@@ -1107,6 +1116,38 @@ const TTS = (() => {
 // أ/ حمادة طلب إلغاء صوت المتصفح: كل شيء بصوت مسجّل. الكود باقٍ معطّلًا.
 try { if (false) TTS.init(); } catch (e) {}
 
+// بعض الصفحات كانت من غير h1 (عنوان رئيسي) — نرفع أول h2 مكانه تلقائيًا لأجل السيو وقارئ الشاشة
+function ensureH1() {
+  try {
+    const app = document.getElementById("app");
+    if (!app || app.querySelector("h1")) return;
+    const h2 = app.querySelector("h2");
+    if (h2) {
+      const h1 = document.createElement("h1");
+      h1.className = h2.className || "";
+      h1.innerHTML = h2.innerHTML;
+      h2.parentNode.replaceChild(h1, h2);
+      return;
+    }
+    const hero = app.querySelector(".hero-title, .page-title, .section-title h2, h2");
+    if (hero && hero.innerText && hero.innerText.trim()) {
+      const h1b = document.createElement("h1");
+      h1b.className = hero.className || "";
+      h1b.textContent = hero.innerText.trim();
+      if (hero.classList.contains("small")) hero.classList.add("h1-src");
+      app.insertBefore(h1b, app.firstChild);
+      return;
+    }
+    const title = (document.title || "").split("—").pop().trim();
+    if (title) {
+      const h1 = document.createElement("h1");
+      h1.textContent = title;
+      h1.className = "small";
+      app.insertBefore(h1, app.firstChild);
+    }
+  } catch (e) {}
+}
+
 async function route() {
   const h = (location.hash || "#/").replace(/^#/, "").replace(/\?.*$/, "");
   const parts = h.split("/").filter(Boolean);
@@ -1909,7 +1950,7 @@ async function ulumPage(key, topicIdx) {
   if (topicIdx === undefined) {
     app.innerHTML = `
       <a class="small" href="#/">← الرئيسية</a>
-      ${pgHero(esc(sec.name), esc(sec.sub) + " — " + sec.topics.length + " موضوعات مشروحة.", "book")}
+      ${pgHero(esc(sec.name), esc(sec.sub) + " — " + cTopic(sec.topics.length) + " مشروحًا.", "book")}
       <div class="grid">
         ${sec.topics.map((t, i) => `
           <a class="sec-tile note-tile" href="#/ulum/${esc(key)}/${i}">
@@ -2526,7 +2567,7 @@ async function tawhidPage(i) {
       </section>
       <section class="quran-head" style="margin-top:10px">
         <h1 style="font-size:22px">أبواب التوحيد</h1>
-        <p>${bab.length} بابًا · تُقرأ أبوابها كاملة داخل المنصة</p>
+        <p>${cBab(bab.length)} · تُقرأ أبوابها كاملة داخل المنصة</p>
       </section>
       <input class="quran-search" id="twSearch" type="search" placeholder="ابحث في الأبواب" style="margin-top:12px" />
       <div class="hx-chapters" id="twList">
@@ -2617,7 +2658,7 @@ function hadithHome() {
       <div class="surah-grid" id="hxGrid">
         ${cols.map((c) => `<a class="surah-card" href="#/hadith/${c.id}">
           <span class="surah-num">${ico("book")}</span>
-          <span><b>${esc(c.title)}</b><small>${esc(c.author || "")} · ${c.n} حديثًا</small></span>
+          <span><b>${esc(c.title)}</b><small>${esc(c.author || "")} · ${cHadith(c.n)}</small></span>
         </a>`).join("")}
       </div>
       <div id="hxResults"></div>
@@ -2634,7 +2675,7 @@ function hadithHome() {
         if (ch.name.indexOf(t) >= 0) hits.push({ c, ch });
       }));
       res.innerHTML = hits.length
-        ? `<div class="hx-hits">${hits.slice(0, 60).map((h) => `<a class="hx-hit" href="#/hadith/${h.c.id}/${h.ch.id}"><b>${esc(h.ch.name)}</b><span>${esc(h.c.title)} · ${h.ch.n} حديثًا</span></a>`).join("")}</div>`
+        ? `<div class="hx-hits">${hits.slice(0, 60).map((h) => `<a class="hx-hit" href="#/hadith/${h.c.id}/${h.ch.id}"><b>${esc(h.ch.name)}</b><span>${esc(h.c.title)} · ${cHadith(h.ch.n)}</span></a>`).join("")}</div>`
         : `<p class="small">لا يوجد باب بهذا الاسم. جرّب كلمة أقصر.</p>`;
     });
   });
@@ -2648,11 +2689,11 @@ function hadithCollection(colId) {
       <a class="small" href="#/hadith">← الحديث الشريف</a>
       <section class="quran-head" style="margin-top:10px">
         <h1>${esc(c.title)}</h1>
-        <p>${esc(c.author || "")} · ${c.n} حديثًا · ${(c.chapters || []).length} بابًا</p>
+        <p>${esc(c.author || "")} · ${cHadith(c.n)} · ${cBab((c.chapters || []).length)}</p>
       </section>
       <input class="quran-search" id="hxSearch" type="search" placeholder="ابحث في أبواب الكتاب" style="margin-top:12px" />
       <div class="hx-chapters" id="hxChapters">
-        ${(c.chapters || []).map((ch) => `<a class="hx-ch" href="#/hadith/${c.id}/${ch.id}"><span class="hx-chn">${ch.id}</span><span><b>${esc(ch.name)}</b><small>${ch.n} حديثًا</small></span></a>`).join("")}
+        ${(c.chapters || []).map((ch) => `<a class="hx-ch" href="#/hadith/${c.id}/${ch.id}"><span class="hx-chn">${ch.id}</span><span><b>${esc(ch.name)}</b><small>${cHadith(ch.n)}</small></span></a>`).join("")}
       </div>
     `;
     const box = document.getElementById("hxSearch");
@@ -2675,7 +2716,7 @@ async function hadithChapter(colId, secId) {
     <a class="small" href="#/hadith/${c.id}">← ${esc(c.title)}</a>
     <section class="quran-head" style="margin-top:10px">
       <h1 style="font-size:22px">${esc(ch.name)}</h1>
-      <p>${esc(c.title)} · ${ch.n} حديثًا</p>
+      <p>${esc(c.title)} · ${cHadith(ch.n)}</p>
     </section>
     <input class="quran-search" id="hxSearch" type="search" placeholder="ابحث في أحاديث الباب" style="margin-top:12px" />
     <div id="hxList"><p class="small">جارٍ تحميل الأحاديث…</p></div>
@@ -3180,7 +3221,7 @@ async function quizzesGradePage(gradeId) {
         <a class="sec-tile note-tile" href="#/quizzes/${gradeId}/${sid}">
           <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
           <strong>${esc(subName(sid))}</strong>
-          <small>${bySub[sid].length} تدريبًا</small>
+          <small>${cTrain(bySub[sid].length)}</small>
         </a>`).join("")}
     </div>`;
 }
@@ -3315,7 +3356,7 @@ async function quizzesPage() {
         <a class="sec-tile note-tile" href="#/quizzes/${g.id}">
           <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
           <strong>${esc(g.name)}</strong>
-          <small>${g.banks} تدريبًا · ${g.subjects} مواد</small>
+          <small>${cTrain(g.banks)} · ${arCount(g.subjects, { one: "مادة", two: "مادتان", few: "مواد", many: "مادة" })}</small>
         </a>`).join("")}
     </div>`;
 }
@@ -3349,7 +3390,7 @@ async function quduratPage() {
       <div class="qd-icon">${ico("star")}</div>
       <div>
         <h1 style="margin:0">قسم القدرات</h1>
-        <p style="margin:6px 0 0">لفظي وكمي: ${qdBanks.length} بنك تدريب و${totalQ} سؤالًا بشرح لكل سؤال، و${qdLessons.length} دروس شرح — مرتبة على تقسيمة اختبار القدرات.</p>
+        <p style="margin:6px 0 0">لفظي وكمي: ${cBank(qdBanks.length)} تدريب و${cQ(totalQ)} بشرح لكل سؤال، و${cLesson(qdLessons.length)} شرح — مرتبة على تقسيمة اختبار القدرات.</p>
         ${firstSet ? `<div class="qd-start"><a class="btn lime" href="#/quiz/${firstSet}">${ico("quiz")}<span>ابدأ التدريب الآن — ١٠ أسئلة</span></a></div>` : ""}
       </div>
     </section>
@@ -3362,7 +3403,7 @@ async function quduratPage() {
           <small>${x.qs} سؤالًا · ${x.sets} مجموعات</small>
         </a>`).join("")}
     </div>
-    <div class="section-title"><h2>بنوك اللفظي</h2><span class="small">${verbalPlain.length} بنكًا</span></div>
+    <div class="section-title"><h2>بنوك اللفظي</h2><span class="small">${cBank(verbalPlain.length)}</span></div>
     <div class="grid">
       ${verbalPlain.map((q) => `
         <article class="card">
@@ -3372,7 +3413,7 @@ async function quduratPage() {
           <a class="more" href="#/quiz/${q.id}">ابدأ التدريب ←</a>
         </article>`).join("")}
     </div>
-    <div class="section-title"><h2>بنوك الكمي</h2><span class="small">${quantPlain.length} بنكًا</span></div>
+    <div class="section-title"><h2>بنوك الكمي</h2><span class="small">${cBank(quantPlain.length)}</span></div>
     <div class="grid">
       ${quantPlain.map((q) => `
         <article class="card">
@@ -3382,7 +3423,7 @@ async function quduratPage() {
           <a class="more" href="#/quiz/${q.id}">ابدأ التدريب ←</a>
         </article>`).join("")}
     </div>
-    <div class="section-title"><h2>دروس الشرح</h2><span class="small">${qdLessons.length} دروس</span></div>
+    <div class="section-title"><h2>دروس الشرح</h2><span class="small">${cLesson(qdLessons.length)}</span></div>
     <div class="grid">
       ${qdLessons.map((l) => `
         <article class="card">
@@ -3391,7 +3432,7 @@ async function quduratPage() {
           <a class="more" href="#/lesson/${l.id}">افتح الدرس ←</a>
         </article>`).join("")}
     </div>
-    ${qdNotes.length ? `<div class="section-title"><h2>المذكرات</h2><span class="small">${qdNotes.length} مذكرة PDF</span></div>
+    ${qdNotes.length ? `<div class="section-title"><h2>المذكرات</h2><span class="small">${cNote(qdNotes.length)} PDF</span></div>
     <div class="grid">
       ${qdNotes.map((n) => `
         <article class="card">
@@ -3537,7 +3578,7 @@ async function sectionPage(kind) {
       <div class="qd-icon">${ico(kind === "quant" ? "calc" : "verbal")}</div>
       <div>
         <h1 style="margin:0">القدرات ${want === "كمي" ? "الكمي" : "اللفظي"}</h1>
-        <p style="margin:6px 0 0">${ls.length} دروس شرح · ${banks.length} بنك تدريب · ${total} سؤالًا بشرح لكل سؤال</p>
+        <p style="margin:6px 0 0">${cLesson(ls.length)} شرح · ${cBank(banks.length)} تدريب · ${cQ(total)} بشرح لكل سؤال</p>
       </div>
     </section>
     <div class="section-title"><h2>الدروس</h2></div>
@@ -3557,7 +3598,7 @@ async function sectionPage(kind) {
         <a class="more" href="#/quiz/${s.first}">ابدأ المجموعة الأولى ←</a>
       </article>`).join("") || '<p class="small">لا سلاسل بعد.</p>'}
     </div>
-    <div class="section-title"><h2>بنوك التدريب</h2><span class="small">${plainBanks.length} بنكًا</span></div>
+    <div class="section-title"><h2>بنوك التدريب</h2><span class="small">${cBank(plainBanks.length)}</span></div>
     <div class="grid">
       ${plainBanks.map((q) => `<article class="card">
         <div class="card-head">${ico("quiz")}<span class="pill">${esc(q.kicker)}</span></div>
@@ -3580,11 +3621,11 @@ async function tahsiliPage() {
       <div class="qd-icon">${ico("cap")}</div>
       <div>
         <h1 style="margin:0">الاختبار التحصيلي</h1>
-        <p style="margin:6px 0 0">${subs.join(" · ")} — ${banks.length} بنك تدريب و${total} سؤالًا بشرح لكل سؤال و${ls.length} دروس شرح</p>
+        <p style="margin:6px 0 0">${subs.join(" · ")} — ${cBank(banks.length)} تدريب و${cQ(total)} بشرح لكل سؤال و${cLesson(ls.length)} شرح</p>
         ${banks.length ? `<div class="qd-start"><a class="btn lime" href="#/quiz/${banks[0].id}">${ico("quiz")}<span>ابدأ التدريب الآن</span></a></div>` : ""}
       </div>
     </section>
-    <div class="section-title"><h2>بنوك التدريب</h2><span class="small">${banks.length} بنكًا</span></div>
+    <div class="section-title"><h2>بنوك التدريب</h2><span class="small">${cBank(banks.length)}</span></div>
     <div class="grid">
       ${banks.map((q) => `<article class="card">
         <div class="card-head">${ico("quiz")}<span class="pill">${esc(q.kicker)}</span></div>
@@ -3593,7 +3634,7 @@ async function tahsiliPage() {
         <a class="more" href="#/quiz/${q.id}">ابدأ التدريب ←</a>
       </article>`).join("")}
     </div>
-    <div class="section-title"><h2>دروس الشرح</h2><span class="small">${ls.length} دروس</span></div>
+    <div class="section-title"><h2>دروس الشرح</h2><span class="small">${cLesson(ls.length)}</span></div>
     <div class="grid">
       ${ls.map((l) => `<article class="card">
         <div class="card-head">${ico("book")}<span class="pill">${esc(l.kicker)}</span></div>
@@ -3983,7 +4024,7 @@ async function indexPage(wantCat) {
         ${catKeys.map((k) => `<button class="pill${k === activeCat ? " gold" : ""}" type="button" data-cat="${esc(k)}">${esc(k)} (${cats[k].length})</button>`).join("")}
       </div>
     </div>
-    <div class="section-title"><h2>الفهرس</h2><span class="small" id="bkCount">${books.length} كتابًا</span></div>
+    <div class="section-title"><h2>الفهرس</h2><span class="small" id="bkCount">${cBook(books.length)}</span></div>
     <div id="bkResults"></div>`;
 
   const resEl = document.getElementById("bkResults");
@@ -4380,7 +4421,7 @@ async function libBookPage(n) {
       </p>
       ${(b.parts | 0) > 1 ? `<p class="small">هذا الكتاب كبير، فقُسّم إلى ${b.parts} أجزاء لتسهيل القراءة والتحميل.</p>` : ""}
       ${ab ? `<div class="bk-listen-wrap"><button class="btn" id="bkListen" type="button">\u{1F3A7}<span>استماع للكتاب</span></button>
-        <span class="small">${ab.chapters.length} بابًا · يُقرأ بصوت المنصة، بابًا بابًا</span></div>` : ""}
+        <span class="small">${cBab(ab.chapters.length)} · يُقرأ بصوت المنصة، بابًا بابًا</span></div>` : ""}
       <div id="bkPlayerHost"></div>
     </div>
     ${innerWidth >= 820 ? `<div class="card" style="padding:8px"><iframe src="${esc(b.url)}" style="width:100%;height:72vh;border:0;border-radius:12px" title="${esc(b.title)}"></iframe></div>` : `<p class="small">الكتاب يُقرأ داخل المنصة على الشاشات الكبيرة، وعلى الجوال استخدم زر «اقرأ الكتاب» أو حمّله.</p>`}`;
@@ -4822,7 +4863,7 @@ async function sheerPage() {
   const order = SHEER_ERAS.filter((e) => byEra[e]);
   app.innerHTML = `
     ${pgHero("الشعر", "المعلقات والدواوين والمختارات، مرتبة بأدوارها: الجاهلي، ثم صدر الإسلام، فالأموي، فالعباسي، فالأندلسي، ثم الحديث.", "book")}
-    <p class="small">${books.length} كتابًا شعريًا وأدبيًا، كلها نصوص كاملة تُقرأ داخل المنصة.</p>
+    <p class="small">${cBook(books.length)} شعريًا وأدبيًا، كلها نصوص كاملة تُقرأ داخل المنصة.</p>
     ${order.map((e) => `
       <div class="section-title"><h2>${esc(e)}</h2><span class="small">${byEra[e].length}</span></div>
       <div class="card">
@@ -5459,6 +5500,7 @@ async function boot() {
   renderSoundButton();
   refreshInstallButton();
   await route();
+  ensureH1();
 }
 
 document.addEventListener("click", (e) => {
@@ -5473,7 +5515,7 @@ document.addEventListener("click", (e) => {
 window.addEventListener("hashchange", () => {
   setDrawer(false);
   renderNav();
-  route();
+  Promise.resolve(route()).then(ensureH1).catch(() => {});
   updateMini();
 });
 
