@@ -1127,6 +1127,8 @@ const PAGE_NAMES = {
   "/leaderboard": "المتصدرين", "/progress": "تقدّمي", "/settings": "الإعدادات", "/eg": "المنهج المصري",
   "/works": "أعمال مشكاة", "/books": "كتب المنصة", "/summaries": "الملخصات", "/textbooks": "كتب الوزارة",
   "/kids": "قسم الابتدائي", "/hifz": "التحفيظ", "/login": "تسجيل الدخول", "/register": "حساب جديد",
+  "/summary": "ملخص درس", "/lesson": "درس", "/quiz": "تدريب", "/grade": "الصف", "/subject": "المادة",
+  "/k": "كتاب", "/poem": "قصيدة", "/note": "مذكرة", "/slide": "عرض", "/book": "كتاب المنصة", "/eg/": "المنهج المصري",
 };
 function syncTitle() {
   try {
@@ -1139,6 +1141,7 @@ function syncTitle() {
     const pick = [
       (app.querySelector(".section-title h2") || {}).innerText || "",
       (app.querySelector("h1") || {}).innerText || "",
+      (app.querySelector(".note-brand") || {}).innerText || "",
     ].map((t) => String(t).split("\n")[0].trim());
     const bad = (t) => !t || t.length > 90 || t === "مشكاة" || t === "منصة مشكاة" || t.indexOf("دروس وتمارين") === 0;
     const t = pick.find((x) => !bad(x)) || sec;
