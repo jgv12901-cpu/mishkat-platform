@@ -1117,6 +1117,21 @@ const TTS = (() => {
 try { if (false) TTS.init(); } catch (e) {}
 
 // بعض الصفحات كانت من غير h1 (عنوان رئيسي) — نرفع أول h2 مكانه تلقائيًا لأجل السيو وقارئ الشاشة
+// عنوان التبويب لازم يعبّر عن الصفحة الحالية (كان ثابتًا على شعار المنصة في صفحات كتير)
+function syncTitle() {
+  try {
+    const app = document.getElementById("app");
+    if (!app) return;
+    const pick = [
+      (app.querySelector(".section-title h2") || {}).innerText || "",
+      (app.querySelector("h1") || {}).innerText || "",
+    ].map((t) => String(t).split("\n")[0].trim());
+    const bad = (t) => !t || t.length > 90 || t === "مشكاة" || t === "منصة مشكاة" || t.indexOf("دروس وتمارين") === 0;
+    const t = pick.find((x) => !bad(x));
+    if (t) document.title = t + " — منصة مشكاة";
+  } catch (e) {}
+}
+
 function ensureH1() {
   try {
     const app = document.getElementById("app");
@@ -5494,6 +5509,7 @@ async function boot() {
   refreshInstallButton();
   await route();
   ensureH1();
+  syncTitle();
 }
 
 document.addEventListener("click", (e) => {
@@ -5508,7 +5524,7 @@ document.addEventListener("click", (e) => {
 window.addEventListener("hashchange", () => {
   setDrawer(false);
   renderNav();
-  Promise.resolve(route()).then(ensureH1).catch(() => {});
+  Promise.resolve(route()).then(() => { ensureH1(); syncTitle(); }).catch(() => {});
   updateMini();
 });
 
