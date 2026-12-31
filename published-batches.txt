@@ -20,3 +20,4 @@ mishkat-g5-islamic-t2c-afdd08f5.json
 mishkat-g5-islamic-t2d-9bfbea99.json
 mishkat-g5-islamic-t2e-54576909.json
 mishkat-g5-islamic-t2f-20df90d1.json
+mishkat-g5-math-islamic-74626fc4.json

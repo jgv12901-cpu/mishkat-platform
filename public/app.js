@@ -1213,7 +1213,7 @@ async function route() {
 async function getNotesPdf() {
   if (window.__NOTES_PDF) return window.__NOTES_PDF;
   window.__NOTES_PDF = [];
-  try { window.__NOTES_PDF = await (await fetch("/notes/index.json?v=40", { cache: "force-cache" })).json(); } catch (e) {}
+  try { window.__NOTES_PDF = await (await fetch("/notes/index.json?v=43", { cache: "force-cache" })).json(); } catch (e) {}
   return window.__NOTES_PDF;
 }
 
@@ -4099,7 +4099,7 @@ async function libTextPage(b) {
   const sent = document.getElementById("ftSent");
   const counter = document.getElementById("ftCount");
   let meta = null;
-  try { meta = await (await fetch("/texts/" + n + ".json", { cache: "force-cache" })).json(); } catch (e) {}
+  try { meta = await (await fetch("/texts/" + n + ".json?v=2", { cache: "no-cache" })).json(); } catch (e) {}
 
   // صيغة قديمة: الكتاب كله في ملف واحد
   if (meta && Array.isArray(meta.parts)) {
@@ -4176,7 +4176,7 @@ async function libTextPage(b) {
     busy = true;
     if (more) { more.hidden = false; more.disabled = true; more.textContent = "جارٍ التحميل…"; }
     try {
-      const r = await fetch("/texts/" + n + "/" + next + ".json", { cache: "force-cache" });
+      const r = await fetch("/texts/" + n + "/" + next + ".json?v=2", { cache: "no-cache" });
       if (!r.ok) throw new Error("part");
       const d = await r.json();
       const paras = String(d.t || "").split(/\n+/).filter((t) => t.trim().length > 1);
@@ -4372,10 +4372,10 @@ async function libBookPage(n) {
       ${b.note ? `<p class="small">${esc(b.note)}</p>` : ""}
       <p style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 0">
         ${(b.parts | 0) > 1
-          ? Array.from({ length: b.parts | 0 }, (_, i) => `<a class="btn" href="/books/${b.n}-${i + 1}.pdf" target="_blank" rel="noopener">اقرأ الجزء ${["الأول","الثاني","الثالث","الرابع"][i] || i + 1}</a>`).join("")
-          : `<a class="btn" href="${esc(b.url)}" target="_blank" rel="noopener">اقرأ الكتاب</a>`}
+          ? Array.from({ length: b.parts | 0 }, (_, i) => `<a class="btn" href="/read/${b.n}-${i + 1}.pdf" target="_blank" rel="noopener">اقرأ الجزء ${["الأول","الثاني","الثالث","الرابع"][i] || i + 1}</a>`).join("")
+          : `<a class="btn" href="/read/${b.n}.pdf" target="_blank" rel="noopener">اقرأ الكتاب</a>`}
         ${(b.parts | 0) > 1
-          ? Array.from({ length: b.parts | 0 }, (_, i) => `<a class="btn ghost" href="/books/${b.n}-${i + 1}.pdf" download>حمّل الجزء ${["الأول","الثاني","الثالث","الرابع"][i] || i + 1} ⤓</a>`).join("")
+          ? Array.from({ length: b.parts | 0 }, (_, i) => `<a class="btn ghost" href="/read/${b.n}-${i + 1}.pdf" download>حمّل الجزء ${["الأول","الثاني","الثالث","الرابع"][i] || i + 1} ⤓</a>`).join("")
           : `<a class="btn ghost" href="${esc(b.dl)}" download>حمّل PDF ⤓</a>`}
       </p>
       ${(b.parts | 0) > 1 ? `<p class="small">هذا الكتاب كبير، فقُسّم إلى ${b.parts} أجزاء لتسهيل القراءة والتحميل.</p>` : ""}
@@ -4678,7 +4678,7 @@ async function notesPage(gid) {
     </a>`;
   }).join("");
   let pdfs = [];
-  try { pdfs = await (await fetch("/notes/index.json?v=40", { cache: "no-store" })).json(); } catch (e) { pdfs = []; }
+  try { pdfs = await (await fetch("/notes/index.json?v=43", { cache: "no-store" })).json(); } catch (e) { pdfs = []; }
   const minePdf = (pdfs || []).filter((b) => b.grade === gid);
   const termName = (t) => (String(t) === "1" ? "الترم الأول" : String(t) === "2" ? "الترم الثاني" : "");
   const pdfCard = (b) => `<a class="sec-tile note-tile" href="${esc(b.file)}" target="_blank" rel="noopener">
@@ -4706,7 +4706,7 @@ async function notesPage(gid) {
 async function egNotesPage(gid) {
   const cat = await getCatalog();
   let pdfs = [];
-  try { pdfs = await (await fetch("/notes/index.json?v=40", { cache: "no-store" })).json(); } catch (e) { pdfs = []; }
+  try { pdfs = await (await fetch("/notes/index.json?v=43", { cache: "no-store" })).json(); } catch (e) { pdfs = []; }
   const eg = (pdfs || []).filter((b) => b.curriculum === "eg");
   const termName = (t) => (String(t) === "1" ? "الترم الأول" : String(t) === "2" ? "الترم الثاني" : "بدون ترم");
   const nCount = (n) => arCount(n, { one: "مذكرة", two: "مذكرتان", few: "مذكرات", many: "مذكرة" });
