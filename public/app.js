@@ -1254,6 +1254,7 @@ async function route() {
       location.hash = "#/"; return;
     }
     if (parts[0] === "k") return libBookPage(parts[1]);
+    if (parts[0] === "read") return pdfBookPage(parts[1], parts[2]);
     if (parts[0] === "books") return booksPage(parts[1]);
     if (parts[0] === "book") return bookPage(parts[1]);
     if (parts[0] === "summaries") return summariesPage(parts[1]);
@@ -1279,7 +1280,7 @@ async function route() {
 async function getNotesPdf() {
   if (window.__NOTES_PDF) return window.__NOTES_PDF;
   window.__NOTES_PDF = [];
-  try { window.__NOTES_PDF = await (await fetch("/notes/index.json?v=43", { cache: "force-cache" })).json(); } catch (e) {}
+  try { window.__NOTES_PDF = await (await fetch("/notes/index.json?v=44", { cache: "force-cache" })).json(); } catch (e) {}
   return window.__NOTES_PDF;
 }
 
@@ -1408,7 +1409,7 @@ async function kidsPage() {
         const lessons = g.subjects.reduce((n, x) => n + x.lessons, 0);
         const quizzes = g.subjects.reduce((n, x) => n + x.quizzes, 0);
         return `<a class="kids-card" href="#/kids/${g.id}" style="--kid:${KID_COLORS[i % KID_COLORS.length]}">
-          <span class="kids-num">${i + 1}</span>
+          <span class="kids-num">${arNum(i + 1)}</span>
           <img class="kids-art" src="/img/kids/${g.id}.svg" alt="" width="120" height="120" loading="lazy" />
           <strong>${esc(g.name)}</strong>
           <span class="kids-meta">${arCount(lessons, { one: "درس", two: "درسان", few: "دروس", many: "درسًا" })} · ${arCount(quizzes, { one: "تدريب", two: "تدريبان", few: "تدريبات", many: "تدريبًا" })}</span>
@@ -2137,7 +2138,7 @@ function lessonTimeline(l) {
   return `<div class="lesson-path">
     <div class="small">خط سير الدرس — اضغط أي خطوة تروح لها</div>
     <div class="lesson-path-chips">
-      ${l.sections.map((sec, i) => `<button type="button" class="path-chip" data-jump="${i}"><b>${i + 1}</b><span>${esc(sec.heading)}</span></button>`).join("")}
+      ${l.sections.map((sec, i) => `<button type="button" class="path-chip" data-jump="${i}"><b>${arNum(i + 1)}</b><span>${esc(sec.heading)}</span></button>`).join("")}
     </div>
   </div>`;
 }
@@ -2443,8 +2444,8 @@ async function quranPage() {
     const list = (tab === "short" ? short : data.surahs).filter((s) => !q || mkNorm(s.name).indexOf(nq) >= 0 || String(s.n) === q);
     grid.innerHTML = list.length ? list.map((s) => `
       <a class="surah-card" href="#/quran/${s.n}">
-        <span class="surah-num">${s.n}</span>
-        <span><b>${esc(surahName(s.name))}</b><small>${esc(s.place)} · ${s.count} ${ayahWord(s.count)}</small></span>
+        <span class="surah-num">${arNum(s.n)}</span>
+        <span><b>${esc(surahName(s.name))}</b><small>${esc(s.place)} · ${arNum(s.count)} ${ayahWord(s.count)}</small></span>
       </a>`).join("") : `<div class="tip">لا توجد سورة بهذا الاسم.</div>`;
   };
   document.getElementById("qsearch").addEventListener("input", draw);
@@ -2596,7 +2597,7 @@ async function tawhidPage(i) {
       </section>
       <input class="quran-search" id="twSearch" type="search" placeholder="ابحث في الأبواب" style="margin-top:12px" />
       <div class="hx-chapters" id="twList">
-        ${bab.map((b, k) => `<a class="hx-ch" href="#/tawhid/${k + 1}"><span class="hx-chn">${k + 1}</span><span><b>${esc(b.t)}</b></span></a>`).join("")}
+        ${bab.map((b, k) => `<a class="hx-ch" href="#/tawhid/${k + 1}"><span class="hx-chn">${arNum(k + 1)}</span><span><b>${esc(b.t)}</b></span></a>`).join("")}
       </div>
       ${booksBlock}`;
     const box = document.getElementById("twSearch");
@@ -2634,7 +2635,7 @@ async function tafsirPage(n) {
       <div class="hx-intro">تفسير السعدي (تيسير الكريم الرحمن) — اختر السورة.</div>
       <input class="quran-search" id="tfSearch" type="search" placeholder="ابحث باسم السورة" />
       <div class="surah-grid" id="tfGrid">
-        ${(data.surahs || []).map((x) => `<a class="surah-card" href="#/tafsir/${x.n}"><span class="surah-num">${x.n}</span><span><b>${esc(surahName(x.name))}</b><small>${x.count} آية</small></span></a>`).join("")}
+        ${(data.surahs || []).map((x) => `<a class="surah-card" href="#/tafsir/${x.n}"><span class="surah-num">${arNum(x.n)}</span><span><b>${esc(surahName(x.name))}</b><small>${arNum(x.count)} آية</small></span></a>`).join("")}
       </div>`;
     const box = document.getElementById("tfSearch");
     if (box) box.addEventListener("input", () => {
@@ -2651,7 +2652,7 @@ async function tafsirPage(n) {
   try {
     const r = await fetch("/api/tafsir/" + n + "?v=1");
     const arr = await r.json();
-    (document.getElementById("tfList") || {}).innerHTML = (arr || []).map((x, i) => `<article class="hx-h"><span class="hx-n">${i + 1}</span><p style="white-space:pre-wrap">${esc(x.text || "")}</p></article>`).join("") || `<p class="small">لا يوجد تفسير متاح لهذه السورة.</p>`;
+    (document.getElementById("tfList") || {}).innerHTML = (arr || []).map((x, i) => `<article class="hx-h"><span class="hx-n">${arNum(i + 1)}</span><p style="white-space:pre-wrap">${esc(x.text || "")}</p></article>`).join("") || `<p class="small">لا يوجد تفسير متاح لهذه السورة.</p>`;
   } catch (e) {
     (document.getElementById("tfList") || {}).innerHTML = `<p class="small">تعذّر تحميل التفسير. جرّب تحديث الصفحة.</p>`;
   }
@@ -2829,7 +2830,7 @@ async function surahPage(n) {
       <div class="card-head">${ico("book")}<span class="pill">نص السورة</span>
         <button class="btn ghost" id="qhide" type="button" style="margin-right:auto">اختبر حفظك</button>
       </div>
-      ${ayahs.map((t, i) => `<div class="ayah" data-a="${i}">${esc(t)}<span class="n">${i + 1}</span></div>`).join("")}
+      ${ayahs.map((t, i) => `<div class="ayah" data-a="${i}">${esc(t)}<span class="n">${arNum(i + 1)}</span></div>`).join("")}
       <p class="small">النص بالخط العثماني برواية حفص عن عاصم.</p>
     </div>` : ""}
     <div class="qnav">
@@ -4123,7 +4124,7 @@ async function libTextPage(b) {
   app.innerHTML = `<a class="small" href="#/index">← فهرس الكتب</a>
     ${pgHero(b.title, b.author || "مؤلف غير معروف", "cap")}
     <div class="card">
-      <div class="meta">رقم الكتاب في الفهرس: <b>${b.n}</b> · ${esc(b.category || "تراث")}</div>
+      <div class="meta">رقم الكتاب في الفهرس: <b>${arNum(b.n)}</b> · ${esc(b.category || "تراث")}</div>
       ${b.note ? `<p class="small">${esc(b.note)}</p>` : ""}
       <p class="small">المصدر: <a href="https://ar.wikisource.org/wiki/${encodeURIComponent((b.source || "").replace(/^ar\.wikisource\.org\/wiki\//, "").replace(/ /g, "_"))}" target="_blank" rel="noopener">ويكي مصدر</a> · الترخيص: ${esc(b.license || "CC BY-SA 4.0")}</p>
     </div>
@@ -4418,6 +4419,67 @@ const BKP = (() => {
 })();
 window.__BKP = BKP;
 
+// قارئ PDF داخل المنصة — pdf.js محلي، والملف بييجي بالـRange من /read/
+async function pdfBookPage(n, part) {
+  const num = Number(n);
+  let data = null;
+  try { data = await api("/library/book/" + num); } catch (e) {}
+  const b = data && data.book;
+  if (!b) { app.innerHTML = `<div class="card"><h2>لا يوجد كتاب بهذا الرقم</h2><a class="btn" href="#/index">فهرس الكتب</a></div>`; return; }
+  const totalParts = Math.max(1, Number(b.parts) || 1);
+  const cur = Math.min(totalParts, Math.max(1, Number(part) || 1));
+  const file = totalParts > 1 ? num + "-" + cur + ".pdf" : num + ".pdf";
+  app.innerHTML = `
+    <a class="small" href="#/k/${num}">← ${esc(b.title)}</a>
+    <div class="card" style="padding:10px;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+      <div style="display:flex;gap:6px;align-items:center">
+        <button class="btn ghost" id="pdfPrev" type="button" aria-label="الصفحة السابقة">‹</button>
+        <span class="small" id="pdfInfo">…</span>
+        <button class="btn ghost" id="pdfNext" type="button" aria-label="الصفحة التالية">›</button>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <a class="small" href="/read/${file}" target="_blank" rel="noopener">فتح الملف الأصلي</a>
+        <a class="small" href="/books/${file}" download>تحميل ⤓</a>
+      </div>
+    </div>
+    ${totalParts > 1 ? `<div class="card" style="padding:8px;display:flex;gap:6px;flex-wrap:wrap">${Array.from({ length: totalParts }, (_, i) => `<a class="btn ${i + 1 === cur ? "lime" : "ghost"}" style="padding:6px 10px" href="#/read/${num}/${i + 1}">الجزء ${arNum(i + 1)}</a>`).join("")}</div>` : ""}
+    <div class="card" id="pdfHost" style="padding:8px;text-align:center"><p class="small" id="pdfMsg">جارٍ تحميل الكتاب…</p><canvas id="pdfc" style="max-width:100%;height:auto;border-radius:8px"></canvas></div>`;
+  const canvas = document.getElementById("pdfc");
+  const msg = document.getElementById("pdfMsg");
+  const info = document.getElementById("pdfInfo");
+  try {
+    const pdfjs = await import("/vendor/pdfjs/pdf.min.mjs");
+    pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdfjs/pdf.worker.min.mjs";
+    const doc = await pdfjs.getDocument({ url: "/read/" + file, rangeChunkSize: 131072, disableAutoFetch: true, disableStream: false }).promise;
+    let page = 1;
+    const dpr = window.devicePixelRatio || 1;
+    const render = async () => {
+      msg.textContent = "جارٍ رسم الصفحة…";
+      const pg = await doc.getPage(page);
+      const host = document.getElementById("pdfHost");
+      const maxW = Math.max(260, (host.clientWidth || 360) - 18);
+      const base = pg.getViewport({ scale: 1 });
+      const vp = pg.getViewport({ scale: (maxW / base.width) * dpr });
+      canvas.width = Math.floor(vp.width);
+      canvas.height = Math.floor(vp.height);
+      canvas.style.width = Math.floor(vp.width / dpr) + "px";
+      await pg.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+      msg.textContent = "";
+      info.textContent = "صفحة " + arNum(page) + " من " + arNum(doc.numPages);
+      try { localStorage.setItem("mk_pdf_" + file, String(page)); } catch (e) {}
+    };
+    const saved = Number((() => { try { return localStorage.getItem("mk_pdf_" + file) || ""; } catch (e) { return ""; } })()) || 0;
+    if (saved > 0 && saved <= doc.numPages) page = saved;
+    await render();
+    const prev = document.getElementById("pdfPrev");
+    const next = document.getElementById("pdfNext");
+    if (prev) prev.addEventListener("click", () => { if (page > 1) { page -= 1; render(); } });
+    if (next) next.addEventListener("click", () => { if (page < doc.numPages) { page += 1; render(); } });
+  } catch (e) {
+    msg.innerHTML = 'تعذّر عرض الكتاب داخل المنصة. <a href="/read/' + file + '" target="_blank" rel="noopener">افتحه في تاب جديد</a> أو <a href="/books/' + file + '" download>حمّله</a>.';
+  }
+}
+
 async function libBookPage(n) {
   let data = null;
   try { data = await api("/library/book/" + Number(n)); } catch (e) {}
@@ -4434,12 +4496,12 @@ async function libBookPage(n) {
     <a class="small" href="#/index">← فهرس الكتب</a>
     ${pgHero(b.title, (b.author || "مؤلف غير معروف") + (b.era ? " · " + b.era : ""), "cap")}
     <div class="card">
-      <div class="meta">رقم الكتاب في الفهرس: <b>${b.n}</b> · ${esc(b.category)}${mb ? " · " + mb : ""}</div>
+      <div class="meta">رقم الكتاب في الفهرس: <b>${arNum(b.n)}</b> · ${esc(b.category)}${mb ? " · " + mb : ""}</div>
       ${b.note ? `<p class="small">${esc(b.note)}</p>` : ""}
       <p style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 0">
         ${(b.parts | 0) > 1
-          ? Array.from({ length: b.parts | 0 }, (_, i) => `<a class="btn" href="/read/${b.n}-${i + 1}.pdf" target="_blank" rel="noopener">اقرأ الجزء ${["الأول","الثاني","الثالث","الرابع"][i] || i + 1}</a>`).join("")
-          : `<a class="btn" href="/read/${b.n}.pdf" target="_blank" rel="noopener">اقرأ الكتاب</a>`}
+          ? Array.from({ length: b.parts | 0 }, (_, i) => `<a class="btn" href="#/read/${b.n}/${i + 1}">اقرأ الجزء ${["الأول","الثاني","الثالث","الرابع"][i] || i + 1}</a>`).join("")
+          : `<a class="btn" href="#/read/${b.n}">اقرأ داخل المنصة</a><a class="btn ghost" href="/read/${b.n}.pdf" target="_blank" rel="noopener">افتح الملف</a>`}
         ${(b.parts | 0) > 1
           ? Array.from({ length: b.parts | 0 }, (_, i) => `<a class="btn ghost" href="/read/${b.n}-${i + 1}.pdf" download>حمّل الجزء ${["الأول","الثاني","الثالث","الرابع"][i] || i + 1} ⤓</a>`).join("")
           : `<a class="btn ghost" href="${esc(b.dl)}" download>حمّل PDF ⤓</a>`}
@@ -4449,7 +4511,7 @@ async function libBookPage(n) {
         <span class="small">${cBab(ab.chapters.length)} · يُقرأ بصوت المنصة، بابًا بابًا</span></div>` : ""}
       <div id="bkPlayerHost"></div>
     </div>
-    ${innerWidth >= 820 ? `<div class="card" style="padding:8px"><iframe src="${esc(b.url)}" style="width:100%;height:72vh;border:0;border-radius:12px" title="${esc(b.title)}"></iframe></div>` : `<p class="small">الكتاب يُقرأ داخل المنصة على الشاشات الكبيرة، وعلى الجوال استخدم زر «اقرأ الكتاب» أو حمّله.</p>`}`;
+    ${innerWidth >= 820 ? `<div class="card" style="padding:8px"><iframe src="${esc(b.url)}" style="width:100%;height:72vh;border:0;border-radius:12px" title="${esc(b.title)}"></iframe></div>` : `<p class="small">افتح الكتاب من زر «اقرأ داخل المنصة» — يقرأ صفحة صفحة بدون تحميل الملف كله.</p>`}`;
   try { bkBindListen(ab); } catch (e) {}
 }
 
@@ -4607,7 +4669,7 @@ async function bookPage(key) {
       </header>
       <section class="book-toc">
         <h2>الفهرس</h2>
-        <ol>${full.map((l, i) => `<li>${esc(l.title)} — الفصل ${i + 1}</li>`).join("")}</ol>
+        <ol>${full.map((l, i) => `<li>${esc(l.title)} — الفصل ${arNum(i + 1)}</li>`).join("")}</ol>
       </section>
       ${full.map((l, i) => `
         <section class="note-lesson book-chapter">
@@ -4744,7 +4806,7 @@ async function notesPage(gid) {
     </a>`;
   }).join("");
   let pdfs = [];
-  try { pdfs = await (await fetch("/notes/index.json?v=43", { cache: "no-store" })).json(); } catch (e) { pdfs = []; }
+  try { pdfs = await (await fetch("/notes/index.json?v=44", { cache: "no-store" })).json(); } catch (e) { pdfs = []; }
   const minePdf = (pdfs || []).filter((b) => b.grade === gid);
   const termName = (t) => (String(t) === "1" ? "الترم الأول" : String(t) === "2" ? "الترم الثاني" : "");
   const pdfCard = (b) => `<a class="sec-tile note-tile" href="${esc(b.file)}" target="_blank" rel="noopener">
@@ -4772,7 +4834,7 @@ async function notesPage(gid) {
 async function egNotesPage(gid) {
   const cat = await getCatalog();
   let pdfs = [];
-  try { pdfs = await (await fetch("/notes/index.json?v=43", { cache: "no-store" })).json(); } catch (e) { pdfs = []; }
+  try { pdfs = await (await fetch("/notes/index.json?v=44", { cache: "no-store" })).json(); } catch (e) { pdfs = []; }
   const eg = (pdfs || []).filter((b) => b.curriculum === "eg");
   const termName = (t) => (String(t) === "1" ? "الترم الأول" : String(t) === "2" ? "الترم الثاني" : "بدون ترم");
   const nCount = (n) => arCount(n, { one: "مذكرة", two: "مذكرتان", few: "مذكرات", many: "مذكرة" });
