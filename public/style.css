@@ -1538,3 +1538,7 @@ body .audio-bubble.open .ab-txt span{color:#cbbf9e}
 
 /* شريط اسم القسم في صفحات القرآن والتوحيد والتفسير والحديث: عنوان الصفحة الرئيسي h1 بنفس شكل النص القديم */
 .qn-brand-h1{margin:0;padding:0;font:inherit;font-weight:inherit;color:inherit;display:inline;letter-spacing:inherit}
+
+/* علم مصر جنب عنوان قسم «المنهج المصري» في الرئيسية */
+.eg-flag{font-size:1.05em;margin-inline-end:6px;vertical-align:-2px}
+.eg-flag-svg{width:1.2em;height:.82em;border-radius:2px;vertical-align:-1px;margin-inline-end:2px;box-shadow:0 0 0 1px rgba(0,0,0,.18)}

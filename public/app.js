@@ -1281,7 +1281,7 @@ async function route() {
 async function getNotesPdf() {
   if (window.__NOTES_PDF) return window.__NOTES_PDF;
   window.__NOTES_PDF = [];
-  try { window.__NOTES_PDF = await (await fetch("/notes/index.json?v=44", { cache: "force-cache" })).json(); } catch (e) {}
+  try { window.__NOTES_PDF = await (await fetch("/notes/index.json?v=45", { cache: "force-cache" })).json(); } catch (e) {}
   return window.__NOTES_PDF;
 }
 
@@ -1297,6 +1297,7 @@ const HOME_TAIL = true;
 async function home() {
   app.innerHTML = `<div class="mk-skel" aria-hidden="true"><div class="mk-skel-h"></div><div class="mk-skel-c"></div><div class="mk-skel-c"></div><div class="mk-skel-c"></div></div>`;
   const cat = await getCatalog();
+  try { await getNotesPdf(); } catch (e) {}
   const totalLessons = cat.grades.reduce((n, g) => n + g.subjects.reduce((m, s) => m + s.lessons, 0), 0);
   const totalQuizzes = cat.grades.reduce((n, g) => n + g.subjects.reduce((m, s) => m + s.quizzes, 0), 0);
   const secChips = [
@@ -1361,6 +1362,7 @@ async function home() {
           <a class="btn lime" href="#/grades">${ico("book")}<span>ابدأ بالمذاكرة</span></a>
           <a class="btn ghost" href="#/quizzes">${ico("quiz")}<span>ابدأ تدريبًا</span></a>
           <a class="btn lime" href="#/works"><svg class="ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.5 2.5 0 0 0 2.4 7.2C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8C22 15.2 22 12 22 12s0-3.2-.4-4.8ZM10 15.2V8.8L15.5 12 10 15.2Z"/></svg><span>أعمال مشكاة الأصلية</span></a>
+          <a class="btn lime" href="#/eg"><svg class="eg-flag-svg" viewBox="0 0 24 16" aria-hidden="true"><rect width="24" height="16" fill="#ffffff"/><rect width="24" height="5.34" fill="#ce1126"/><rect y="10.66" width="24" height="5.34" fill="#000000"/><circle cx="12" cy="8" r="1.5" fill="#c9a227"/></svg><span>المنهج المصري</span></a>
         </div>
       </div>
       <img class="hero-logo" src="/logo.jpg" alt="شعار منصة مشكاة" />
@@ -4835,10 +4837,10 @@ async function notesPage(gid) {
     </a>`;
   }).join("");
   let pdfs = [];
-  try { pdfs = await (await fetch("/notes/index.json?v=44", { cache: "no-store" })).json(); } catch (e) { pdfs = []; }
+  try { pdfs = await (await fetch("/notes/index.json?v=45", { cache: "no-store" })).json(); } catch (e) { pdfs = []; }
   const minePdf = (pdfs || []).filter((b) => b.grade === gid);
   const termName = (t) => (String(t) === "1" ? "الترم الأول" : String(t) === "2" ? "الترم الثاني" : "");
-  const pdfCard = (b) => `<a class="sec-tile note-tile" href="${esc(b.file)}" target="_blank" rel="noopener">
+  const pdfCard = (b) => `<a class="sec-tile note-tile" href="${esc(b.file)}?v=2" target="_blank" rel="noopener">
       <span class="sec-icon note-tile-ico">${ico("book")}</span>
       <strong>${esc(b.title)}</strong>
       <small>${b.term ? esc(termName(b.term)) + " · " : ""}${arCount(b.pages || 0, { one: "صفحة", two: "صفحتان", few: "صفحات", many: "صفحة" })} · PDF جاهز للطباعة</small>
@@ -4863,11 +4865,11 @@ async function notesPage(gid) {
 async function egNotesPage(gid) {
   const cat = await getCatalog();
   let pdfs = [];
-  try { pdfs = await (await fetch("/notes/index.json?v=44", { cache: "no-store" })).json(); } catch (e) { pdfs = []; }
+  try { pdfs = await (await fetch("/notes/index.json?v=45", { cache: "no-store" })).json(); } catch (e) { pdfs = []; }
   const eg = (pdfs || []).filter((b) => b.curriculum === "eg");
   const termName = (t) => (String(t) === "1" ? "الترم الأول" : String(t) === "2" ? "الترم الثاني" : "بدون ترم");
   const nCount = (n) => arCount(n, { one: "مذكرة", two: "مذكرتان", few: "مذكرات", many: "مذكرة" });
-  const card = (b) => `<a class="sec-tile note-tile" href="${esc(b.file)}" target="_blank" rel="noopener">
+  const card = (b) => `<a class="sec-tile note-tile" href="${esc(b.file)}?v=2" target="_blank" rel="noopener">
       <span class="sec-icon note-tile-ico">${ico("book")}</span>
       <strong>${esc(b.title)}</strong>
       <small>${esc(termName(b.term))} · ${arCount(b.pages || 0, { one: "صفحة", two: "صفحتان", few: "صفحات", many: "صفحة" })} · PDF جاهز للطباعة</small>

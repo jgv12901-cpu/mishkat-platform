@@ -2,6 +2,18 @@ import json
 import os
 import sys
 import glob
+import subprocess
+
+# بوّابة الجودة: كل دفعة لازم تعدّي tools/validate_lessons.py قبل أي استيراد
+# (١٠ أسئلة لكل بنك، ٣ خيارات، مفيش خيارات مكررة أو حشو، تعليل موجود، توزيع موضع الإجابة، مصدر شغال)
+# للتجاوز في حالة استثنائية: --skip-validate
+_args = [a for a in sys.argv[1:] if not a.startswith("--")]
+if "--skip-validate" not in sys.argv and _args:
+    _v = subprocess.run([sys.executable, "tools/validate_lessons.py"] + _args)
+    if _v.returncode != 0:
+        print("⛔ الدفعة ما عدّتش فحص الجودة — مفيش أي استيراد. صلّح الملاحظات اللي فوق وأعد التصدير.")
+        sys.exit(1)
+sys.argv = [sys.argv[0]] + _args
 
 LESSON_KEYS = {"id", "order", "grade", "subject", "title", "kicker", "intro", "sections", "tip", "quizId"}
 REQ = ["id", "grade", "subject", "title", "intro", "sections", "tip", "quizId"]
