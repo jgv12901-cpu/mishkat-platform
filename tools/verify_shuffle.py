@@ -21,6 +21,34 @@ def norm(s):
     s = s.replace("ى", "ي").replace("ة", "ه").replace("ؤ", "و").replace("ئ", "ي")
     return re.sub(r"[^\w\u0621-\u064A0-9]", "", s)
 
+
+REGEN = ["g1_arabic_terms", "g23_arabic_terms", "g3_batch", "g4_arabic_terms",
+         "g5_arabic_terms", "g5_batch", "g6_arabic_terms", "make_grade_tests"]
+
+def regenerate():
+    """يعيد توليد نسخة ما قبل الخلط من سكربتات build/ داخل /tmp/origcontent (بعيد عن content/ الحقيقي)."""
+    import shutil, subprocess
+    if glob.glob(ORIG + "/*.json"):
+        return len(glob.glob(ORIG + "/*.json"))
+    os.makedirs(ORIG, exist_ok=True)
+    os.makedirs("/tmp/origcontent/lessons", exist_ok=True)
+    os.makedirs("/tmp/gen", exist_ok=True)
+    for name in REGEN:
+        src = "/workspace/mishkat/build/%s.py" % name
+        if not os.path.exists(src):
+            continue
+        dst = "/tmp/gen/%s.py" % name
+        with open(src, encoding="utf-8") as f:
+            code = f.read()
+        code = code.replace("content/", "/tmp/origcontent/")
+        with open(dst, "w", encoding="utf-8") as f:
+            f.write(code)
+        try:
+            subprocess.run(["python3", dst], cwd="/tmp/gen", capture_output=True, timeout=120)
+        except Exception:
+            pass
+    return len(glob.glob(ORIG + "/*.json"))
+
 def load(p):
     try:
         with open(p, encoding="utf-8") as f:
@@ -29,6 +57,9 @@ def load(p):
         return None
 
 # ---------- 1) قبل/بعد بمطابقة نص السؤال ----------
+regen_count = regenerate()
+if regen_count == 0:
+    print("⚠️ تعذّر توليد نسخة ما قبل الخلط من build/ — القسم 1 (قبل/بعد) اتخطّى، والاعتماد على القسمين 2 و3.")
 ba = {"banks": 0, "matched": 0, "key_text_ok": 0, "key_text_bad": 0,
       "multiset_bad": 0, "len_bad": 0, "unmatched_q": 0, "examples": []}
 for p in sorted(glob.glob(ORIG + "/*.json")):
