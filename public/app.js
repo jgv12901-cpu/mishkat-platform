@@ -4434,7 +4434,13 @@ async function ocrTextPage(n) {
   const host = document.getElementById("app");
   const note = document.createElement("div");
   note.className = "card";
-  note.innerHTML = '<p class="small" style="margin:0">هذا النص مستخرج آليًا (OCR) من نسخة مصوّرة للكتاب، وقد يحتوي أخطاء في الحروف أو التشكيل. <a href="#/k/' + num + '">افتح صورة الكتاب الأصلية</a> للمقارنة عند الشك.</p>';
+  let blankNote = "";
+  try {
+    const mm = await (await fetch("/texts/" + num + ".json?v=2", { cache: "no-cache" })).json();
+    const bl = (mm && mm.blank) || [];
+    if (bl.length) blankNote = " وفي " + arCount(bl.length, { one: "صفحة واحدة", two: "صفحتين", few: "صفحات", many: "صفحة" }) + " من النسخة المصوّرة مفيش نص مقروء (لوحات أو صفحات فاضية) — بتظهر في صورة الكتاب فقط.";
+  } catch (e) {}
+  note.innerHTML = '<p class="small" style="margin:0">هذا النص مستخرج آليًا (OCR) من نسخة مصوّرة للكتاب، وقد يحتوي أخطاء في الحروف أو التشكيل.' + blankNote + ' <a href="#/k/' + num + '">افتح صورة الكتاب الأصلية</a> للمقارنة عند الشك.</p>';
   const reader = document.getElementById("ftReader");
   if (reader && reader.parentNode) reader.parentNode.insertBefore(note, reader);
   else host.insertBefore(note, host.firstChild);
