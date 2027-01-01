@@ -2264,7 +2264,7 @@ async function lesson(id) {
       <button class="btn ghost audio-btn" id="playLessonAudio" type="button">${ico("play")}<span>اسمع شرح الدرس</span></button>
       <span class="small">شرح مسموع بصوت طبيعي — يعمل عند الضغط، ولا يعمل تلقائيًا.</span>
     </div>` : ""}
-    ${lessonQuiz ? `<div class="lesson-cta"><a class="btn lime" href="#/quiz/${lessonQuiz.id}">${ico("quiz")}<span>ابدأ أسئلة الدرس (${lessonQuiz.count} أسئلة)</span></a><span class="small">الأسئلة تُصحَّح فورًا مع التعليل، وتظهر نتيجتك في آخر المجموعة.</span></div>` : ""}
+    ${lessonQuiz ? `<div class="lesson-cta"><a class="btn lime" href="#/quiz/${lessonQuiz.id}">${ico("quiz")}<span>ابدأ أسئلة الدرس (${cQ(lessonQuiz.count)})</span></a><span class="small">الأسئلة تُصحَّح فورًا مع التعليل، وتظهر نتيجتك في آخر المجموعة.</span></div>` : ""}
     <p style="margin-top:14px;font-size:18px">${esc(l.intro)}</p>
     <div class="lesson-body">
       ${l.sections.map((s, si) => `
@@ -2301,9 +2301,9 @@ async function lesson(id) {
     </div>` : ""}
     ${lessonCards(l)}
     <div class="cta" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
-      ${data.quiz ? `<a class="btn lime" href="#/quiz/${data.quiz.id}">اختبر نفسك في الدرس (${data.quiz.count} أسئلة)</a>` : ""}
+      ${data.quiz ? `<a class="btn lime" href="#/quiz/${data.quiz.id}">اختبر نفسك في الدرس (${cQ(data.quiz.count)})</a>` : ""}
     </div>
-    ${lessonQuiz ? `<div class="sticky-cta"><a class="btn lime" href="#/quiz/${lessonQuiz.id}">${ico("quiz")}<span>أسئلة الدرس الآن (${lessonQuiz.count})</span></a></div>` : ""}
+    ${lessonQuiz ? `<div class="sticky-cta"><a class="btn lime" href="#/quiz/${lessonQuiz.id}">${ico("quiz")}<span>أسئلة الدرس الآن (${arNum(lessonQuiz.count)})</span></a></div>` : ""}
     ${reportBox("lesson", l.id, l.title, l.grade, l.subject)}
   `;
   const genBtn = document.getElementById("genBtn");
@@ -2379,11 +2379,21 @@ async function reviewPage() {
   const drafts = data.drafts || [];
   let published = [];
   try { published = (await api("/gen-quizzes")).quizzes || []; } catch (e) { published = []; }
+  let reports = [];
+  try { reports = (await api("/reports")).reports || []; } catch (e) { reports = []; }
   const day = (iso) => String(iso || "").slice(0, 10);
   app.innerHTML = `
     <h1>مراجعة الأسئلة المولّدة</h1>
     <p class="small">مساعد مشكاة يولّد أسئلة تدريب جديدة من دروس المنصة، وكل مسودة تتوقف هنا أولًا. راجع كل سؤال وتعليله، ثم اعتمدها فتُنشر، أو ارفضها فتُحذف. لا يصل أي سؤال إلى الطلاب قبل موافقتك.</p>
     <div class="tip" style="margin-bottom:14px"><b>قبل الاعتماد:</b> تأكد من أن للسؤال إجابة صحيحة واحدة، وأن التعليل مطابق، وأن الأسئلة ليست مكررة لأسئلة الدرس الأصلية.</div>
+    <div class="section-title"><h2>بلاغات الطلاب</h2><span class="small">${arCount(reports.length, { one: "بلاغ", two: "بلاغان", few: "بلاغات", many: "بلاغًا" })}</span></div>
+    ${reports.length ? reports.slice(0, 40).map((r) => `
+      <div class="box" style="margin-bottom:10px">
+        <div class="card-head">${ico("flag")}<span class="pill">${r.kind === "quiz" ? "تدريب" : "درس"}</span><span class="small">${esc(day(r.created_at))}</span></div>
+        <h3 style="margin:6px 0 6px">${esc(r.title || r.ref_id)}</h3>
+        ${r.note ? `<p class="small" style="margin:0 0 6px">${esc(r.note)}</p>` : `<p class="small" style="margin:0 0 6px">من غير ملاحظة — البلاغ على الصفحة كلها.</p>`}
+        <a class="small" href="#/${r.kind === "quiz" ? "quiz" : "lesson"}/${esc(r.ref_id)}">افتح الصفحة ←</a>
+      </div>`).join("") : '<p class="small">مفيش بلاغات من الطلبة لحد دلوقتي.</p>'}
     <div id="draftsBox">
       ${drafts.length ? drafts.map((d) => `
         <div class="box" data-draft="${esc(d.id)}" style="margin-bottom:16px">
