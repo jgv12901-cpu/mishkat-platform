@@ -21,3 +21,26 @@ mishkat-g5-islamic-t2d-9bfbea99.json
 mishkat-g5-islamic-t2e-54576909.json
 mishkat-g5-islamic-t2f-20df90d1.json
 mishkat-g5-math-islamic-74626fc4.json
+mishkat-upgrade-g10-5-324a52c6.json
+mishkat-upgrade-g10-math-1-394856f7.json
+mishkat-upgrade-g10-math-2-acb9df65.json
+mishkat-upgrade-g10-math-3-d2c6cb9c.json
+mishkat-upgrade-g10-math-4-6f55ea5e.json
+mishkat-upgrade-g10-sc-1-8604ff36.json
+mishkat-upgrade-g10-sc-2-59ac1e4b.json
+mishkat-upgrade-g10-sc-3-9d3db627.json
+mishkat-upgrade-g10-sc-4-627b3640.json
+mishkat-upgrade-g11-10-7d0c9410.json
+mishkat-upgrade-g11-11-e8726df5.json
+mishkat-upgrade-g11-12-aae4203d.json
+mishkat-upgrade-g11-13-77458867.json
+mishkat-upgrade-g11-6-9566ac15.json
+mishkat-upgrade-g11-7-0245239e.json
+mishkat-upgrade-g11-8-4e1c18cc.json
+mishkat-upgrade-g11-9-0b908753.json
+mishkat-upgrade-g11-math-1-ca186b86.json
+mishkat-upgrade-g11-math-2-c3126412.json
+mishkat-upgrade-g11-math-3-9d7b15c3.json
+mishkat-upgrade-g11-math-4-b94f2f50.json
+mishkat-upgrade-g11-math-5-10c0b8cd.json
+# ^ دفعات استبدال (replace_batch.py) — مش دروس جديدة
