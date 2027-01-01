@@ -54,6 +54,21 @@ function __seoLookup(pathname) {
       };
     }
   }
+  const mqz = p.match(/^\/quiz\/([\w-]+)$/);
+  if (mqz) {
+    const q = QUIZ_BY_ID[mqz[1]];
+    if (q) {
+      const gname = GRADE_NAME[q.grade] || "";
+      const sname = SUBJECT_NAME[q.subject] || "تدريب";
+      const n = (q.questions || []).length;
+      return {
+        path: p, hash: "#/quiz/" + q.id,
+        title: "تدريب " + q.title.replace(/^تدريب:\s*/, "") + " — " + sname + " " + gname + " · " + __SEO_SITE,
+        desc: ("تدريب على " + q.title.replace(/^تدريب:\s*/, "") + " — " + sname + " " + gname + "، " + n + " أسئلة تُصحَّح فورًا مع تعليل كل إجابة.").slice(0, 175),
+        kind: "quiz", quiz: q
+      };
+    }
+  }
   const msub = p.match(/^\/subject\/([\w-]+)\/([\w-]+)$/);
   if (msub && GRADE_NAME[msub[1]] && SUBJECT_NAME[msub[2]]) {
     return {
@@ -194,8 +209,7 @@ function __seoJsonLd(info) {
     };
   }
   if (info.kind === "lesson") {
-    if (info.book) parts.push("<p>" + __seoEsc((info.book.era || "") + " · " + (info.book.category || "")) + "</p>");
-  const l = info.lesson;
+    const l = info.lesson;
     return {
       "@context": "https://schema.org",
       "@type": "LearningResource",
@@ -207,6 +221,20 @@ function __seoJsonLd(info) {
       learningResourceType: "درس",
       educationalLevel: GRADE_NAME[l.grade] || "",
       about: SUBJECT_NAME[l.subject] || "",
+      provider: org
+    };
+  }
+  if (info.kind === "quiz" && info.quiz) {
+    const q = info.quiz;
+    return {
+      "@context": "https://schema.org",
+      "@type": "Quiz",
+      name: q.title,
+      url: __SEO_ORIGIN + info.path,
+      inLanguage: "ar",
+      educationalLevel: GRADE_NAME[q.grade] || "",
+      about: SUBJECT_NAME[q.subject] || "",
+      numberOfQuestions: (q.questions || []).length,
       provider: org
     };
   }
@@ -251,10 +279,24 @@ function __seoRender(shell, info) {
 // نص يُقرأ للزاحف قبل تشغيل التطبيق (التطبيق يستبدل المحتوى عند الإقلاع)
 function __seoBody(info) {
   const parts = [];
-  parts.push("<h1>" + __seoEsc(info.title) + "</h1>");
+  parts.push("<h1>" + __seoEsc(String(info.title).replace(/\s*·\s*منصة مشكاة\s*$/, "")) + "</h1>");
   parts.push("<p>" + __seoEsc(info.desc) + "</p>");
   const __nb = __seoNotesBlock(info);
   if (__nb) parts.push(__nb);
+  if (info.kind === "quiz" && info.quiz) {
+    const q = info.quiz;
+    if (q.intro) parts.push("<p>" + __seoEsc(q.intro) + "</p>");
+    (q.questions || []).slice(0, 20).forEach((it, i) => {
+      parts.push("<h2>" + __seoEsc("سؤال " + (i + 1) + ": " + (it.q || "")) + "</h2>");
+      parts.push("<ul>" + (it.options || []).map((o) => "<li>" + __seoEsc(o) + "</li>").join("") + "</ul>");
+    });
+    const lessonOf = LESSONS.find((x) => x.quizId === q.id || (x.id + "-q") === q.id);
+    if (lessonOf) parts.push('<p><a href="/lesson/' + __seoEsc(lessonOf.id) + '">شرح الدرس: ' + __seoEsc(lessonOf.title) + "</a></p>");
+    const sib = QUIZZES.filter((x) => x.grade === q.grade && x.subject === q.subject && x.id !== q.id).slice(0, 8);
+    if (sib.length) parts.push("<h2>تدريبات أخرى في نفس المادة</h2><ul>" + sib.map((x) => '<li><a href="/quiz/' + __seoEsc(x.id) + '">' + __seoEsc(x.title) + "</a></li>").join("") + "</ul>");
+    parts.push('<p><a href="/quizzes">كل التدريبات</a> · <a href="/grade/' + __seoEsc(q.grade) + '">' + __seoEsc(GRADE_NAME[q.grade] || "") + '</a></p>');
+    return '<div id="seo-text" style="max-width:820px;margin:0 auto;padding:18px;font-family:inherit;line-height:1.9">' + parts.join("") + "</div>";
+  }
   const l = info.lesson;
   if (info.kind === "subject" && info.grade && info.subject) {
     const list = LESSONS.filter((x) => x.grade === info.grade && x.subject === info.subject);
@@ -295,6 +337,7 @@ function __seoSitemap(extraXml) {
   add("/research", "0.5", "monthly");
   add("/creations", "0.5", "weekly");
   for (const l of LESSONS) add("/lesson/" + l.id, "0.8", "monthly");
+  for (const q of QUIZZES) add("/quiz/" + q.id, "0.7", "monthly");
   for (const g of Object.keys(GRADE_NAME)) { add("/grade/" + g, "0.7", "monthly"); add("/notes/" + g, "0.6", "monthly"); add("/books/" + g, "0.6", "monthly"); add("/summaries/" + g, "0.6", "monthly"); }
   const __seenSub = {};
   for (const l of LESSONS) { const k = l.grade + "/" + l.subject; if (!__seenSub[k]) { __seenSub[k] = 1; add("/subject/" + k, "0.7", "monthly"); } }
