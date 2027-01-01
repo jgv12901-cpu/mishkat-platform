@@ -105,7 +105,8 @@ for p in glob.glob(CUR + "/*.json"):
         continue
     g = "shuffled" if os.path.getmtime(p) >= CUT else "untouched"
     s = stats.setdefault(g, {"banks": 0, "q": 0, "keyed_hit": 0, "keyed_only": 0, "hits": 0,
-                             "c0": 0, "c0_hit": 0, "cn": 0, "cn_hit": 0, "dist": Counter()})
+                             "c0": 0, "c0_hit": 0, "cn": 0, "cn_hit": 0, "dist": Counter(),
+                             "one": 0, "one_ok": 0})
     s["banks"] += 1
     for it in d.get("questions") or []:
         opts, ci = it.get("options") or [], it.get("correct")
@@ -118,6 +119,9 @@ for p in glob.glob(CUR + "/*.json"):
         hits = [bool(norm(o)) and len(norm(o)) >= 2 and norm(o) in why for o in opts]
         khit = hits[ci]
         s["hits"] += sum(hits)
+        if sum(hits) == 1:
+            s["one"] += 1
+            s["one_ok"] += 1 if khit else 0
         if khit:
             s["keyed_hit"] += 1
             if sum(hits) == 1:
@@ -141,6 +145,9 @@ for g, s in sorted(stats.items()):
           f"   متوسط اختيارات مذكورة/سؤال: {s['hits']/q:.2f}")
     print(f"   مفتاح عند 0: {100*s['c0_hit']/max(1,s['c0']):.1f}% من {s['c0']}"
           f" · عند غير 0: {100*s['cn_hit']/max(1,s['cn']):.1f}% من {s['cn']}")
+    one_rate = 100 * s["one_ok"] / max(1, s["one"])
+    verdict = "✅" if (one_rate >= 95 or g != "shuffled") else "⚠️"
+    print(f"   {verdict} المفتاح هو الاختيار الوحيد المذكور في التعليل: {one_rate:.2f}% من {s['one']} سؤال (الحد ٩٥٪)")
     tot = sum(s["dist"].values()) or 1
     print("   توزيع الموضع: " + " ".join(f"{k}:{100*v/tot:.0f}%" for k, v in sorted(s["dist"].items())[:5]))
 print("فحص بنيوي:", dict(struct))

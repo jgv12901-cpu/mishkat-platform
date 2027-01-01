@@ -2590,7 +2590,7 @@ async function tawhidPage(i) {
           <a class="qn-tool" href="#/hadith" aria-label="الحديث">${ico("book")}</a>
           <a class="qn-tool" href="#/" aria-label="الرئيسية">${ico("home")}</a>
         </div>
-        <a class="qn-brand" href="#/tawhid">${ico("quran")}<span>التوحيد</span></a>
+        <a class="qn-brand" href="#/tawhid">${ico("quran")}<h1 class="qn-brand-h1">التوحيد</h1></a>
       </section>
       <section class="quran-head" style="margin-top:10px">
         <h1 style="font-size:22px">أبواب التوحيد</h1>
@@ -2631,7 +2631,7 @@ async function tafsirPage(n) {
           <a class="qn-tool" href="#/quran" aria-label="القرآن">${ico("quran")}</a>
           <a class="qn-tool" href="#/" aria-label="الرئيسية">${ico("home")}</a>
         </div>
-        <a class="qn-brand" href="#/tafsir">${ico("book")}<span>التفسير</span></a>
+        <a class="qn-brand" href="#/tafsir">${ico("book")}<h1 class="qn-brand-h1">التفسير</h1></a>
       </section>
       <div class="hx-intro">تفسير السعدي (تيسير الكريم الرحمن) — اختر السورة.</div>
       <input class="quran-search" id="tfSearch" type="search" placeholder="ابحث باسم السورة" />
@@ -2678,7 +2678,7 @@ function hadithHome() {
           <a class="qn-tool" href="#/quran" aria-label="القرآن">${ico("quran")}</a>
           <a class="qn-tool" href="#/" aria-label="الرئيسية">${ico("home")}</a>
         </div>
-        <a class="qn-brand" href="#/hadith">${ico("book")}<span>الحديث الشريف</span></a>
+        <a class="qn-brand" href="#/hadith">${ico("book")}<h1 class="qn-brand-h1">الحديث الشريف</h1></a>
       </section>
       <div class="hx-intro">الكتب الستة كاملة، مقسّمة على الأبواب، بنصّ الحديث مشكولًا. اختر الكتاب.</div>
       <input class="quran-search" id="hxSearch" type="search" placeholder="ابحث باسم كتاب أو باب" />
@@ -2796,7 +2796,7 @@ async function surahPage(n) {
         <a class="qn-tool" href="#/quran" aria-label="كل السور">${ico("book")}</a>
         <a class="qn-tool" href="#/" aria-label="الرئيسية">${ico("home")}</a>
       </div>
-      <a class="qn-brand" href="#/quran">${ico("quran")}<span>القرآن الكريم</span></a>
+      <a class="qn-brand" href="#/quran">${ico("quran")}<h1 class="qn-brand-h1">القرآن الكريم</h1></a>
     </div>
     <div class="qn-tabs">
       <a class="on" href="#/quran/${n}">المصحف المرتل</a>
