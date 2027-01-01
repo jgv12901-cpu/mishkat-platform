@@ -57,6 +57,7 @@ const ICONS = {
   user: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c1.3-3.6 4-5.5 7.5-5.5s6.2 1.9 7.5 5.5"/></svg>',
   login: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h4.5A2.5 2.5 0 0 1 21 5.5v13A2.5 2.5 0 0 1 18.5 21H14"/><path d="M10 8l4 4-4 4"/><path d="M14 12H3"/></svg>',
   chart: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V4"/><path d="M4 20h16"/><rect x="7" y="12" width="3" height="5"/><rect x="12" y="8" width="3" height="9"/><rect x="17" y="5" width="3" height="12"/></svg>',
+  flag: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h11l-1.6 3.4L16 11H5"/></svg>',
   send: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 3 10.5l7 3 3 7z"/><path d="M21 3 10.5 13.5"/></svg>',
   star: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.6 5.6 6.1.8-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.4l6.1-.8z"/></svg>',
   check: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>',
@@ -1278,6 +1279,54 @@ async function route() {
   }
 }
 
+
+// ===== زر «بلّغ عن خطأ»: ملاحظة الطالب على أي درس أو تدريب تروح للمعلم =====
+function reportBox(kind, id, title, grade, subject) {
+  return `<div class="card rep" data-kind="${esc(kind)}" data-id="${esc(id)}" data-title="${esc(title || "")}" data-grade="${esc(grade || "")}" data-subject="${esc(subject || "")}" style="margin-top:14px">
+    <button class="btn ghost rep-open" type="button">${ico("flag")}<span>بلّغ عن خطأ في هذه الصفحة</span></button>
+    <div class="rep-form" hidden style="margin-top:10px">
+      <textarea class="rep-note" rows="3" placeholder="اكتب الملاحظة: سؤال غلط، إجابة صحيحة غلط، رابط ميت، نص ناقص…" style="width:100%;border-radius:12px;padding:10px;border:1px solid rgba(0,0,0,.15);font:inherit"></textarea>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap">
+        <button class="btn lime rep-send" type="button">أرسل البلاغ</button>
+        <span class="small rep-msg"></span>
+      </div>
+    </div>
+  </div>`;
+}
+document.addEventListener("click", async (e) => {
+  const t = e.target;
+  const open = t.closest && t.closest(".rep-open");
+  if (open) {
+    const box = open.closest(".rep");
+    const f = box && box.querySelector(".rep-form");
+    if (f) f.hidden = !f.hidden;
+    return;
+  }
+  const send = t.closest && t.closest(".rep-send");
+  if (!send) return;
+  const box = send.closest(".rep");
+  if (!box) return;
+  const note = (box.querySelector(".rep-note") || {}).value || "";
+  const msg = box.querySelector(".rep-msg");
+  send.disabled = true;
+  if (msg) msg.textContent = "بيتبعت…";
+  try {
+    await api("/report", {
+      method: "POST",
+      body: JSON.stringify({
+        kind: box.dataset.kind, id: box.dataset.id, title: box.dataset.title,
+        grade: box.dataset.grade, subject: box.dataset.subject, note,
+        page: (location.hash || "").slice(0, 300),
+      }),
+    });
+    if (msg) msg.textContent = "وصل البلاغ، شكرًا لك ✅";
+    box.querySelector(".rep-form").hidden = true;
+  } catch (err) {
+    if (msg) msg.textContent = "تعذّر الإرسال، جرّب تاني";
+    send.disabled = false;
+  }
+});
+
 async function getNotesPdf() {
   if (window.__NOTES_PDF) return window.__NOTES_PDF;
   window.__NOTES_PDF = [];
@@ -2255,6 +2304,7 @@ async function lesson(id) {
       ${data.quiz ? `<a class="btn lime" href="#/quiz/${data.quiz.id}">اختبر نفسك في الدرس (${data.quiz.count} أسئلة)</a>` : ""}
     </div>
     ${lessonQuiz ? `<div class="sticky-cta"><a class="btn lime" href="#/quiz/${lessonQuiz.id}">${ico("quiz")}<span>أسئلة الدرس الآن (${lessonQuiz.count})</span></a></div>` : ""}
+    ${reportBox("lesson", l.id, l.title, l.grade, l.subject)}
   `;
   const genBtn = document.getElementById("genBtn");
   if (genBtn) {
@@ -3760,6 +3810,7 @@ async function quiz(id) {
       <div id="qerr"></div>
       <button class="btn lime" type="submit">${ico("check")}<span>أرسل الإجابات واعرف نتيجتي</span></button>
     </form>
+    ${reportBox("quiz", q.id, q.title, q.grade, q.subject)}
     <div id="result"></div>
   `;
   (() => {
