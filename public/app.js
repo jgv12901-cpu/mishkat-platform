@@ -1258,6 +1258,7 @@ async function route() {
     if (parts[0] === "read") return pdfBookPage(parts[1], parts[2]);
     if (parts[0] === "t") return ocrTextPage(parts[1]);
     if (parts[0] === "books") return booksPage(parts[1]);
+    if (parts[0] === "flip") return flipBookPage(parts[1]);
     if (parts[0] === "book") return bookPage(parts[1]);
     if (parts[0] === "summaries") return summariesPage(parts[1]);
     if (parts[0] === "summary") return summaryPage(parts[1]);
@@ -4824,10 +4825,111 @@ async function booksPage(gid) {
         <div class="card-head">${ico("cap")}<span class="pill">${esc(g.name)}</span></div>
         <h3>كتاب ${esc((cat.subjects.find((y) => y.id === x.subject) || {}).name || x.subject)}</h3>
         <div class="meta">${arCount(x.lessons.length, { one: "فصل", two: "فصلان", few: "فصول", many: "فصلًا" })}</div>
-        <a class="more" href="#/book/${esc(x.key)}">افتح الكتاب ←</a>
+        <a class="more" href="#/flip/${esc(x.key)}">اقرأ بالتقليب ←</a> <a class="small" href="#/book/${esc(x.key)}" style="margin-inline-start:10px">أو كصفحة واحدة</a>
       </article>`).join("") || '<p class="small">كتب هذا الصف بتتجهّز.</p>'}
     </div>`;
 }
+// ===== قارئ الكتب بالتقليب: صفحة صفحة يمين وشمال + شرح صوتي =====
+async function flipBookPage(key) {
+  const cat = await getCatalog();
+  const data = await api("/lessons");
+  const kk = String(key || "");
+  const m = kk.match(/^(g\d+)-(.+)$/);
+  const gradeId = m ? m[1] : kk;
+  const subjectId = m ? m[2] : "";
+  const g = (cat.grades || []).find((x) => x.id === gradeId) || { name: gradeId };
+  const sub = (cat.subjects || []).find((x) => x.id === subjectId) || { name: subjectId };
+  const list = data.lessons.filter((l) => l.grade === gradeId && l.subject === subjectId)
+    .sort((a, b) => (a.order || 999) - (b.order || 999) || String(a.title).localeCompare(String(b.title), "ar"));
+  if (!list.length) { app.innerHTML = '<div class="err">الكتاب غير موجود.</div>'; return; }
+  const full = await Promise.all(list.map((l) => api("/lessons/" + l.id).then((r) => r.lesson)));
+  let audioSet = new Set();
+  try { audioSet = new Set(await (await fetch("/audio/lessons/index.json", { cache: "no-store" })).json()); } catch (e) {}
+  const pages = [];
+  pages.push({ kind: "cover", title: "كتاب " + sub.name, sub: g.name, n: full.length });
+  pages.push({ kind: "toc", items: full.map((l, i) => ({ n: i + 1, t: l.title })) });
+  full.forEach((l, i) => {
+    pages.push({ kind: "lesson", lesson: l, num: i + 1 });
+    const secs = l.sections || [];
+    let chunk = [], clen = 0;
+    const flush = () => { if (chunk.length) { pages.push({ kind: "chunk", lesson: l, secs: chunk.slice() }); chunk = []; clen = 0; } };
+    secs.forEach((sec) => {
+      const len = String(sec.body || "").length + 60;
+      if (clen + len > 820 && chunk.length) flush();
+      chunk.push(sec); clen += len;
+    });
+    flush();
+    if (l.tip) pages.push({ kind: "tip", lesson: l, tip: l.tip });
+  });
+  let idx = 0, au = null;
+  const total = pages.length;
+  const body = (p) => {
+    if (p.kind === "cover") return `<div class="rd-cover"><img src="/logo.jpg" alt="شعار مشكاة" class="rd-logo" /><div class="rd-brand">منصة مشكاة</div><h1>${esc(p.title)}</h1><p class="rd-sub">${esc(p.sub)}</p><div class="rd-rule"></div><p class="small">${arCount(p.n, { one: "فصل", two: "فصلان", few: "فصول", many: "فصلًا" })} · اقلب الصفحات بالأسهم أو بالسحب</p></div>`;
+    if (p.kind === "toc") return `<h2 class="rd-h">الفهرس</h2><ol class="rd-toc">${p.items.map((x) => `<li>${esc(x.t)}</li>`).join("")}</ol>`;
+    if (p.kind === "lesson") return `<div class="rd-kick">الفصل ${arNum(p.num)}</div><h2 class="rd-h">${esc(p.lesson.title)}</h2><p class="rd-p">${esc(p.lesson.intro || "")}</p>`;
+    if (p.kind === "chunk") return `<div class="rd-kick">${esc(p.lesson.title)}</div>` + p.secs.map((sec) => `<h2 class="rd-h">${esc(sec.heading || "")}</h2><p class="rd-p">${esc(sec.body || "")}</p>${(sec.examples || []).map((e) => `<div class="rd-ex"><b>${esc(e.text || "")}</b>${e.note ? " — " + esc(e.note) : ""}</div>`).join("")}`).join("");
+    return `<div class="rd-kick">${esc(p.lesson.title)}</div><h2 class="rd-h">خلاصة الفصل</h2><p class="rd-p">${esc(p.tip)}</p>`;
+  };
+  app.innerHTML = `
+    <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <a class="small" href="#/books/${esc(gradeId)}">← كتب ${esc(g.name)}</a>
+      <a class="small" href="#/book/${esc(gradeId)}-${esc(subjectId)}">الصفحة الكاملة</a>
+    </div>
+    <div class="rd">
+      <div class="rd-stage" id="rdStage"><div class="rd-page" id="rdPage"></div></div>
+      <div class="rd-bar">
+        <button class="rd-btn" id="rdNext" type="button" aria-label="الصفحة التالية">‹</button>
+        <span class="rd-count" id="rdCount"></span>
+        <button class="rd-btn" id="rdPrev" type="button" aria-label="الصفحة السابقة">›</button>
+      </div>
+      <div class="rd-audio" id="rdAudioWrap" hidden><button class="btn lime" id="rdAudio" type="button">▶︎ شرح صوتي للفصل</button></div>
+      <p class="small rd-hint">اسحب بإصبعك يمين أو شمال لتقليب الصفحة.</p>
+    </div>`;
+  const pageEl = document.getElementById("rdPage");
+  const countEl = document.getElementById("rdCount");
+  const audioWrap = document.getElementById("rdAudioWrap");
+  const audioBtn = document.getElementById("rdAudio");
+  const paint = () => {
+    const p = pages[idx];
+    pageEl.innerHTML = body(p);
+    pageEl.scrollTop = 0;
+    countEl.textContent = arNum(idx + 1) + " / " + arNum(total);
+    const lid = p.lesson && p.lesson.id;
+    if (lid && audioSet.has(lid)) {
+      audioWrap.hidden = false;
+      audioBtn.setAttribute("data-src", "/audio/lessons/" + lid + ".mp3?v=" + LESSON_AUDIO_V);
+      audioBtn.textContent = (au && !au.paused && au.dataset.lid === lid) ? "❚❚ إيقاف الشرح" : "▶︎ شرح صوتي للفصل";
+    } else { audioWrap.hidden = true; }
+    try { history.replaceState(null, "", "#/flip/" + key + "/" + (idx + 1)); } catch (e) {}
+  };
+  const go = (d) => { const n = idx + d; if (n < 0 || n >= total) return; idx = n; paint(); };
+  document.getElementById("rdNext").addEventListener("click", () => go(1));
+  document.getElementById("rdPrev").addEventListener("click", () => go(-1));
+  document.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") go(1); if (e.key === "ArrowRight") go(-1); });
+  let sx = 0, sy = 0;
+  const stage = document.getElementById("rdStage");
+  stage.addEventListener("touchstart", (e) => { const t = e.changedTouches[0]; sx = t.clientX; sy = t.clientY; }, { passive: true });
+  stage.addEventListener("touchend", (e) => {
+    const t = e.changedTouches[0];
+    const dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) go(dx < 0 ? 1 : -1);
+  }, { passive: true });
+  audioBtn.addEventListener("click", () => {
+    const src = audioBtn.getAttribute("data-src");
+    if (!src) return;
+    const lid = src.split("/").pop().split(".")[0];
+    if (au && !au.paused && au.dataset.lid === lid) { au.pause(); audioBtn.textContent = "▶︎ شرح صوتي للفصل"; return; }
+    if (!au) au = new Audio();
+    au.pause();
+    au.src = src; au.dataset.lid = lid;
+    au.play().then(() => { audioBtn.textContent = "❚❚ إيقاف الشرح"; }).catch(() => {});
+    au.onended = () => { audioBtn.textContent = "▶︎ شرح صوتي للفصل"; };
+  });
+  const startAt = Number(String(location.hash).split("/")[3] || 0);
+  idx = startAt > 0 && startAt <= total ? startAt - 1 : 0;
+  paint();
+}
+
 async function bookPage(key) {
   const cat = await getCatalog();
   const data = await api("/lessons");

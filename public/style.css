@@ -1584,3 +1584,25 @@ body .audio-bubble.open .ab-txt span{color:#cbbf9e}
   .hero-brand-inline .hero-logo{width:104px;height:104px}
   .hero .hero-tag{font-size:22px}
 }
+
+/* ===== قارئ الكتب بالتقليب ===== */
+.rd{max-width:720px;margin:0 auto}
+.rd-stage{touch-action:pan-y}
+.rd-page{background:#fffdf7;border:1px solid var(--line);border-radius:18px;box-shadow:0 14px 34px rgba(20,17,12,.13);padding:22px 20px 26px;min-height:64vh;max-height:78vh;overflow:auto}
+.rd-page h1{font-size:26px;margin:6px 0 8px}
+.rd-h{font-size:22px;color:#8a6d1f;margin:2px 0 12px;line-height:1.6}
+.rd-p{font-size:17.5px;line-height:2;margin:0 0 12px}
+.rd-kick{font-size:12.5px;color:var(--muted);letter-spacing:.4px;margin-bottom:6px}
+.rd-ex{background:#fbf4de;border-inline-start:3px solid var(--gold);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:15.5px}
+.rd-cover{text-align:center;padding:14px 6px}
+.rd-logo{width:92px;height:92px;border-radius:18px;box-shadow:0 10px 26px rgba(0,0,0,.25),0 0 0 1px rgba(201,162,39,.55)}
+.rd-brand{font-size:13px;color:var(--gold-deep);letter-spacing:2px;margin:10px 0 4px}
+.rd-sub{color:var(--muted);margin:2px 0 0}
+.rd-rule{width:70px;height:2px;background:var(--gold);margin:14px auto;border-radius:2px}
+.rd-toc{padding-inline-start:22px;line-height:2.1}
+.rd-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+.rd-btn{width:54px;height:54px;border-radius:50%;border:1px solid #d9c187;background:linear-gradient(180deg,#FCF4DE,#F1E1B8);color:#7A5A16;font-size:26px;font-weight:800;line-height:1;display:grid;place-items:center}
+.rd-btn:active{transform:scale(.96)}
+.rd-count{font-weight:800;color:#7A5A16;font-size:15px}
+.rd-audio{display:flex;justify-content:center;margin-top:12px}
+.rd-hint{text-align:center;margin-top:8px}
