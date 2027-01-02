@@ -1414,7 +1414,10 @@ async function home() {
           <a class="btn lime" href="#/eg"><svg class="eg-flag-svg" viewBox="0 0 24 16" aria-hidden="true"><rect width="24" height="16" fill="#ffffff"/><rect width="24" height="5.34" fill="#ce1126"/><rect y="10.66" width="24" height="5.34" fill="#000000"/><circle cx="12" cy="8" r="1.5" fill="#c9a227"/></svg><span>المنهج المصري</span></a>
         </div>
       </div>
-      <img class="hero-logo" src="/logo.jpg" alt="شعار منصة مشكاة" />
+      <div class="hero-brand">
+        <img class="hero-logo" src="/logo.jpg" alt="شعار منصة مشكاة" />
+        <p class="hero-tag">حيث يبدأ النور</p>
+      </div>
     </section>
     ${HOME_TAIL ? tail : ""}
   `;

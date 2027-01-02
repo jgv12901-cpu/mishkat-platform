@@ -51,8 +51,18 @@ def check_lesson(les, quiz):
     secs = les.get('sections') or []
     if not secs:
         errs.append('لا أقسام (sections)')
-    elif sum(len(s.get('body') or '') for s in secs) < 160:
-        errs.append('نص الدرس رقيق جدًا (<160 حرفًا)')
+    else:
+        # بوابة عمق الشرح: مجموع المقدمة + الأجساد + الأمثلة/المعاني
+        total = len(les.get('intro') or '')
+        for s in secs:
+            total += len(s.get('body') or '')
+            for e in (s.get('examples') or []):
+                if isinstance(e, dict):
+                    total += len(e.get('text') or '') + len(e.get('note') or '')
+        if len(secs) < 3:
+            errs.append('أقسام قليلة (%d) — الحد الأدنى ٣' % len(secs))
+        if total < 700:
+            errs.append('شرح رقيق جدًا (%d حرفًا) — الحد الأدنى ٧٠٠' % total)
     ts = (les.get('term_source') or '')
     if not ts:
         errs.append('لا term_source')
