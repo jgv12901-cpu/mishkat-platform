@@ -3368,6 +3368,83 @@ async function quizzesTermPage(gradeId, subjectId, term) {
 }
 
 // ---------- كتب الوزارة: دليل الصفوف والمواد والفصلين مع روابط بوابة عين الرسمية ----------
+// ===== أغلفة كتب المنهج: تصميم بروح أغلفة كتب الوزارة =====
+const COVER_SKIN = {
+  arabic:  { c1: "#7E2222", c2: "#A8382C", ink: "#FFF8E8" },
+  math:    { c1: "#0E3163", c2: "#1C5697", ink: "#F3F8FF" },
+  science: { c1: "#0C5344", c2: "#157A60", ink: "#F1FBF6" },
+  islamic: { c1: "#0B4636", c2: "#116B4F", ink: "#F3FBF4" },
+  social:  { c1: "#6E4310", c2: "#9C6320", ink: "#FFF8EA" },
+  english: { c1: "#33265C", c2: "#513C8C", ink: "#F6F2FF" },
+  digital: { c1: "#0A3A4A", c2: "#0F5D76", ink: "#F0FBFF" },
+  quran:   { c1: "#123A5E", c2: "#1B5C86", ink: "#F2F9FF" },
+  tafsir:  { c1: "#14384A", c2: "#1D5668", ink: "#F2FBFF" },
+  hadith:  { c1: "#173A34", c2: "#215C4E", ink: "#F3FBF7" },
+  aqidah:  { c1: "#0D3B4E", c2: "#155A6E", ink: "#F2FAFD" },
+  fiqh:    { c1: "#123F39", c2: "#1A6355", ink: "#F2FBF6" },
+  sira:    { c1: "#2A3A1E", c2: "#415A2C", ink: "#F6FBEE" },
+  thaqafa: { c1: "#203A2E", c2: "#315A45", ink: "#F3FBF5" },
+  nahw:    { c1: "#5C2418", c2: "#873A27", ink: "#FFF6EF" },
+  sarf:    { c1: "#5A2A12", c2: "#84401D", ink: "#FFF7EE" },
+  balagha: { c1: "#4A1F3A", c2: "#6E3057", ink: "#FDF3F9" },
+  adab:    { c1: "#6B1F2E", c2: "#963043", ink: "#FFF5F7" },
+  imla:    { c1: "#54210F", c2: "#7C3318", ink: "#FFF6F0" },
+  insha:   { c1: "#3F2A12", c2: "#61411D", ink: "#FFF9F0" },
+  khat:    { c1: "#2B2B2B", c2: "#474747", ink: "#FAF7EC" },
+  faraid:  { c1: "#1F3A2A", c2: "#2E5640", ink: "#F3FBF6" },
+  arud:    { c1: "#43263A", c2: "#633C57", ink: "#FCF3F9" },
+  mantiq:  { c1: "#233A46", c2: "#345A6B", ink: "#F2FAFD" },
+  "tarikh-adab": { c1: "#3A2A16", c2: "#57401F", ink: "#FFF9F1" },
+  default: { c1: "#2B2B2B", c2: "#4A4A4A", ink: "#FBF7EC" },
+};
+const COVER_ART = {
+  tafsir: "islamic", hadith: "islamic", aqidah: "islamic", fiqh: "islamic", sira: "islamic",
+  quran: "islamic", thaqafa: "islamic", faraid: "islamic",
+  nahw: "arabic", sarf: "arabic", balagha: "arabic", adab: "arabic", imla: "arabic",
+  insha: "arabic", khat: "arabic", arud: "arabic", "tarikh-adab": "arabic", mantiq: "arabic",
+};
+const COVER_COUNTRY = {
+  sa: { name: "المملكة العربية السعودية", kind: "sa" },
+  eg: { name: "جمهورية مصر العربية", kind: "eg" },
+};
+let __cvSeq = 0;
+function coverOrnament(kind, gold) {
+  if (kind === "eg") {
+    return `<g opacity=".85" fill="none" stroke="${gold}" stroke-width="1.6" stroke-linejoin="round">
+      <path d="M58 322l24-36 24 36z"/><path d="M104 322l15-22 15 22z"/>
+      <circle cx="198" cy="294" r="12"/><path d="M70 322h158" stroke-width="2"/></g>`;
+  }
+  return `<g opacity=".85" fill="none" stroke="${gold}" stroke-width="1.6">
+    <path d="M58 318l14-14 14 14-14 14z"/><path d="M86 318l14-14 14 14-14 14z" opacity=".65"/>
+    <path d="M196 304v28M182 318h28M186 308l20 20M206 308l-20 20"/></g>`;
+}
+function bookCover(o) {
+  const sk = COVER_SKIN[o.subject] || COVER_SKIN.default;
+  const co = COVER_COUNTRY[o.country || "sa"] || COVER_COUNTRY.sa;
+  const gold = "#E4C878";
+  const gid = "cvg" + (++__cvSeq);
+  const art = (SUBJ_ART[COVER_ART[o.subject] || o.subject] || SUBJ_ART.default).replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
+  const term = o.term ? "الفصل الدراسي " + (String(o.term) === "2" ? "الثاني" : "الأول") : "الفصلان الدراسيان";
+  return `<svg class="bk-cv" viewBox="0 0 300 400" role="img" aria-label="${esc(o.title)} ${esc(o.sub || "")}">
+    <defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="${sk.c1}"/><stop offset="1" stop-color="${sk.c2}"/></linearGradient></defs>
+    <rect width="300" height="400" rx="16" fill="url(#${gid})"/>
+    <rect x="11" y="11" width="278" height="378" rx="11" fill="none" stroke="${gold}" stroke-opacity=".55" stroke-width="1.5"/>
+    <rect x="17" y="17" width="266" height="366" rx="8" fill="none" stroke="${gold}" stroke-opacity=".2"/>
+    <text x="150" y="49" text-anchor="middle" font-size="15" font-weight="700" fill="${gold}" direction="rtl">${esc(co.name)}</text>
+    <text x="150" y="71" text-anchor="middle" font-size="12" fill="${sk.ink}" fill-opacity=".82" direction="rtl">كتاب الطالب</text>
+    <path d="M64 83h172" stroke="${gold}" stroke-opacity=".5"/>
+    <circle cx="150" cy="150" r="54" fill="rgba(255,255,255,.1)" stroke="${gold}" stroke-opacity=".45"/>
+    <svg x="106" y="106" width="88" height="88" viewBox="0 0 120 120">${art}</svg>
+    <text x="150" y="240" text-anchor="middle" font-size="26" font-weight="800" fill="${sk.ink}" direction="rtl">${esc(o.title)}</text>
+    <text x="150" y="270" text-anchor="middle" font-size="15" font-weight="700" fill="${gold}" direction="rtl">${esc(o.sub || "")}</text>
+    <text x="150" y="293" text-anchor="middle" font-size="13" fill="${sk.ink}" fill-opacity=".85" direction="rtl">${term}</text>
+    ${coverOrnament(co.kind, gold)}
+    <rect x="11" y="336" width="278" height="53" rx="11" fill="rgba(0,0,0,.22)"/>
+    <text x="150" y="369" text-anchor="middle" font-size="13" font-weight="700" fill="${gold}" direction="rtl">منصة مشكاة</text>
+  </svg>`;
+}
+
 const TB_PORTAL = "https://www.ien.edu.sa/";
 async function textbooksPage(gradeId) {
   const cat = await getCatalog();
@@ -3392,14 +3469,14 @@ async function textbooksPage(gradeId) {
   app.innerHTML = `
     <a class="small" href="#/textbooks">← كل الصفوف</a>
     ${pgHero("كتب " + grade.name, "اختر المادة ثم الفصل الدراسي، وسيُفتح كتاب الوزارة من بوابة عين الرسمية.", "book")}
-    <div class="grid">
+    <div class="bk-cv-grid">
       ${(cat.subjects || []).filter((sub) => sub.id !== "qudurat" && sub.id !== "tahsili").map((sub) => `
-        <a class="sec-tile note-tile" href="#/textbooks/${esc(gradeId)}/${esc(sub.id)}">
-          <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
-          <strong>${esc(sub.name)}</strong>
-          <small>الفصلان</small>
+        <a class="bk-cv-card" href="#/textbooks/${esc(gradeId)}/${esc(sub.id)}">
+          ${bookCover({ subject: sub.id, title: sub.name, sub: grade.name, country: "sa" })}
+          <span class="bk-cv-s">الفصلان</span>
         </a>`).join("")}
-    </div>`;
+    </div>
+    <div class="card" style="margin-top:14px"><div class="meta">الأغلفة تصميم مشكاة، والكتاب نفسه يُفتح من بوابة عين الرسمية التابعة لوزارة التعليم.</div></div>`;
 }
 
 async function textbooksSubjectPage(gradeId, subjectId) {
@@ -3409,12 +3486,12 @@ async function textbooksSubjectPage(gradeId, subjectId) {
   app.innerHTML = `
     <a class="small" href="#/textbooks/${esc(gradeId)}">← ${esc(grade.name)}</a>
     ${pgHero("كتب " + subject.name + " — " + grade.name, "كتاب الوزارة يُفتح من بوابة عين الرسمية بعد تسجيل الدخول بحساب مدرستي.", "book")}
-    <div class="grid">
-      <a class="sec-tile note-tile" href="${TB_PORTAL}" target="_blank" rel="noopener">
-        <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
-        <strong>افتح بوابة عين</strong>
-        <small>كتاب ${esc(subject.name)} للفصلين</small>
-      </a>
+    <div class="bk-cv-grid bk-cv-2">
+      ${["1", "2"].map((t) => `<a class="bk-cv-card" href="${TB_PORTAL}" target="_blank" rel="noopener">
+        ${bookCover({ subject: subjectId, title: subject.name, sub: grade.name, term: t, country: "sa" })}
+        <span class="bk-cv-t">الفصل الدراسي ${t === "1" ? "الأول" : "الثاني"}</span>
+        <span class="bk-cv-s">افتح من عين ←</span>
+      </a>`).join("")}
     </div>
     <div class="card" style="margin-top:14px">
       <div class="meta">كتاب الوزارة يُفتح من بوابة عين الرسمية بعد تسجيل الدخول بحسابك في منصة مدرستي، ولا تُخزّن المنصة نسخة منه.</div>

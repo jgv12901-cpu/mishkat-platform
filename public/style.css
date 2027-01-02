@@ -1546,3 +1546,13 @@ body .audio-bubble.open .ab-txt span{color:#cbbf9e}
 /* شعار المنصة تحت العنوان في الرئيسية */
 .hero-brand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
 .hero .hero-tag{margin:0;font-size:20px;letter-spacing:3px;color:#e8c877;font-weight:700;text-align:center;line-height:1.5;text-shadow:0 2px 14px rgba(232,200,119,.28)}
+
+/* ===== أغلفة كتب المنهج ===== */
+.bk-cv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:14px;margin:18px 0 8px}
+.bk-cv-2{grid-template-columns:repeat(2,minmax(0,1fr));max-width:420px}
+.bk-cv-card{display:flex;flex-direction:column;gap:6px;text-decoration:none;color:inherit;min-width:0}
+.bk-cv{width:100%;height:auto;display:block;border-radius:14px;box-shadow:0 10px 24px rgba(20,17,12,.18);transition:transform .18s ease}
+.bk-cv-card:active .bk-cv{transform:scale(.985)}
+.bk-cv-card:hover .bk-cv{transform:translateY(-3px)}
+.bk-cv-t{font-size:13px;font-weight:700;text-align:center;line-height:1.4}
+.bk-cv-s{font-size:11.5px;color:var(--muted);text-align:center;line-height:1.4}
