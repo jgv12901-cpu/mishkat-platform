@@ -44,3 +44,11 @@ mishkat-upgrade-g11-math-3-9d7b15c3.json
 mishkat-upgrade-g11-math-4-b94f2f50.json
 mishkat-upgrade-g11-math-5-10c0b8cd.json
 # ^ دفعات استبدال (replace_batch.py) — مش دروس جديدة
+mishkat-enrich-batch1-508a913e.json
+mishkat-enrich-batch2-51284835.json
+mishkat-enrich-batch3-0c4fa080.json
+mishkat-enrich-batch4-cc77e74d.json
+mishkat-enrich-batch5-62f38b1b.json
+mishkat-enrich-batch6-42fbfff7.json
+mishkat-enrich-batch7-1707c573.json
+mishkat-enrich-batch8-2e1a20c0.json

@@ -275,7 +275,7 @@ async function handleApi(req, env, url) {
   if (path === "/lessons" && method === "GET") {
     return json({ lessons: LESSONS.map((l) => ({ id: l.id, title: l.title, kicker: l.kicker, subject: l.subject, grade: l.grade, intro: l.intro, quizId: l.quizId, term: l.term || "" })) });
   }
-  const lessonMatch = path.match(/^\/lessons\/([\w-]+)$/);
+  const lessonMatch = path.match(/^\/lessons\/([^/]+)$/);
   if (lessonMatch && method === "GET") {
     const l = LESSON_BY_ID[lessonMatch[1]];
     if (!l)
@@ -285,7 +285,7 @@ async function handleApi(req, env, url) {
   if (path === "/quizzes" && method === "GET") {
     return json({ quizzes: QUIZZES.map((q) => ({ id: q.id, title: q.title, kicker: q.kicker, subject: q.subject, grade: q.grade, intro: q.intro, count: q.questions.length, term: q.term || "" })) });
   }
-  const quizMatch = path.match(/^\/quizzes\/([\w-]+)$/);
+  const quizMatch = path.match(/^\/quizzes\/([^/]+)$/);
   if (quizMatch && method === "GET") {
     const q = QUIZ_BY_ID[quizMatch[1]];
     if (!q)
@@ -359,7 +359,7 @@ async function handleApi(req, env, url) {
       }))
     });
   }
-  const submitMatch = path.match(/^\/quizzes\/([\w-]+)\/submit$/);
+  const submitMatch = path.match(/^\/quizzes\/([^/]+)\/submit$/);
   if (submitMatch && method === "POST") {
     const user = await currentUser(req, env);
     const q = QUIZ_BY_ID[submitMatch[1]];
