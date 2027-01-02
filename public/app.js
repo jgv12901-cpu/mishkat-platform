@@ -2083,7 +2083,7 @@ async function subjectPage(gradeId, subjectId, term) {
       ${pgHero(esc(sub.name) + " — " + esc(g.name), "اختر الفصل الدراسي لعرض دروسه بالترتيب.", "book")}
       <div class="tile-row">
         <a class="sec-tile" href="#/note/${esc(gradeId)}-${esc(subjectId)}"><span class="sec-icon">${ico("book")}</span><strong>مذكرة المادة</strong><small>مذكرة ${esc(sub.name)} كاملة</small></a>
-        <a class="sec-tile" href="#/book/${esc(gradeId)}-${esc(subjectId)}"><span class="sec-icon">${ico("cap")}</span><strong>كتاب المادة</strong><small>كتاب ${esc(sub.name)} من محتوى المنصة</small></a>
+        <a class="sec-tile" href="#/flip/${esc(gradeId)}-${esc(subjectId)}"><span class="sec-icon">${ico("cap")}</span><strong>كتاب المادة</strong><small>اقرأه بالتقليب صفحة صفحة</small></a>
         <a class="sec-tile" href="#/summaries/${esc(gradeId)}"><span class="sec-icon">${ico("check")}</span><strong>الملخصات</strong><small>ملخص كل درس في نقاط</small></a>
         ${(() => { const pms = (window.__NOTES_PDF || []).filter((b) => b.grade === gradeId && b.subject === subjectId); if (!pms.length) return ""; if (pms.length > 1) return `<a class="sec-tile" href="#/notes/${esc(gradeId)}"><span class="sec-icon">${ico("book")}</span><strong>مذكرات ${esc((cat.subjects.find((y) => y.id === subjectId) || {}).name || "")} PDF</strong><small>${arCount(pms.length, { one: "مذكرة", two: "مذكرتان", few: "مذكرات", many: "مذكرة" })} — سعودي ومصري</small></a>`; const pm = pms[0]; return `<a class="sec-tile" href="${esc(pm.file)}" target="_blank" rel="noopener"><span class="sec-icon">${ico("book")}</span><strong>${esc(pm.title)} PDF</strong><small>${arCount(pm.pages || 0, { one: "صفحة", two: "صفحتان", few: "صفحات", many: "صفحة" })} جاهزة للطباعة</small></a>`; })()}
       </div>
@@ -4952,40 +4952,45 @@ async function flipBookPage(key) {
 async function bookPage(key) {
   const cat = await getCatalog();
   const data = await api("/lessons");
-  const [gradeId, subjectId] = String(key || "").split("-");
-  const list = data.lessons.filter((l) => l.grade === gradeId && l.subject === subjectId);
+  const kk = String(key || "");
+  const m = kk.match(/^(g\d+)-(.+)$/);
+  const gradeId = m ? m[1] : kk.split("-")[0];
+  const subjectId = m ? m[2] : kk.split("-").slice(1).join("-");
+  const list = data.lessons.filter((l) => l.grade === gradeId && l.subject === subjectId)
+    .sort((a, b) => (a.order || 999) - (b.order || 999) || String(a.title).localeCompare(String(b.title), "ar"));
   if (!list.length) { app.innerHTML = '<div class="err">الكتاب غير موجود</div>'; return; }
   const full = await Promise.all(list.map((l) => api("/lessons/" + l.id).then((r) => r.lesson)));
   const n = namesFor(cat, gradeId, subjectId);
   app.innerHTML = `
     <div class="no-print" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
       <a class="btn ghost" href="#/books/${esc(gradeId)}">← كتب الصف</a>
-      <button class="btn lime" id="printBook">${ico("cap")}<span>اطبع أو احفظ PDF</span></button>
+      <a class="btn lime" href="#/flip/${esc(gradeId)}-${esc(subjectId)}">${ico("book")}<span>اقرأ بالتقليب</span></a>
+      <button class="btn ghost" id="printBook">${ico("cap")}<span>اطبع أو احفظ PDF</span></button>
     </div>
-    <article class="note-sheet">
-      <header class="book-cover">
-        <img src="/logo.jpg" alt="شعار مشكاة" class="note-logo" />
-        <div class="book-brand">منصة مشكاة</div>
-        <h1 class="book-title">كتاب ${esc(n.subject)}</h1>
-        <div class="book-sub">${esc(n.grade)}</div>
-        <div class="note-teacher">إعداد: أ/ حمادة جمعة</div>
-      </header>
-      <section class="book-toc">
-        <h2>الفهرس</h2>
-        <ol>${full.map((l, i) => `<li>${esc(l.title)} — الفصل ${arNum(i + 1)}</li>`).join("")}</ol>
-      </section>
+    <article class="rd-page rd-print">
+      <div class="rd-cover">
+        <img src="/logo.jpg" alt="شعار مشكاة" class="rd-logo" />
+        <div class="rd-brand">منصة مشكاة</div>
+        <h1>كتاب ${esc(n.subject)}</h1>
+        <p class="rd-sub">${esc(n.grade)}</p>
+        <div class="rd-rule"></div>
+        <p class="small">${arCount(full.length, { one: "فصل", two: "فصلان", few: "فصول", many: "فصلًا" })}</p>
+      </div>
+      <h2 class="rd-ch">الفهرس</h2>
+      <ol class="rd-toc">${full.map((l, i) => `<li>${esc(l.title)}</li>`).join("")}</ol>
       ${full.map((l, i) => `
-        <section class="note-lesson book-chapter">
-          <h2>الفصل ${i + 1}: ${esc(l.title)}</h2>
-          <p class="note-intro">${esc(l.intro)}</p>
-          ${l.sections.map((s) => `
-            <h3>${esc(s.heading)}</h3>
-            <p>${esc(s.body)}</p>
-            ${(s.examples || []).map((e) => `<div class="example"><b>${esc(e.text)}</b> — ${esc(e.note)}</div>`).join("")}
+        <div class="rd-chapter">
+          <div class="rd-ch-num">الفصل ${arNum(i + 1)}</div>
+          <h2 class="rd-ch">${esc(l.title)}</h2>
+          ${l.intro ? `<p class="rd-p">${esc(l.intro)}</p>` : ""}
+          ${(l.sections || []).map((sec) => `
+            ${sec.heading ? `<h3 class="rd-sub">${esc(sec.heading)}</h3>` : ""}
+            ${sec.body ? `<p class="rd-p">${esc(sec.body)}</p>` : ""}
+            ${(sec.examples || []).length ? `<p class="rd-p rd-ex-p">${sec.examples.filter((e) => e && (e.text || e.note)).map((e) => `<b>${esc(e.text || "")}</b>${e.note ? " " + esc(e.note) : ""}`).join(" · ")}</p>` : ""}
           `).join("")}
-          ${l.tip ? `<div class="tip"><b>خلاصة الفصل:</b> ${esc(l.tip)}</div>` : ""}
-        </section>`).join("")}
-      <footer class="note-foot">منصة مشكاة — أ/ حمادة جمعة · كتاب ${esc(n.subject)} · ${esc(n.grade)}</footer>
+          ${l.tip ? `<h3 class="rd-sub">خلاصة</h3><p class="rd-p">${esc(l.tip)}</p>` : ""}
+        </div>`).join("")}
+      <footer class="note-foot">منصة مشكاة — كتاب ${esc(n.subject)} · ${esc(n.grade)}</footer>
     </article>`;
   const btn = document.getElementById("printBook");
   if (btn) btn.addEventListener("click", () => window.print());
