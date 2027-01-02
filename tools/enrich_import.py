@@ -33,7 +33,9 @@ def main(paths):
             rec = json.load(open(fp, encoding='utf-8'))
             rec['intro'] = intro
             rec['sections'] = secs
-            if (l.get('tip') or '').strip(): rec['tip'] = l['tip'].strip()
+            tip = l.get('tip')
+            if isinstance(tip, str) and tip.strip():
+                rec['tip'] = tip.strip()
             json.dump(rec, open(fp, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
             changed += 1
     print('changed', changed, 'skipped', len(skipped), 'bad', len(bad))
