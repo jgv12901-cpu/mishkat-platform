@@ -1393,7 +1393,7 @@ async function home() {
       <div>
         <div class="hero-brand hero-brand-inline">
           <img class="hero-logo" src="/logo.jpg" alt="شعار منصة مشكاة" />
-          <p class="hero-tag">حيث يبدأ النور</p>
+          <p class="hero-tag">ننشر النور</p>
         </div>
         <div class="hero-pills">
           <a class="pill gold quran-pill" href="#/quran"><svg class="quran-pill-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.4C10.2 5.1 7.8 4.5 5 4.5v12.4c2.8 0 5.2.6 7 1.9 1.8-1.3 4.2-1.9 7-1.9V4.5c-2.8 0-5.2.6-7 1.9Z"/><path d="M12 6.4v12.4"/><path d="M7.4 8.1h2.3M7.4 10.5h2.3M14.3 8.1h2.3M14.3 10.5h2.3"/></svg><span>القرآن الكريم</span></a>
@@ -1420,7 +1420,7 @@ async function home() {
       </div>
       <div class="hero-brand hero-brand-side">
         <img class="hero-logo" src="/logo.jpg" alt="شعار منصة مشكاة" />
-        <p class="hero-tag">حيث يبدأ النور</p>
+        <p class="hero-tag">ننشر النور</p>
       </div>
     </section>
     ${HOME_TAIL ? tail : ""}
@@ -3415,8 +3415,8 @@ let __cvSeq = 0;
 function coverOrnament(kind, gold) {
   if (kind === "eg") {
     return `<g opacity=".85" fill="none" stroke="${gold}" stroke-width="1.6" stroke-linejoin="round">
-      <path d="M58 322l24-36 24 36z"/><path d="M104 322l15-22 15 22z"/>
-      <circle cx="198" cy="294" r="12"/><path d="M70 322h158" stroke-width="2"/></g>`;
+      <path d="M58 332l22-28 22 28z"/><path d="M104 332l13-18 13 18z"/>
+      <circle cx="198" cy="318" r="9"/><path d="M70 332h158" stroke-width="2"/></g>`;
   }
   return `<g opacity=".85" fill="none" stroke="${gold}" stroke-width="1.6">
     <path d="M58 318l14-14 14 14-14 14z"/><path d="M86 318l14-14 14 14-14 14z" opacity=".65"/>
@@ -3436,7 +3436,7 @@ function bookCover(o) {
     <rect x="11" y="11" width="278" height="378" rx="11" fill="none" stroke="${gold}" stroke-opacity=".55" stroke-width="1.5"/>
     <rect x="17" y="17" width="266" height="366" rx="8" fill="none" stroke="${gold}" stroke-opacity=".2"/>
     <text x="150" y="49" text-anchor="middle" font-size="15" font-weight="700" fill="${gold}" direction="rtl">${esc(co.name)}</text>
-    <text x="150" y="71" text-anchor="middle" font-size="12" fill="${sk.ink}" fill-opacity=".82" direction="rtl">كتاب الطالب</text>
+    <text x="150" y="71" text-anchor="middle" font-size="12" fill="${sk.ink}" fill-opacity=".82" direction="rtl">${esc(o.top2 || "كتاب الطالب")}</text>
     <path d="M64 83h172" stroke="${gold}" stroke-opacity=".5"/>
     <circle cx="150" cy="150" r="54" fill="rgba(255,255,255,.1)" stroke="${gold}" stroke-opacity=".45"/>
     <svg x="106" y="106" width="88" height="88" viewBox="0 0 120 120">${art}</svg>
@@ -5013,47 +5013,87 @@ async function notesPage(gid) {
     <div class="section-title"><h2>مذكرات المنصة</h2><span class="small">من دروس المنصة</span></div>
     <div class="grid">${cards || '<p class="small">مذكرات هذا الصف بتتجهّز.</p>'}</div>`;
 }
+const EG_GRADES = [
+  { id: "g1", name: "الأول الابتدائي", stage: "المرحلة الابتدائية" },
+  { id: "g2", name: "الثاني الابتدائي", stage: "المرحلة الابتدائية" },
+  { id: "g3", name: "الثالث الابتدائي", stage: "المرحلة الابتدائية" },
+  { id: "g4", name: "الرابع الابتدائي", stage: "المرحلة الابتدائية" },
+  { id: "g5", name: "الخامس الابتدائي", stage: "المرحلة الابتدائية" },
+  { id: "g6", name: "السادس الابتدائي", stage: "المرحلة الابتدائية" },
+  { id: "g7", name: "الأول الإعدادي", stage: "المرحلة الإعدادية" },
+  { id: "g8", name: "الثاني الإعدادي", stage: "المرحلة الإعدادية" },
+  { id: "g9", name: "الثالث الإعدادي", stage: "المرحلة الإعدادية" },
+  { id: "g10", name: "الأول الثانوي", stage: "المرحلة الثانوية" },
+  { id: "g11", name: "الثاني الثانوي", stage: "المرحلة الثانوية" },
+  { id: "g12", name: "الثالث الثانوي", stage: "المرحلة الثانوية" },
+];
+const EG_LIBRARY = "https://studentbooks.moe.gov.eg/Books";
+const EG_PUBLISHERS = [
+  { name: "الأضواء", note: "دار نهضة مصر", url: "https://aladwaa.com/ar/books/", official: true },
+  { name: "المعاصر", note: "من المكتبات المصرية", url: "", official: false },
+  { name: "الامتحان", note: "من المكتبات المصرية", url: "", official: false },
+];
 async function egNotesPage(gid) {
   const cat = await getCatalog();
   let pdfs = [];
-  try { pdfs = await (await fetch("/notes/index.json?v=45", { cache: "no-store" })).json(); } catch (e) { pdfs = []; }
+  try { pdfs = await (await fetch("/notes/index.json?v=46", { cache: "no-store" })).json(); } catch (e) { pdfs = []; }
   const eg = (pdfs || []).filter((b) => b.curriculum === "eg");
   const termName = (t) => (String(t) === "1" ? "الترم الأول" : String(t) === "2" ? "الترم الثاني" : "بدون ترم");
   const nCount = (n) => arCount(n, { one: "مذكرة", two: "مذكرتان", few: "مذكرات", many: "مذكرة" });
-  const card = (b) => `<a class="sec-tile note-tile" href="${esc(b.file)}?v=3" target="_blank" rel="noopener">
+  const memoCard = (b) => `<a class="sec-tile note-tile" href="${esc(b.file)}?v=3" target="_blank" rel="noopener">
       <span class="sec-icon note-tile-ico">${ico("book")}</span>
       <strong>${esc(b.title)}</strong>
       <small>${esc(termName(b.term))} · ${arCount(b.pages || 0, { one: "صفحة", two: "صفحتان", few: "صفحات", many: "صفحة" })} · PDF جاهز للطباعة</small>
     </a>`;
+  const stageBlock = (stage, list) => `
+    <div class="section-title"><h2>${esc(stage)}</h2><span class="small">${arCount(list.length, { one: "صف", two: "صفان", few: "صفوف", many: "صفًا" })}</span></div>
+    <div class="bk-cv-grid">
+      ${list.map((g) => `<a class="bk-cv-card" href="#/eg/${esc(g.id)}">
+        ${bookCover({ subject: "arabic", title: g.name, sub: "المنهج المصري", top2: "منهج مصر", country: "eg" })}
+        <span class="bk-cv-s">كتب الوزارة والمذكرات</span>
+      </a>`).join("")}
+    </div>`;
   if (!gid) {
-    const ids = [...new Set(eg.map((b) => b.grade))];
-    const tiles = ids.map((x) => {
-      const g = (cat.grades || []).find((y) => y.id === x) || { name: x };
-      const n = eg.filter((b) => b.grade === x).length;
-      return `<a class="sec-tile note-tile" href="#/eg/${esc(x)}">
-        <span class="sec-icon note-tile-ico"><img src="/logo.jpg" alt="شعار مشكاة" class="note-tile-logo" /></span>
-        <strong>${esc(g.name)}</strong>
-        <small>${nCount(n)} — ترم أول وتاني</small>
-      </a>`;
-    }).join("");
+    const stages = [...new Set(EG_GRADES.map((g) => g.stage))];
     app.innerHTML = `
       <a class="small" href="#/notes">← المذكرات</a>
-      ${pgHero("المنهج المصري", "قسم مستقل لمذكرات المنهج المصري، ولكل صف مذكراته مفصولة بالترم الأول والثاني.", "book")}
-      <div class="grid">${tiles || '<p class="small">مذكرات المنهج المصري بتتجهّز.</p>'}</div>`;
+      ${pgHero("المنهج المصري", "منهج جمهورية مصر العربية لكل الصفوف: كتب الوزارة من المكتبة الرسمية، ومذكرات المنصة، والكتب الخارجية.", "book")}
+      <div class="card"><div class="meta">كتب الوزارة تُفتح من المكتبة الإلكترونية الرسمية لوزارة التربية والتعليم المصرية. الكتب الخارجية (المعاصر، الامتحان، الأضواء) كتب تجارية بحقوق ناشريها، فالمنصة تعرّف بها وتدلّ على مصدرها ولا تنشر نسخًا منها.</div></div>
+      ${stages.map((st) => stageBlock(st, EG_GRADES.filter((g) => g.stage === st))).join("")}`;
     return;
   }
-  const g = (cat.grades || []).find((y) => y.id === gid) || { name: gid };
+  const g = EG_GRADES.find((x) => x.id === gid) || { id: gid, name: gid, stage: "" };
   const mine = eg.filter((b) => b.grade === gid).sort(noteSort);
-  const block = (t) => {
+  const memoBlock = (t) => {
     const arr = mine.filter((b) => String(b.term || "") === t);
-    if (!arr.length) return `<div class="section-title"><h2>${termName(t)}</h2><span class="small">بيتجهّز</span></div><p class="small">مذكرات ${termName(t)} للمنهج المصري لسه بتتجهّز.</p>`;
-    return `<div class="section-title"><h2>${termName(t)}</h2><span class="small">${nCount(arr.length)}</span></div><div class="grid">${arr.map(card).join("")}</div>`;
+    if (!arr.length) return "";
+    return `<div class="section-title"><h2>مذكرات ${termName(t)}</h2><span class="small">${nCount(arr.length)}</span></div><div class="grid">${arr.map(memoCard).join("")}</div>`;
   };
   app.innerHTML = `
     <a class="small" href="#/eg">← المنهج المصري</a>
-    ${pgHero("المنهج المصري — " + g.name, "مذكرات المنهج المصري لهذا الصف، مفصولة بالترم الأول والثاني.", "book")}
-    ${block("1")}
-    ${block("2")}`;
+    ${pgHero("المنهج المصري — " + g.name, "كتب الوزارة من المكتبة الرسمية، ومذكرات المنصة، والكتب الخارجية المعروفة.", "book")}
+    <div class="section-title"><h2>كتب الوزارة</h2><span class="small">الفصلان الدراسيان</span></div>
+    <div class="bk-cv-grid bk-cv-2">
+      ${["1", "2"].map((t) => `<a class="bk-cv-card" href="${EG_LIBRARY}" target="_blank" rel="noopener">
+        ${bookCover({ subject: "arabic", title: "كتاب الطالب", sub: g.name, term: t, country: "eg" })}
+        <span class="bk-cv-t">${termName(t)}</span>
+        <span class="bk-cv-s">افتح من مكتبة الوزارة ←</span>
+      </a>`).join("")}
+    </div>
+    <div class="card" style="margin-top:12px"><div class="meta">تُفتح كتب الوزارة من المكتبة الإلكترونية الرسمية لوزارة التربية والتعليم المصرية، ولكل صف كتبه لكل مادة وفصل.</div></div>
+    <div class="section-title"><h2>كتب خارجية</h2><span class="small">${arCount(EG_PUBLISHERS.length, { one: "سلسلة", two: "سلسلتان", few: "سلاسل", many: "سلسلة" })}</span></div>
+    <div class="grid">
+      ${EG_PUBLISHERS.map((p) => p.url ? `<a class="sec-tile note-tile" href="${esc(p.url)}" target="_blank" rel="noopener">
+        <span class="sec-icon note-tile-ico">${ico("book")}</span>
+        <strong>${esc(p.name)}</strong>
+        <small>${esc(p.note)} · الموقع الرسمي</small>
+      </a>` : `<div class="sec-tile note-tile is-empty">
+        <span class="sec-icon note-tile-ico">${ico("book")}</span>
+        <strong>${esc(p.name)}</strong>
+        <small>${esc(p.note)} · تُشترى مطبوعة، ولا تُنشر نسخها الرقمية</small>
+      </div>`).join("")}
+    </div>
+    ${mine.length ? memoBlock("1") + memoBlock("2") : `<div class="section-title"><h2>مذكرات المنصة</h2><span class="small">بتتجهّز</span></div><p class="small">مذكرات المنهج المصري لهذا الصف لسه بتتجهّز، والكتب الرسمية متاحة من الرابط فوق.</p>`}`;
 }
 async function notePage(key) {
   const cat = await getCatalog();
