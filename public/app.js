@@ -1391,6 +1391,10 @@ async function home() {
     ${resumeRow}
     <section class="hero">
       <div>
+        <div class="hero-brand hero-brand-inline">
+          <img class="hero-logo" src="/logo.jpg" alt="شعار منصة مشكاة" />
+          <p class="hero-tag">حيث يبدأ النور</p>
+        </div>
         <div class="hero-pills">
           <a class="pill gold quran-pill" href="#/quran"><svg class="quran-pill-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.4C10.2 5.1 7.8 4.5 5 4.5v12.4c2.8 0 5.2.6 7 1.9 1.8-1.3 4.2-1.9 7-1.9V4.5c-2.8 0-5.2.6-7 1.9Z"/><path d="M12 6.4v12.4"/><path d="M7.4 8.1h2.3M7.4 10.5h2.3M14.3 8.1h2.3M14.3 10.5h2.3"/></svg><span>القرآن الكريم</span></a>
           <a class="pill gold quran-pill" href="#/hadith"><svg class="quran-pill-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.6h9.2c1.6 0 2.8 1.2 2.8 2.8v12H7.8C6.3 19.4 5 18.1 5 16.6Z"/><path d="M5 16.6c0-1.5 1.3-2.8 2.8-2.8H17"/><path d="M8.4 8.2h5.2M8.4 11h5.2"/></svg><span>الحديث الشريف</span></a>
@@ -1414,7 +1418,7 @@ async function home() {
           <a class="btn lime" href="#/eg"><svg class="eg-flag-svg" viewBox="0 0 24 16" aria-hidden="true"><rect width="24" height="16" fill="#ffffff"/><rect width="24" height="5.34" fill="#ce1126"/><rect y="10.66" width="24" height="5.34" fill="#000000"/><circle cx="12" cy="8" r="1.5" fill="#c9a227"/></svg><span>المنهج المصري</span></a>
         </div>
       </div>
-      <div class="hero-brand">
+      <div class="hero-brand hero-brand-side">
         <img class="hero-logo" src="/logo.jpg" alt="شعار منصة مشكاة" />
         <p class="hero-tag">حيث يبدأ النور</p>
       </div>
@@ -2534,7 +2538,7 @@ let RECITER_ID = (() => { try { return localStorage.getItem("mk_reciter") || "mu
 async function getReciters() {
   if (RECITERS && (RECITERS.reciters || []).length > 1) return RECITERS;
   try {
-    const r = await fetch("/quran/reciters.json?v=2", { cache: "no-store" });
+    const r = await fetch("/quran/reciters.json?v=3", { cache: "no-store" });
     if (!r.ok) throw new Error("HTTP " + r.status);
     const data = await r.json();
     if (!data || !Array.isArray(data.reciters) || !data.reciters.length) throw new Error("empty");
@@ -2852,7 +2856,7 @@ async function surahPage(n) {
   }
   const reciter = data.reciter || {};
   const padded = String(n).padStart(3, "0");
-  const proxied = "/api/quran-audio/" + n + "?v=2";
+  const proxied = "/api/quran-audio/" + n + "?v=3";
   const direct = "https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/" + padded + ".mp3";
   const ayahs = (data.texts || {})[String(n)] || null;
   app.innerHTML = `
@@ -4310,7 +4314,7 @@ async function libTextPage(b) {
   const sent = document.getElementById("ftSent");
   const counter = document.getElementById("ftCount");
   let meta = null;
-  try { meta = await (await fetch("/texts/" + n + ".json?v=2", { cache: "no-cache" })).json(); } catch (e) {}
+  try { meta = await (await fetch("/texts/" + n + ".json?v=3", { cache: "no-cache" })).json(); } catch (e) {}
 
   // صيغة قديمة: الكتاب كله في ملف واحد
   if (meta && Array.isArray(meta.parts)) {
@@ -4387,7 +4391,7 @@ async function libTextPage(b) {
     busy = true;
     if (more) { more.hidden = false; more.disabled = true; more.textContent = "جارٍ التحميل…"; }
     try {
-      const r = await fetch("/texts/" + n + "/" + next + ".json?v=2", { cache: "no-cache" });
+      const r = await fetch("/texts/" + n + "/" + next + ".json?v=3", { cache: "no-cache" });
       if (!r.ok) throw new Error("part");
       const d = await r.json();
       const paras = String(d.t || "").split(/\n+/).filter((t) => t.trim().length > 1);
@@ -4577,7 +4581,7 @@ async function ocrTextPage(n) {
   note.className = "card";
   let blankNote = "";
   try {
-    const mm = await (await fetch("/texts/" + num + ".json?v=2", { cache: "no-cache" })).json();
+    const mm = await (await fetch("/texts/" + num + ".json?v=3", { cache: "no-cache" })).json();
     const bl = (mm && mm.blank) || [];
     if (bl.length) blankNote = " وفي " + arCount(bl.length, { one: "صفحة واحدة", two: "صفحتين", few: "صفحات", many: "صفحة" }) + " من النسخة المصوّرة مفيش نص مقروء (لوحات أو صفحات فاضية) — بتظهر في صورة الكتاب فقط.";
   } catch (e) {}
@@ -4987,7 +4991,7 @@ async function notesPage(gid) {
   try { pdfs = await (await fetch("/notes/index.json?v=45", { cache: "no-store" })).json(); } catch (e) { pdfs = []; }
   const minePdf = (pdfs || []).filter((b) => b.grade === gid);
   const termName = (t) => (String(t) === "1" ? "الترم الأول" : String(t) === "2" ? "الترم الثاني" : "");
-  const pdfCard = (b) => `<a class="sec-tile note-tile" href="${esc(b.file)}?v=2" target="_blank" rel="noopener">
+  const pdfCard = (b) => `<a class="sec-tile note-tile" href="${esc(b.file)}?v=3" target="_blank" rel="noopener">
       <span class="sec-icon note-tile-ico">${ico("book")}</span>
       <strong>${esc(b.title)}</strong>
       <small>${b.term ? esc(termName(b.term)) + " · " : ""}${arCount(b.pages || 0, { one: "صفحة", two: "صفحتان", few: "صفحات", many: "صفحة" })} · PDF جاهز للطباعة</small>
@@ -5016,7 +5020,7 @@ async function egNotesPage(gid) {
   const eg = (pdfs || []).filter((b) => b.curriculum === "eg");
   const termName = (t) => (String(t) === "1" ? "الترم الأول" : String(t) === "2" ? "الترم الثاني" : "بدون ترم");
   const nCount = (n) => arCount(n, { one: "مذكرة", two: "مذكرتان", few: "مذكرات", many: "مذكرة" });
-  const card = (b) => `<a class="sec-tile note-tile" href="${esc(b.file)}?v=2" target="_blank" rel="noopener">
+  const card = (b) => `<a class="sec-tile note-tile" href="${esc(b.file)}?v=3" target="_blank" rel="noopener">
       <span class="sec-icon note-tile-ico">${ico("book")}</span>
       <strong>${esc(b.title)}</strong>
       <small>${esc(termName(b.term))} · ${arCount(b.pages || 0, { one: "صفحة", two: "صفحتان", few: "صفحات", many: "صفحة" })} · PDF جاهز للطباعة</small>

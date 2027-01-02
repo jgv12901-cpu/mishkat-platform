@@ -1556,3 +1556,31 @@ body .audio-bubble.open .ab-txt span{color:#cbbf9e}
 .bk-cv-card:hover .bk-cv{transform:translateY(-3px)}
 .bk-cv-t{font-size:13px;font-weight:700;text-align:center;line-height:1.4}
 .bk-cv-s{font-size:11.5px;color:var(--muted);text-align:center;line-height:1.4}
+
+/* ===== بلوك الشعار فوق زرار «ابدأ بالمذاكرة» على الموبايل ===== */
+.hero-brand-inline{display:none}
+@media(max-width:720px){
+  .hero-brand-side{display:none}
+  .hero-brand-inline{display:flex;margin:6px 0 14px}
+  .hero-brand-inline .hero-logo{width:104px;height:104px}
+  .hero-brand-inline .hero-tag{font-size:17px;letter-spacing:2px}
+}
+
+/* ===== خط الثلث للشعار: الشعار فوق خالص في الهيرو ===== */
+@font-face{
+  font-family:'Aref Ruqaa';
+  src:url('/fonts/aref-ruqaa-700.woff2') format('woff2');
+  font-weight:700;font-style:normal;font-display:swap;
+}
+.hero{grid-template-columns:minmax(0,1fr)}
+.hero-brand-side{display:none}
+.hero-brand-inline{display:flex;margin:0 0 12px}
+.hero .hero-tag{
+  font-family:'Aref Ruqaa','Noto Naskh Arabic',serif;
+  font-size:26px;letter-spacing:0;line-height:1.9;color:#e8c877;font-weight:700;
+  text-shadow:0 2px 18px rgba(232,200,119,.35);
+}
+@media(max-width:720px){
+  .hero-brand-inline .hero-logo{width:104px;height:104px}
+  .hero .hero-tag{font-size:22px}
+}
