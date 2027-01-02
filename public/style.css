@@ -1621,3 +1621,6 @@ body .audio-bubble.open .ab-txt span{color:#cbbf9e}
 .rd-print{max-height:none;overflow:visible;padding:30px 26px 44px;max-width:760px;margin:0 auto}
 .rd-print .rd-chapter{margin-top:28px;padding-top:6px}
 .rd-print .rd-toc{padding-inline-start:22px;line-height:2.1;font-size:17px}
+
+/* إخفاء مشغّل الصوت لما مفيش تسجيل (الكلاس كان بيغلب [hidden]) */
+.rd-audio[hidden]{display:none!important}

@@ -4901,7 +4901,10 @@ async function flipBookPage(key) {
         <span class="rd-count" id="rdCount"></span>
         <button class="rd-btn" id="rdNext" type="button" aria-label="الصفحة التالية">‹</button>
       </div>
-      <div class="rd-audio" id="rdAudioWrap" hidden><button class="btn lime" id="rdAudio" type="button">▶︎ شرح صوتي للفصل</button></div>
+      <div class="rd-audio" id="rdAudioWrap" hidden>
+        <button class="btn lime" id="rdAudio" type="button">▶︎ شرح صوتي للفصل</button>
+        <audio id="rdAudioEl" controls preload="none" playsinline style="width:100%;margin-top:8px"></audio>
+      </div>
       <p class="small rd-hint">اسحب بإصبعك يمين أو شمال لتقليب الصفحة.</p>
     </div>`;
   const pageEl = document.getElementById("rdPage");
@@ -4914,11 +4917,22 @@ async function flipBookPage(key) {
     pageEl.scrollTop = 0;
     countEl.textContent = arNum(idx + 1) + " / " + arNum(total);
     const lid = p.lesson && p.lesson.id;
+    const el = document.getElementById("rdAudioEl");
     if (lid && audioSet.has(lid)) {
       audioWrap.hidden = false;
-      audioBtn.setAttribute("data-src", "/audio/lessons/" + lid + ".mp3?v=" + LESSON_AUDIO_V);
-      audioBtn.textContent = (au && !au.paused && au.dataset.lid === lid) ? "❚❚ إيقاف الشرح" : "▶︎ شرح صوتي للفصل";
-    } else { audioWrap.hidden = true; }
+      const src = "/audio/lessons/" + lid + ".mp3?v=" + LESSON_AUDIO_V;
+      audioBtn.setAttribute("data-src", src);
+      if (el.getAttribute("data-lid") !== lid) {
+        el.pause();
+        el.setAttribute("src", src);
+        el.setAttribute("data-lid", lid);
+        el.load();
+        audioBtn.textContent = "▶︎ شرح صوتي للفصل";
+      }
+    } else {
+      audioWrap.hidden = true;
+      if (el) { el.pause(); el.removeAttribute("src"); el.removeAttribute("data-lid"); }
+    }
     try { history.replaceState(null, "", "#/flip/" + key + "/" + (idx + 1)); } catch (e) {}
   };
   const go = (d) => { const n = idx + d; if (n < 0 || n >= total) return; idx = n; paint(); };
@@ -4934,16 +4948,22 @@ async function flipBookPage(key) {
     if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) go(dx < 0 ? 1 : -1);
   }, { passive: true });
   audioBtn.addEventListener("click", () => {
-    const src = audioBtn.getAttribute("data-src");
-    if (!src) return;
-    const lid = src.split("/").pop().split(".")[0];
-    if (au && !au.paused && au.dataset.lid === lid) { au.pause(); audioBtn.textContent = "▶︎ شرح صوتي للفصل"; return; }
-    if (!au) au = new Audio();
-    au.pause();
-    au.src = src; au.dataset.lid = lid;
-    au.play().then(() => { audioBtn.textContent = "❚❚ إيقاف الشرح"; }).catch(() => {});
-    au.onended = () => { audioBtn.textContent = "▶︎ شرح صوتي للفصل"; };
+    const el = document.getElementById("rdAudioEl");
+    if (!el || !el.getAttribute("src")) return;
+    if (!el.paused) { el.pause(); audioBtn.textContent = "▶︎ شرح صوتي للفصل"; return; }
+    const pr = el.play();
+    if (pr && pr.then) pr.then(() => { audioBtn.textContent = "❚❚ إيقاف الشرح"; }).catch((e) => {
+      audioBtn.textContent = "تعذّر تشغيل الصوت — اضغط مرة تانية";
+      setTimeout(() => { audioBtn.textContent = "▶︎ شرح صوتي للفصل"; }, 2500);
+    });
+    else audioBtn.textContent = "❚❚ إيقاف الشرح";
   });
+  const el0 = document.getElementById("rdAudioEl");
+  if (el0) {
+    el0.addEventListener("pause", () => { audioBtn.textContent = "▶︎ شرح صوتي للفصل"; });
+    el0.addEventListener("play", () => { audioBtn.textContent = "❚❚ إيقاف الشرح"; });
+    el0.addEventListener("ended", () => { audioBtn.textContent = "▶︎ شرح صوتي للفصل"; });
+  }
   const startAt = Number(String(location.hash).split("/")[3] || 0);
   idx = startAt > 0 && startAt <= total ? startAt - 1 : 0;
   paint();
