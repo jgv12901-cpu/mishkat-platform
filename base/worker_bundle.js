@@ -563,6 +563,32 @@ var worker_default = {
         return json({ error: "\u062D\u062F\u062B \u062E\u0637\u0623 \u0641\u064A \u0627\u0644\u062E\u0627\u062F\u0645", detail: String(e && e.message || e) }, 500);
       }
     }
+    // دعم Range للملفات الصوتية والفيديو (سفاري على الآيفون لا يشغّل الميديا بدون 206)
+    if (/\.(?:mp3|m4a|wav|ogg|oga|mp4|webm)$/i.test(url.pathname)) {
+      const rng = req.headers.get("range");
+      if (rng) {
+        const full = await env.ASSETS.fetch(new Request(url.toString(), { method: "GET" }));
+        if (full.ok) {
+          const buf = await full.arrayBuffer();
+          const total = buf.byteLength;
+          const ct = full.headers.get("content-type") || "application/octet-stream";
+          const h = new Headers({ "content-type": ct, "accept-ranges": "bytes", "cache-control": "public, max-age=3600" });
+          const m = /bytes=(\d*)-(\d*)/.exec(rng) || [];
+          let start = m[1] ? parseInt(m[1], 10) : 0;
+          let end = m[2] ? parseInt(m[2], 10) : total - 1;
+          if (!isFinite(start) || start < 0) start = 0;
+          if (!isFinite(end) || end >= total) end = total - 1;
+          if (start > end || start >= total) {
+            h.set("content-range", "bytes */" + total);
+            return new Response(null, { status: 416, headers: h });
+          }
+          const slice = buf.slice(start, end + 1);
+          h.set("content-range", "bytes " + start + "-" + end + "/" + total);
+          h.set("content-length", String(slice.byteLength));
+          return new Response(slice, { status: 206, headers: h });
+        }
+      }
+    }
     const res = await env.ASSETS.fetch(req);
     const ct = (res.headers.get("content-type") || "").toLowerCase();
     if (/text\/html|javascript|text\/css|application\/json/.test(ct)) {
