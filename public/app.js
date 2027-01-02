@@ -4829,7 +4829,7 @@ async function booksPage(gid) {
       </article>`).join("") || '<p class="small">كتب هذا الصف بتتجهّز.</p>'}
     </div>`;
 }
-// ===== قارئ الكتب بالتقليب: صفحة صفحة يمين وشمال + شرح صوتي =====
+// ===== قارئ الكتب بالتقليب: كتاب نص متصل بصفحات، يمين وشمال + شرح صوتي =====
 async function flipBookPage(key) {
   const cat = await getCatalog();
   const data = await api("/lessons");
@@ -4849,26 +4849,45 @@ async function flipBookPage(key) {
   pages.push({ kind: "cover", title: "كتاب " + sub.name, sub: g.name, n: full.length });
   pages.push({ kind: "toc", items: full.map((l, i) => ({ n: i + 1, t: l.title })) });
   full.forEach((l, i) => {
-    pages.push({ kind: "lesson", lesson: l, num: i + 1 });
-    const secs = l.sections || [];
-    let chunk = [], clen = 0;
-    const flush = () => { if (chunk.length) { pages.push({ kind: "chunk", lesson: l, secs: chunk.slice() }); chunk = []; clen = 0; } };
-    secs.forEach((sec) => {
-      const len = String(sec.body || "").length + 60;
-      if (clen + len > 820 && chunk.length) flush();
-      chunk.push(sec); clen += len;
+    const blocks = [];
+    if (l.intro) blocks.push({ t: "p", v: l.intro });
+    (l.sections || []).forEach((sec) => {
+      if (sec.heading) blocks.push({ t: "h", v: sec.heading });
+      if (sec.body) blocks.push({ t: "p", v: sec.body });
+      const exs = (sec.examples || []).filter((e) => e && (e.text || e.note));
+      if (exs.length) blocks.push({ t: "ex", list: exs.map((e) => [e.text || "", e.note || ""]) });
+    });
+    if (l.tip) { blocks.push({ t: "h", v: "خلاصة" }); blocks.push({ t: "p", v: l.tip }); }
+    let chunk = [], clen = 0, first = true;
+    const flush = () => {
+      if (!chunk.length) return;
+      pages.push({ kind: "book", lesson: l, num: i + 1, blocks: chunk.slice(), first });
+      chunk = []; clen = 0; first = false;
+    };
+    blocks.forEach((b) => {
+      const len = String(b.v || "").length + (b.t === "h" ? 40 : b.t === "ex" ? 60 : 10);
+      if (clen + len > 900 && chunk.length) flush();
+      chunk.push(b); clen += len;
     });
     flush();
-    if (l.tip) pages.push({ kind: "tip", lesson: l, tip: l.tip });
   });
   let idx = 0, au = null;
   const total = pages.length;
   const body = (p) => {
     if (p.kind === "cover") return `<div class="rd-cover"><img src="/logo.jpg" alt="شعار مشكاة" class="rd-logo" /><div class="rd-brand">منصة مشكاة</div><h1>${esc(p.title)}</h1><p class="rd-sub">${esc(p.sub)}</p><div class="rd-rule"></div><p class="small">${arCount(p.n, { one: "فصل", two: "فصلان", few: "فصول", many: "فصلًا" })} · اقلب الصفحات بالأسهم أو بالسحب</p></div>`;
-    if (p.kind === "toc") return `<h2 class="rd-h">الفهرس</h2><ol class="rd-toc">${p.items.map((x) => `<li>${esc(x.t)}</li>`).join("")}</ol>`;
-    if (p.kind === "lesson") return `<div class="rd-kick">الفصل ${arNum(p.num)}</div><h2 class="rd-h">${esc(p.lesson.title)}</h2><p class="rd-p">${esc(p.lesson.intro || "")}</p>`;
-    if (p.kind === "chunk") return `<div class="rd-kick">${esc(p.lesson.title)}</div>` + p.secs.map((sec) => `<h2 class="rd-h">${esc(sec.heading || "")}</h2><p class="rd-p">${esc(sec.body || "")}</p>${(sec.examples || []).map((e) => `<div class="rd-ex"><b>${esc(e.text || "")}</b>${e.note ? " — " + esc(e.note) : ""}</div>`).join("")}`).join("");
-    return `<div class="rd-kick">${esc(p.lesson.title)}</div><h2 class="rd-h">خلاصة الفصل</h2><p class="rd-p">${esc(p.tip)}</p>`;
+    if (p.kind === "toc") return `<h2 class="rd-ch">الفهرس</h2><ol class="rd-toc">${p.items.map((x) => `<li>${esc(x.t)}</li>`).join("")}</ol>`;
+    if (p.kind === "book") {
+      const head = p.first
+        ? `<div class="rd-ch-num">الفصل ${arNum(p.num)}</div><h2 class="rd-ch">${esc(p.lesson.title)}</h2>`
+        : `<div class="rd-run">${esc(p.lesson.title)}</div>`;
+      const flow = p.blocks.map((b) => b.t === "h"
+        ? `<h3 class="rd-sub">${esc(b.v)}</h3>`
+        : b.t === "ex"
+          ? `<p class="rd-p rd-ex-p">${b.list.map((x) => `<b>${esc(x[0])}</b>${x[1] ? " " + esc(x[1]) : ""}`).join(" · ")}</p>`
+          : `<p class="rd-p">${esc(b.v)}</p>`).join("");
+      return head + flow;
+    }
+    return "";
   };
   app.innerHTML = `
     <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
@@ -4878,9 +4897,9 @@ async function flipBookPage(key) {
     <div class="rd">
       <div class="rd-stage" id="rdStage"><div class="rd-page" id="rdPage"></div></div>
       <div class="rd-bar">
-        <button class="rd-btn" id="rdNext" type="button" aria-label="الصفحة التالية">‹</button>
-        <span class="rd-count" id="rdCount"></span>
         <button class="rd-btn" id="rdPrev" type="button" aria-label="الصفحة السابقة">›</button>
+        <span class="rd-count" id="rdCount"></span>
+        <button class="rd-btn" id="rdNext" type="button" aria-label="الصفحة التالية">‹</button>
       </div>
       <div class="rd-audio" id="rdAudioWrap" hidden><button class="btn lime" id="rdAudio" type="button">▶︎ شرح صوتي للفصل</button></div>
       <p class="small rd-hint">اسحب بإصبعك يمين أو شمال لتقليب الصفحة.</p>
