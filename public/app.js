@@ -5131,9 +5131,9 @@ const EG_GRADES = [
 ];
 const EG_LIBRARY = "https://studentbooks.moe.gov.eg/Books";
 const EG_PUBLISHERS = [
-  { name: "الأضواء", note: "دار نهضة مصر", url: "https://aladwaa.com/ar/books/", official: true },
-  { name: "المعاصر", note: "من المكتبات المصرية", url: "", official: false },
-  { name: "الامتحان", note: "من المكتبات المصرية", url: "", official: false },
+  { name: "الأضواء", note: "دار نهضة مصر — الموقع الرسمي", url: "https://aladwaa.com/ar/books/", official: true },
+  { name: "المعاصر", note: "شراء النسخة المطبوعة من متجر مكتبتي", url: "https://www.maktabtystore.com/publishers/elmoasser/", official: false },
+  { name: "الامتحان", note: "شراء النسخة المطبوعة من متجر مكتبتي", url: "https://www.maktabtystore.com/publishers/elemtehan/", official: false },
 ];
 async function egNotesPage(gid) {
   const cat = await getCatalog();
@@ -5188,11 +5188,11 @@ async function egNotesPage(gid) {
       ${EG_PUBLISHERS.map((p) => p.url ? `<a class="sec-tile note-tile" href="${esc(p.url)}" target="_blank" rel="noopener">
         <span class="sec-icon note-tile-ico">${ico("book")}</span>
         <strong>${esc(p.name)}</strong>
-        <small>${esc(p.note)} · الموقع الرسمي</small>
+        <small>${esc(p.note)}</small>
       </a>` : `<div class="sec-tile note-tile is-empty">
         <span class="sec-icon note-tile-ico">${ico("book")}</span>
         <strong>${esc(p.name)}</strong>
-        <small>${esc(p.note)} · تُشترى مطبوعة، ولا تُنشر نسخها الرقمية</small>
+        <small>${esc(p.note)}</small>
       </div>`).join("")}
     </div>
     ${mine.length ? memoBlock("1") + memoBlock("2") : `<div class="section-title"><h2>مذكرات المنصة</h2><span class="small">بتتجهّز</span></div><p class="small">مذكرات المنهج المصري لهذا الصف لسه بتتجهّز، والكتب الرسمية متاحة من الرابط فوق.</p>`}`;
